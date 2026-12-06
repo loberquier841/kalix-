@@ -36,7 +36,7 @@ state/               PeriodState, QuestionnaireState
 - Préférences diverses dans `SharedPreferences` (apparence, IA, appareils appairés).
 
 ## Dépendances principales (`pubspec.yaml`)
-sqflite 2.4, sqflite_common_ffi 2.4, cryptography 2.9, crypto 3, flutter_secure_storage 11.2, local_auth 2.3, shared_preferences 2.5, fl_chart 1.2, csv 6, archive 4.3, xml 6.6, intl 0.19, file_selector 1.1, desktop_drop 0.8, permission_handler 10.4, url_launcher 6.3, http 1.6, flutter_llama 1.2.1 (non utilisé en production). Override : `path_provider_foundation 2.5.1`. SQLite système (hook `sqlite3: source: system`).
+sqflite 2.4, sqflite_common_ffi 2.4, cryptography 2.9, crypto 3, flutter_secure_storage 11.2, local_auth 2.3, shared_preferences 2.5, fl_chart 1.2, csv 6, archive 4.3, xml 6.6, intl 0.19, file_selector 1.1, desktop_drop 0.8, url_launcher 6.3, http 1.6. Retirés le 2026-12-06 : permission_handler (incompatible), flutter_llama (DEC-024). Override : `path_provider_foundation 2.5.1`. SQLite système (hook `sqlite3: source: system`).
 
 ## Constats d'architecture
 1. Services statiques/singletons appelés directement depuis les pages : couplage fort UI ↔ données, testabilité limitée.

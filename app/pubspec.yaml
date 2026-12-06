@@ -54,10 +54,9 @@ dependencies:
   xml: ^6.6.1  # OFX XML / CAMT.053 (import bancaire)
   desktop_drop: ^0.8.4
   # mDNS/DNS-SD pour la découverte d'appareils sur le réseau local
-  # Runtime d'IA locale : llama.cpp + GGUF, macOS (Metal), multi-plateforme.
-  # Aucun appel réseau n'est effectué par le plugin lui-même ; le modèle est
-  # chargé depuis un fichier local fourni par l'utilisateur.
-  flutter_llama: ^1.2.1
+  # flutter_llama ^1.2.1 retiré le 2026-12-06 (DEC-024) : il bloquait les builds
+  # macOS (pod 404) et Android (édition de liens Vulkan) et n'était utilisé par
+  # aucun fichier de lib/. Runtime IA à réévaluer en phase IA, avec mesures.
 
 dev_dependencies:
   flutter_test:

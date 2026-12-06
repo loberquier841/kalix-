@@ -7,12 +7,12 @@ Ordre imposé par le brief ; chaque phase se termine par `flutter analyze` sans 
 - [x] Documentation de reprise (ce dossier)
 - [x] Compilation rétablie : 0 erreur, 391/391 tests (2026-12-06)
 - [x] Dépôt préparé localement dans `/Users/loisberquier/kalix-repo` (2026-12-06)
-- [ ] Publication sur `github.com/loberquier841/kalix-` — en attente d'autorisation (docs/PUBLISHING_GIT.md)
-- [ ] Décisions ouvertes DEC-024 à DEC-029 (docs/DECISIONS.md)
+- [x] Publication sur `github.com/loberquier841/kalix-` (2026-12-06, public)
+- [ ] Décisions ouvertes DEC-025 à DEC-029 (DEC-024 tranchée le 2026-12-06) (docs/DECISIONS.md)
 
 ## Phase 4 — Stabilisation (priorité immédiate)
 1. ~~Rétablir la compilation~~, ~~tests autonomes~~, ~~tests d'appairage~~ — faits le 2026-12-06.
-2. Débloquer les builds natifs (DEC-024 : `flutter_llama`).
+2. ~~Débloquer les builds natifs~~ — `flutter_llama` retiré (DEC-024), 2026-12-06.
 5. Activer `flutter_lints` (le déplacer en `dev_dependencies`).
 6. Lancer l'application sur macOS et sur le Redmi Note 14, établir une checklist manuelle.
 
@@ -29,7 +29,7 @@ Ordre imposé par le brief ; chaque phase se termine par `flutter analyze` sans 
 2. Unifier le questionnaire (`OnboardingPage` + `ConfigurationService`), centre de configuration.
 3. Migration `applicationId` → `fr.kalix.kalix` avec export/import guidé.
 4. Interface Android dédiée, typographies, design system KALIX.
-5. IA locale réelle : mesure de Qwen 2.5 0.5B via `flutter_llama` sur M2 et Redmi ; téléchargement réel vérifié (somme SHA-256) ou import de fichier.
+5. IA locale réelle : mesure de Qwen 2.5 0.5B via un runtime à choisir (`flutter_llama` corrigé, `llama_cpp_dart` ou autre) sur M2 et Redmi ; téléchargement réel vérifié (somme SHA-256) ou import de fichier.
 6. Documents, puis organisation (notes, listes, rappels).
 
 ## Phase 7 — Synchronisation

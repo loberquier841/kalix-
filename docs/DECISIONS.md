@@ -41,6 +41,9 @@ Aucun compte central obligatoire ; PIN et biométrie locaux. *(Remplace DEC-007 
 ### DEC-028 | 2026-12-06 | ACTIVE | Visibilité du dépôt
 Le dépôt `loberquier841/kalix-` est **public**, par choix explicite de Loïs. Conséquence : `SECURITY.md` (faiblesses connues) et les chemins locaux de la documentation sont lisibles par tous ; aucun secret ne doit jamais y entrer.
 
+### DEC-024 | 2026-12-06 | ACTIVE | Retrait temporaire de `flutter_llama`
+Sur instruction de Loïs (« faire l'app »), `flutter_llama` 1.2.1 est retiré de `app/pubspec.yaml` : il bloquait les builds macOS et Android et aucun fichier de `lib/` ne l'utilisait. Son test optionnel est archivé dans `docs/history/ai/`. L'IA reste en mode outils déterministes ; le runtime LLM sera réévalué en phase IA, avec mesures sur M2 et Redmi.
+
 ### Repris sans changement
 - DEC-010 (tests) : cible `flutter analyze` 0 erreur et `flutter test` vert avant toute livraison ; couverture chiffrée non mesurée à ce jour.
 - DEC-011 (versions) : SemVer `x.y.z+build`, tags annotés, CHANGELOG, artefacts sur GitHub Releases après accord.
@@ -49,7 +52,6 @@ Le dépôt `loberquier841/kalix-` est **public**, par choix explicite de Loïs. 
 ## Décisions ouvertes
 | # | Sujet | Options | Recommandation |
 |---|---|---|---|
-| DEC-024 | `flutter_llama` 1.2.1 bloque les builds macOS et Android | retirer temporairement / garder | Retirer jusqu'à la phase IA, puis évaluer un runtime avec mesures sur M2 et Redmi |
 | DEC-025 | `applicationId` Android `fr.tena.tena_budget` → `fr.kalix.kalix` | migrer maintenant / avant la 1re publication | Avant la 1re publication publique, avec export/import guidé |
 | DEC-026 | Hébergement du modèle GGUF (491 Mo) | GitHub Releases / Hugging Face / fichier local | Fichier choisi par l'utilisateur + somme SHA-256 |
 | DEC-027 | Licence du dépôt | propriétaire / libre | À décider rapidement : le dépôt est public sans licence (tous droits réservés par défaut) |

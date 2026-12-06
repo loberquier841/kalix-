@@ -19,8 +19,18 @@ chiffrées avec AES-256-GCM.
 %setup -q
 
 %install
+# Le bundle Flutter (binaire + lib/*.so + data/flutter_assets) doit rester
+# groupé : le lanceur résout lib/ et data/ par rapport à son propre dossier.
+# On installe donc l'ensemble sous %{_libdir}/%{name} et on expose un
+# lanceur dans %{_bindir}.
+install -d %{buildroot}%{_libdir}/%{name}
+cp -a kalix lib data %{buildroot}%{_libdir}/%{name}/
 install -d %{buildroot}%{_bindir}
-install -m 0755 kalix %{buildroot}%{_bindir}/
+cat > %{buildroot}%{_bindir}/kalix <<'LAUNCHER'
+#!/bin/sh
+exec "%{_libdir}/%{name}/kalix" "$@"
+LAUNCHER
+chmod 0755 %{buildroot}%{_bindir}/kalix
 install -d %{buildroot}%{_datadir}/applications
 install -m 0644 kalix.desktop %{buildroot}%{_datadir}/applications/
 install -d %{buildroot}%{_datadir}/icons/hicolor/16x16/apps
@@ -56,6 +66,7 @@ glib-compile-schemas %{_datadir}/glib-2.0/schemas &> /dev/null || :
 %defattr(-,root,root,-)
 %license LICENSE
 %{_bindir}/kalix
+%{_libdir}/%{name}
 %{_datadir}/applications/kalix.desktop
 %{_datadir}/icons/hicolor/16x16/apps/fr.kalix.kalix.png
 %{_datadir}/icons/hicolor/24x24/apps/fr.kalix.kalix.png

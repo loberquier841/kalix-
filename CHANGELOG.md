@@ -2,6 +2,11 @@
 
 Format : date — description. Les versions publiées seront ajoutées avec leur numéro.
 
+## 2026-12-06 — Revue du catalogue fonctionnel (documentation seule, non commité)
+- `docs/FUNCTIONAL_CATALOGUE.md` : les 160 domaines « NON VÉRIFIÉ » reçoivent un statut établi par lecture du code (`app/lib/`, `app/test/`, projets natifs, `installer/`), avec fichiers de preuve et note : **28 FAIT, 64 INCOMPLET, 7 CASSÉ, 61 ABSENT** ; synthèse chiffrée en tête du fichier.
+- Constats principaux : opérations GoCardless enregistrées dans `bank_transactions` mais affichées par aucun écran ; `accounts_page.dart` (modifier/archiver un compte) inaccessible ; menu « Aller » macOS aux index décalés ; biométrie Android incompatible avec `FlutterActivity` ; installeur Windows pointant vers `tena_app/` ; paquets RPM et Flatpak invalides ; « Synchroniser » (menu Dock) affiche un faux succès.
+- Aucun code modifié. `flutter test` relancé : 389 réussis, 0 échec.
+
 ## 2026-12-06 — Builds natifs débloqués (DEC-024)
 - `flutter_llama` 1.2.1 retiré de `app/pubspec.yaml` (inutilisé dans `lib/`, bloquait macOS et Android) ; test d'inférence réelle archivé dans `docs/history/ai/`.
 - Résultats : `flutter analyze` 0 erreur ; `flutter test` 389/389 ; `flutter build apk --release` et `flutter build macos --release` réussis. APK signé avec la clé de débogage (essais uniquement).

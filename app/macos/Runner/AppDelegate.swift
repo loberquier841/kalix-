@@ -169,17 +169,23 @@ class AppDelegate: FlutterAppDelegate {
     let editMenuItem = NSMenuItem()
     mainMenu.addItem(editMenuItem)
     let editMenu = NSMenu(title: "Édition")
-    editMenu.addItem(NSMenuItem(
+    // Annuler/Rétablir : aucune pile d'annulation n'existe côté Flutter
+    // (lib/main.dart, case 'undo'/'redo' = TODO). Désactivés plutôt que
+    // de simuler un effet qu'ils n'ont pas.
+    let undoItem = NSMenuItem(
       title: "Annuler",
-      action: #selector(undoAction),
+      action: nil,
       keyEquivalent: "z"
-    ))
+    )
+    undoItem.isEnabled = false
+    editMenu.addItem(undoItem)
     let redoItem = NSMenuItem(
       title: "Rétablir",
-      action: #selector(redoAction),
+      action: nil,
       keyEquivalent: "Z"
     )
     redoItem.keyEquivalentModifierMask = [.command, .shift]
+    redoItem.isEnabled = false
     editMenu.addItem(redoItem)
     editMenu.addItem(NSMenuItem.separator())
     editMenu.addItem(NSMenuItem(
@@ -261,10 +267,10 @@ class AppDelegate: FlutterAppDelegate {
       ("Objectifs", "5", 4),
       ("Prévisions", "6", 5),
       ("Patrimoine", "7", 6),
-      ("IA TENΛ", "8", 7),
+      ("IA KALIX (analyse locale)", "8", 7),
       ("Rapports", "9", 8),
-      ("Documents", "0", 9),
-      ("Notifications", "-", 10),
+      ("Documents", "0", 10),
+      ("Notifications", "-", 11),
     ]
 
     for (title, key, index) in navItems {
@@ -283,28 +289,28 @@ class AppDelegate: FlutterAppDelegate {
       action: #selector(navigateToModule(_:)),
       keyEquivalent: ""
     )
-    backupsItem.tag = 15
+    backupsItem.tag = 16
     goMenu.addItem(backupsItem)
     let settingsItem = NSMenuItem(
       title: "Paramètres",
       action: #selector(navigateToModule(_:)),
       keyEquivalent: ""
     )
-    settingsItem.tag = 16
+    settingsItem.tag = 17
     goMenu.addItem(settingsItem)
     let profileItem = NSMenuItem(
       title: "Mon profil",
       action: #selector(navigateToModule(_:)),
       keyEquivalent: ""
     )
-    profileItem.tag = 17
+    profileItem.tag = 19
     goMenu.addItem(profileItem)
     let securityItem = NSMenuItem(
       title: "Sécurité",
       action: #selector(navigateToModule(_:)),
       keyEquivalent: ""
     )
-    securityItem.tag = 18
+    securityItem.tag = 20
     goMenu.addItem(securityItem)
 
     goMenuItem.submenu = goMenu
@@ -521,7 +527,7 @@ class AppDelegate: FlutterAppDelegate {
   // MARK: - Actions du menu
 
   @objc private func showPreferences() {
-    flutterChannel?.invokeMethod("navigate", arguments: ["index": 16]) // Paramètres
+    flutterChannel?.invokeMethod("navigate", arguments: ["index": 17]) // Paramètres
   }
 
   @objc private func newTransaction() {
@@ -545,19 +551,11 @@ class AppDelegate: FlutterAppDelegate {
   }
 
   @objc private func showBackups() {
-    flutterChannel?.invokeMethod("navigate", arguments: ["index": 15]) // Sauvegardes
+    flutterChannel?.invokeMethod("navigate", arguments: ["index": 16]) // Sauvegardes
   }
 
   @objc private func showRestore() {
     flutterChannel?.invokeMethod("restore_backup", arguments: nil)
-  }
-
-  @objc private func undoAction() {
-    flutterChannel?.invokeMethod("undo", arguments: nil)
-  }
-
-  @objc private func redoAction() {
-    flutterChannel?.invokeMethod("redo", arguments: nil)
   }
 
   @objc private func showSearch() {

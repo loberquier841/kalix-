@@ -32,7 +32,7 @@ $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-$AppDir = Join-Path $RepoRoot 'tena_app'
+$AppDir = Join-Path $RepoRoot 'app'
 $Pubspec = Join-Path $AppDir 'pubspec.yaml'
 $ReleaseRoot = Join-Path $RepoRoot 'release\windows'
 

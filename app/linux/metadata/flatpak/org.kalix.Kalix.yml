@@ -12,16 +12,29 @@ finish-args:
 modules:
   - name: kalix
     buildsystem: simple
+    # Les chemins « path » sont relatifs au dossier de CE manifeste
+    # (app/linux/metadata/flatpak/), pas au dossier de lancement.
     sources:
+      # Sortie réelle de « flutter build linux --release » (bundle complet :
+      # binaire + lib/*.so + data/flutter_assets, chemin par défaut de Flutter).
       - type: dir
-        path: ../../build/linux-x64-release
+        path: ../../../build/linux/x64/release/bundle
+        dest: bundle
       - type: file
-        path: kalix.desktop
+        path: ../../kalix.desktop
       - type: file
-        path: metadata/flatpak/org.kalix.Kalix.appdata.xml
-    commands:
-      - kalix
-    install:
-      - kalix.desktop
-      - metadata/flatpak/org.kalix.Kalix.appdata.xml
-      - share/icons/hicolor/512x512/apps/fr.kalix.kalix.png
+        path: org.kalix.Kalix.appdata.xml
+      - type: file
+        path: ../../runner/icons/hicolor/512x512/apps/fr.kalix.kalix.png
+    # « commands » et « install » ne sont pas des clés reconnues par
+    # flatpak-builder pour le buildsystem « simple » (la première lancerait
+    # même le binaire pendant la construction) : la seule clé valide est
+    # « build-commands ».
+    build-commands:
+      - install -d /app/lib/kalix /app/bin
+      - cp -a bundle/kalix bundle/lib bundle/data /app/lib/kalix/
+      - printf '#!/bin/sh\nexec /app/lib/kalix/kalix "$@"\n' > /app/bin/kalix
+      - chmod 0755 /app/bin/kalix
+      - install -Dm644 kalix.desktop /app/share/applications/org.kalix.Kalix.desktop
+      - install -Dm644 org.kalix.Kalix.appdata.xml /app/share/metainfo/org.kalix.Kalix.appdata.xml
+      - install -Dm644 fr.kalix.kalix.png /app/share/icons/hicolor/512x512/apps/fr.kalix.kalix.png

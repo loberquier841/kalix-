@@ -285,11 +285,14 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
   }
 
   Future<void> _triggerSync() async {
-    // Déclencher une synchronisation (si implémenté)
+    // La synchronisation (DEC-021) n'a ni transport ni écran : ne jamais
+    // laisser croire qu'elle a eu lieu (voir CLAUDE.md / KNOWN_ISSUES.md).
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Synchronisation déclenchée')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Synchronisation pas encore disponible (en préparation)'),
+      ),
+    );
   }
 
   Future<void> _triggerQuickBackup() async {
@@ -687,7 +690,7 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
       activeIcon: Icons.account_balance_rounded,
     ),
     const TenaNavItem(
-      title: 'IA TENΛ',
+      title: 'IA KALIX (analyse locale)',
       icon: Icons.auto_awesome_outlined,
       activeIcon: Icons.auto_awesome,
     ),
@@ -1366,7 +1369,7 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
     if (page.title == 'Patrimoine') {
       return const PatrimoinePage();
     }
-    if (page.title == 'IA TENΛ') {
+    if (page.title == 'IA KALIX (analyse locale)') {
       return AiPage(period: _period, onNavigate: _goToPage);
     }
 

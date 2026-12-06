@@ -7,6 +7,14 @@ Format : date — description. Les versions publiées seront ajoutées avec leur
 - Constats principaux : opérations GoCardless enregistrées dans `bank_transactions` mais affichées par aucun écran ; `accounts_page.dart` (modifier/archiver un compte) inaccessible ; menu « Aller » macOS aux index décalés ; biométrie Android incompatible avec `FlutterActivity` ; installeur Windows pointant vers `tena_app/` ; paquets RPM et Flatpak invalides ; « Synchroniser » (menu Dock) affiche un faux succès.
 - Aucun code modifié. `flutter test` relancé : 389 réussis, 0 échec.
 
+## 2026-12-06 — Correction des 7 domaines « CASSÉ » du catalogue
+- Android : `MainActivity` → `FlutterFragmentActivity` (exigé par `local_auth`).
+- macOS : tags des menus « Aller » et Fichier alignés sur la liste `pages` de `main.dart` ; « Annuler/Rétablir » désactivés (pas de pile d'annulation) ; libellé « IA KALIX (analyse locale) » (menu et navigation).
+- Synchronisation : le message « Synchronisation déclenchée » est remplacé par « pas encore disponible (en préparation) ».
+- Windows : `build_windows.ps1` et `tena_budget.iss` pointent vers `app\` au lieu de `tena_app\`.
+- Linux : `kalix.spec` installe le bundle complet ; manifeste Flatpak réécrit (`build-commands`, chemins relatifs au manifeste).
+- Vérifié : `flutter analyze` 0 erreur et `flutter test` 389/389 sur une copie contenant uniquement ces corrections. Non vérifié : exécution sur Redmi/macOS, builds Windows (.iss), RPM et Flatpak.
+
 ## 2026-12-06 — Builds natifs débloqués (DEC-024)
 - `flutter_llama` 1.2.1 retiré de `app/pubspec.yaml` (inutilisé dans `lib/`, bloquait macOS et Android) ; test d'inférence réelle archivé dans `docs/history/ai/`.
 - Résultats : `flutter analyze` 0 erreur ; `flutter test` 389/389 ; `flutter build apk --release` et `flutter build macos --release` réussis. APK signé avec la clé de débogage (essais uniquement).

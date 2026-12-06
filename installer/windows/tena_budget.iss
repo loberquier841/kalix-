@@ -14,7 +14,7 @@
 #define MyAppExeName "tena_budget.exe"
 #define MyAppId "{{8E9C2B3A-5D7F-4C21-9A0E-7F6B2D4C1E88}"
 #ifndef BuildReleaseDir
-#define BuildReleaseDir "..\..\tena_app\build\windows\x64\runner\Release"
+#define BuildReleaseDir "..\..\app\build\windows\x64\runner\Release"
 #endif
 
 [Setup]
@@ -28,7 +28,7 @@ DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 OutputDir=..\..\release\windows
 OutputBaseFilename=KALIX-{#MyAppVersion}-x64-setup
-SetupIconFile=..\..\tena_app\windows\runner\resources\app_icon.ico
+SetupIconFile=..\..\app\windows\runner\resources\app_icon.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma2/max
 SolidCompression=yes

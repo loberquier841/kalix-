@@ -1,0 +1,34 @@
+# Changelog KALIX
+
+Format : date — description. Les versions publiées seront ajoutées avec leur numéro.
+
+## 2026-12-06 — Préparation du dépôt `kalix-` (non publié)
+- Création de la structure `app/`, `connector/`, `installer/`, `website/`, `docs/` dans `/Users/loisberquier/kalix-repo` par copie (aucun fichier déplacé de `KALIX/`).
+- Ajout de `CLAUDE.md`, `README.md`, `docs/DECISIONS.md` (DEC-013 à DEC-029), `docs/PUBLISHING_GIT.md`, `docs/history/` (archives).
+- Tests rendus autonomes : fixtures dans `app/test/fixtures/`, test de packaging Windows indépendant du nom du dossier.
+- Vérifications : `flutter analyze` 0 erreur, `flutter test` 391/391 dans `app/` ; aucun fichier > 2 Mo ; aucun motif de secret (seul résultat : la commande de recherche documentée dans PUBLISHING_GIT.md) ; simulation `git add -n` : 521 fichiers.
+
+## 2026-12-06 — Rétablissement de la compilation (non commité)
+- Restauration de l'API des comptes (`Account`, `AccountType`, `AccountBalance`, `AccountService`) depuis `b8f688c` ; abandon de la version qui ouvrait une base `kalix.db` séparée et non chiffrée.
+- `main.dart` : import `flutter/services.dart` rétabli.
+- `bank_provider_page.dart` : structure de classe réparée.
+- Banque : constructeurs Powens / Enable Banking corrigés ; le registre refuse ces fournisseurs tant qu'aucune intégration réelle n'existe.
+- Sécurité : `CryptoPairingService.registerPeer` rejette une clé publique qui n'est pas une clé Ed25519 de 32 octets.
+- `UserPreferences` : constructeur non-const (valeur par défaut `DateTime.now()`).
+- `secure_pairing_service.dart` : imports corrigés, modèle `PeerInfo` partagé.
+- `mdns_service.dart`, `account_balance.dart`, `account_type.dart`, `account_balance_test.dart` déplacés dans `_archives/2026-12-06_avant_correction_compilation/retires_de_lib/`.
+- Test d'audit de la clé privée adapté au chiffrement intégral de l'enregistrement.
+- `pubspec.yaml` : `permission_handler` retiré (inutilisé, incompatible Flutter 3.47, bloquait Android).
+- Résultat : `flutter analyze` 0 erreur ; `flutter test` 391/391.
+- Builds natifs encore bloqués par `flutter_llama` 1.2.1 (macOS : téléchargement 404 ; Android : édition de liens Vulkan) — décision en attente.
+
+## 2026-12-06 — Audit de reprise (aucune modification du code)
+- Audit complet de `/Users/loisberquier/KALIX` (app Flutter `kalix/`, copie `tena_app/`, monorepo TypeScript, site, sauvegardes, artefacts).
+- Constat : HEAD `8b39e8d` ne compile pas (265 erreurs) ; `b8f688c` est le dernier état compilable (322 tests réussis hors fichiers externes).
+- Création de la documentation de reprise (première version dans `KALIX/kalix-repo-staging/`, désormais remplacée par ce dépôt).
+
+## Historique antérieur (résumé depuis Git)
+- 2026-11-29 `8b39e8d` — « Fix compilation » : ajout modules, préférences, synchro, IA locale, banque, nouvelle API Account (régression de compilation).
+- 2026-11-22 `b8f688c` — Checkpoint local KALIX.
+- Nov. 2026 — Mission 6 : transferts, import/export CSV, objectifs.
+- Oct.–nov. 2026 — Lots 5 à 8 TENΛ Budget : SQLite v2, chiffrement, design doré, coffre local, onboarding.

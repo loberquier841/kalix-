@@ -1,0 +1,2746 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart'; // LogicalKeyboardKey, HapticFeedback, MethodChannel
+import 'package:kalix/ui/error_dialog.dart';
+import 'package:kalix/services/ai_conversation_service.dart';
+
+import 'dart:io';
+
+import 'pages/transactions_page.dart';
+import 'pages/import_csv_page.dart';
+
+import 'pages/categories_page.dart';
+import 'pages/documents_page.dart';
+import 'pages/budget_page.dart';
+import 'pages/goals_page.dart';
+import 'pages/forecast_page.dart';
+import 'pages/patrimoine_page.dart';
+import 'pages/recurring_page.dart';
+import 'pages/ai_page.dart';
+import 'pages/profile_page.dart';
+import 'pages/onboarding_page.dart';
+import 'pages/app_module_page.dart' show AppModulePage, TenaModuleStatus;
+import 'pages/backups_page.dart';
+import 'pages/banking_page.dart';
+import 'pages/bank_provider_page.dart';
+import 'pages/notifications_page.dart';
+import 'pages/reports_page.dart';
+import 'pages/statistics_page.dart';
+import 'pages/lock_screen.dart';
+import 'pages/security_page.dart';
+import 'pages/settings_page.dart';
+import 'pages/preferences_page.dart';
+import 'pages/wallet_page.dart';
+import 'pages/health_center_page.dart';
+
+import 'package:file_selector/file_selector.dart';
+
+import 'models/finance_summary.dart';
+import 'widgets/finance_chart.dart';
+
+import 'package:fl_chart/fl_chart.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'models/transaction.dart';
+import 'services/appearance_service.dart';
+import 'services/backup_service.dart';
+import 'services/app_scope.dart';
+import 'services/crypto_service.dart';
+import 'services/budget_service.dart';
+import 'services/finance_service.dart';
+import 'services/goal_service.dart';
+import 'services/notification_service.dart';
+import 'services/payment_service.dart';
+import 'services/secure_key_store.dart';
+import 'services/security_service.dart';
+import 'services/recurring_rule_service.dart';
+import 'services/user_profile_service.dart';
+import 'state/period_state.dart';
+import 'theme/tena_app_theme.dart';
+import 'theme/tena_theme.dart';
+import 'widgets/tena_card.dart';
+import 'widgets/tena_future_section.dart';
+import 'widgets/tena_sidebar.dart';
+import 'widgets/transaction_quick_sheet.dart' hide tenaShowSnack;
+
+/// Raccourcis clavier macOS - Intents
+class _NewTransactionIntent extends Intent {
+  const _NewTransactionIntent();
+}
+
+class _SearchIntent extends Intent {
+  const _SearchIntent();
+}
+
+class _PreferencesIntent extends Intent {
+  const _PreferencesIntent();
+}
+
+class _BackupsIntent extends Intent {
+  const _BackupsIntent();
+}
+
+class _ExportIntent extends Intent {
+  const _ExportIntent();
+}
+
+class _ImportIntent extends Intent {
+  const _ImportIntent();
+}
+
+class _RestoreIntent extends Intent {
+  const _RestoreIntent();
+}
+
+class _ToggleSidebarIntent extends Intent {
+  const _ToggleSidebarIntent();
+}
+
+class _CloseWindowIntent extends Intent {
+  const _CloseWindowIntent();
+}
+
+class _QuitIntent extends Intent {
+  const _QuitIntent();
+}
+
+class _NavigateIntent extends Intent {
+  final int index;
+  const _NavigateIntent(this.index);
+}
+
+Future<void> main() async {
+  // La clé maîtresse doit être résolue avant le premier accès à la base : la
+  // migration v3 chiffre les lignes existantes à l'ouverture. Le keystore du
+  // système est tenté en premier, les préférences servent de repli.
+  WidgetsFlutterBinding.ensureInitialized();
+
+  final String? _initialUserId = AppScope.activeUserId;
+  if (_initialUserId == null) {
+    // User context not ready – initialize only with secure store to avoid plaintext fallback.
+    CryptoService.useKeyStore(SecureStorageKeyStore());
+  } else {
+    CryptoService.useKeyStoreWithFallback(
+      SecureStorageKeyStore(),
+      PreferencesKeyStore(SharedPreferences.getInstance),
+    );
+  }
+
+  // L'état de paiement doit être connu avant le premier rendu : sans lui,
+  // l'écran afficherait la page principale puis le paywall (flash).
+  await PaymentService.instance.load();
+  await AppearanceService.instance.load();
+  await AiConversationService.migrateLegacyIfNeeded();
+
+  runApp(const TenaBudgetApp());
+}
+
+class TenaBudgetApp extends StatelessWidget {
+  const TenaBudgetApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: AppearanceService.instance,
+      builder: (context, _) {
+        final a = AppearanceService.instance;
+        return MaterialApp(
+          title: 'KALIX',
+          debugShowCheckedModeBanner: false,
+          theme: buildTenaLightTheme(),
+          darkTheme: buildTenaDarkTheme(),
+          themeMode: a.themeMode,
+          builder: (context, child) {
+            final media = MediaQuery.of(context);
+            return MediaQuery(
+              data: media.copyWith(
+                textScaler: TextScaler.linear(a.textScale),
+                disableAnimations: a.reduceMotion
+                    ? true
+                    : media.disableAnimations,
+              ),
+              child: child ?? const SizedBox.shrink(),
+            );
+          },
+          home: const TenaHome(),
+        );
+      },
+    );
+  }
+}
+
+class TenaHome extends StatefulWidget {
+  const TenaHome({super.key});
+
+  @override
+  State<TenaHome> createState() => _TenaHomeState();
+}
+
+class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
+  int selectedIndex = 0;
+  bool _checkingProfile = true;
+  bool _hasProfile = false;
+  bool _sidebarCollapsed = false;
+  String _sidebarSearch = '';
+
+  /// Requête de la recherche globale, transmise à TransactionsPage.
+  String? _globalSearchQuery;
+
+  /// Verrouillage d'accès : vérifié avant d'afficher la moindre donnée.
+  bool _checkingLock = true;
+  bool _locked = false;
+
+  /// Période partagée par les pages : le mois sélectionné sur le tableau de
+  /// bord s'applique également au module Budget (PeriodState était jusqu'ici
+  /// créé mais jamais utilisé).
+  final PeriodState _period = PeriodState();
+
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  /// Seuil au-delà duquel la navigation devient une colonne permanente.
+  ///
+  /// 1080 px permet au contenu de conserver une largeur de lecture confortable
+  /// même avec la barre latérale visible.
+  static const double _wideBreakpoint = 1080;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _checkLock();
+    _checkProfileStatus();
+    if (Platform.isMacOS) _setupMacOSChannel();
+  }
+
+  static const MethodChannel _channel = MethodChannel('tena/macos');
+
+  void _setupMacOSChannel() {
+    _channel.setMethodCallHandler((call) async {
+      switch (call.method) {
+        case 'navigate':
+          final index = call.arguments?['index'] as int?;
+          if (index != null && index >= 0 && index < pages.length) {
+            _selectPage(index);
+            // Notifier le natif du changement de module pour la Touch Bar
+            _notifyModuleChanged(index);
+          }
+          break;
+        case 'new_transaction':
+          final type = call.arguments?['type'] as String? ?? 'expense';
+          final quick = call.arguments?['quick'] as bool? ?? false;
+          _openQuickAdd(prefillType: type, quick: quick);
+          break;
+        case 'import_csv':
+          _handleImportCSV();
+          break;
+        case 'export_csv':
+          _handleExportCSV();
+          break;
+        case 'search':
+          final query = call.arguments?['query'] as String?;
+          if (query != null) _handleSearch(query);
+          break;
+        case 'show_search':
+          _showSearch();
+          break;
+        case 'toggle_sidebar':
+          setState(() => _sidebarCollapsed = !_sidebarCollapsed);
+          break;
+        case 'open_file':
+          final path = call.arguments?['path'] as String?;
+          if (path != null) _handleOpenFile(path);
+          break;
+        case 'restore_backup':
+          _showRestoreDialog();
+          break;
+        case 'undo':
+          // TODO: implémenter annuler/rétablir
+          break;
+        case 'redo':
+          // TODO: implémenter annuler/rétablir
+          break;
+        case 'sync':
+          _triggerSync();
+          break;
+        case 'quick_backup':
+          _triggerQuickBackup();
+          break;
+        case 'lock':
+          _lockIfEnabled();
+          break;
+      }
+    });
+  }
+
+  void _notifyModuleChanged(int index) {
+    // Poster une notification pour la Touch Bar et le sélecteur de module
+    // Note: On utilise un channel pour notifier le natif si nécessaire
+  }
+
+  Future<void> _handleSearch(String query) async {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return;
+    if (!mounted) return;
+    setState(() => _globalSearchQuery = trimmed);
+    _selectPage(2); // Transactions page
+  }
+
+  Future<void> _triggerSync() async {
+    // Déclencher une synchronisation (si implémenté)
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Synchronisation déclenchée')));
+  }
+
+  Future<void> _triggerQuickBackup() async {
+    // Déclencher une sauvegarde rapide
+    if (!mounted) return;
+    try {
+      await BackupService.createBackupFile(
+        userId: AppScope.activeUserId,
+        encrypt: true,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Sauvegarde créée avec succès')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Erreur sauvegarde: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  Future<void> _handleImportCSV() async {
+    if (_locked) return;
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const ImportCsvPage()),
+    );
+    if (result == true && mounted) {
+      setState(() => _pageGeneration++);
+    }
+  }
+
+  Future<void> _handleExportCSV() async {
+    if (_locked) return;
+    // L'export CSV est géré par TransactionsPage, on y navigue
+    _selectPage(2); // Transactions page
+  }
+
+  Future<void> _showSearch() async {
+    final controller = TextEditingController();
+    final query = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Recherche globale'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          textInputAction: TextInputAction.search,
+          decoration: const InputDecoration(
+            labelText: 'Libellé, catégorie, montant ou note',
+            hintText: 'Ex. :Courses 12,50',
+          ),
+          onSubmitted: (value) => Navigator.of(ctx).pop(value),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(controller.text),
+            child: const Text('Rechercher'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (query != null) await _handleSearch(query);
+  }
+
+  Future<void> _handleOpenFile(String path) async {
+    // Gérer l'ouverture de fichier depuis le Finder
+    if (path.endsWith('.csv')) {
+      final result = await Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => ImportCsvPage(initialFilePath: path)),
+      );
+      if (result == true && mounted) {
+        setState(() => _pageGeneration++);
+      }
+    } else if (path.endsWith('.tenabackup')) {
+      _showRestoreDialog(filePath: path);
+    }
+  }
+
+  void _showRestoreDialog({String? filePath}) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Restaurer une sauvegarde'),
+        content: Text(
+          filePath != null
+              ? 'Restaurer depuis : $filePath\n\nCette action remplacera toutes les données actuelles.'
+              : 'Choisissez un fichier de sauvegarde à restaurer.\n\nCette action remplacera toutes les données actuelles.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(context);
+              if (filePath != null) {
+                _restoreBackupFile(filePath);
+              } else {
+                _pickRestoreFile();
+              }
+            },
+            child: const Text('Restaurer'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _pickRestoreFile() async {
+    try {
+      final file = await openFile(
+        acceptedTypeGroups: const [
+          XTypeGroup(
+            label: 'Sauvegardes KALIX',
+            extensions: ['kalixbackup', 'tenabackup', 'json'],
+          ),
+        ],
+      );
+      if (file == null) return;
+      await _restoreBackupFile(file.path);
+    } catch (error) {
+      if (!mounted) return;
+      tenaShowSnack(context, 'Sélection impossible : $error', error: true);
+    }
+  }
+
+  Future<void> _restoreBackupFile(String filePath) async {
+    final file = File(filePath);
+    if (!await file.exists()) {
+      if (!mounted) return;
+      tenaShowSnack(context, 'Fichier introuvable.', error: true);
+      return;
+    }
+
+    String? passphrase;
+    var validation = await BackupService.validateBackupFile(file);
+    if (!validation.isValid && validation.reason == 'PASSPHRASE_REQUIRED') {
+      passphrase = await _promptPassphrase();
+      if (passphrase == null) return;
+      validation = await BackupService.validateBackupFile(
+        file,
+        passphrase: passphrase,
+      );
+    }
+    if (!validation.isValid) {
+      if (!mounted) return;
+      tenaShowSnack(
+        context,
+        'Sauvegarde invalide : ${validation.reason ?? 'inconnu'}.',
+        error: true,
+      );
+      return;
+    }
+
+    final preview = await BackupService.previewRestore(
+      file,
+      passphrase: passphrase,
+      userId: AppScope.activeUserId,
+    );
+    if (!mounted) return;
+
+    var replaceCollisions = false;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Aperçu avant restauration'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Transactions: ${preview.summary.transactionCount} • '
+                  'Comptes: ${preview.summary.accountCount} • '
+                  'Patrimoine: ${preview.summary.financeEntryCount} • '
+                  'Objectifs: ${preview.summary.goalCount}',
+                ),
+                const SizedBox(height: TenaSpacing.md),
+                Text(
+                  preview.hasCollisions
+                      ? '${preview.collisionCount} identifiant(s) existent déjà '
+                          'et seront conservés par défaut.'
+                      : 'Aucun identifiant en collision avec vos données actuelles.',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                for (final entry in preview.collisions.entries)
+                  Padding(
+                    padding: const EdgeInsets.only(top: TenaSpacing.xs),
+                    child: Text(
+                      '• ${entry.key} : ${entry.value.take(5).join(', ')}'
+                      '${entry.value.length > 5 ? ' …' : ''}',
+                    ),
+                  ),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: replaceCollisions,
+                  onChanged: preview.hasCollisions
+                      ? (value) => setDialogState(
+                          () => replaceCollisions = value ?? false,
+                        )
+                      : null,
+                  title: const Text('Remplacer les éléments en collision'),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Annuler'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Restaurer'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final result = await BackupService.restoreFromFileDetailed(
+      file,
+      passphrase: passphrase,
+      userId: AppScope.activeUserId,
+      replaceCollisions: replaceCollisions,
+    );
+
+    if (!mounted) return;
+    if (result.success) {
+      setState(() => _pageGeneration++);
+      tenaShowSnack(
+        context,
+        'Restauration réussie : ${result.transactionsRestored} opération(s), '
+        '${result.accountsRestored} compte(s), ${result.documentsRestored} justificatif(s).',
+      );
+    } else {
+      tenaShowSnack(
+        context,
+        result.errorMessage ??
+            'Restauration échouée (${result.errorCode ?? 'UNKNOWN'}).',
+        error: true,
+      );
+    }
+  }
+
+  Future<String?> _promptPassphrase() async {
+    final controller = TextEditingController();
+    final value = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Phrase de passe'),
+        content: TextField(
+          controller: controller,
+          obscureText: true,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Phrase de passe de la sauvegarde',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text),
+            child: const Text('Valider'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    return value;
+  }
+
+  /// Détermine si un déverrouillage doit être demandé au démarrage.
+  ///
+  /// En cas d'erreur de stockage sécurisé, l'application ne se verrouille pas :
+  /// se retrouver enfermé hors de ses propres données serait pire que le
+  /// risque d'accès local, déjà couvert par la session du système.
+  Future<void> _checkLock() async {
+    var locked = false;
+
+    try {
+      locked = await SecurityService().hasLock();
+    } catch (_) {
+      locked = false;
+    }
+
+    if (!mounted) return;
+
+    setState(() {
+      _locked = locked;
+      _checkingLock = false;
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      _lockIfEnabled();
+    }
+  }
+
+  Future<void> _lockIfEnabled() async {
+    var enabled = false;
+
+    try {
+      enabled = await SecurityService().hasLock();
+    } catch (_) {
+      enabled = false;
+    }
+
+    if (!mounted || !enabled || _locked) return;
+
+    setState(() => _locked = true);
+  }
+
+  Future<void> _generateDueRecurringIfReady() async {
+    if (_checkingProfile || _checkingLock || _locked || !_hasProfile) return;
+    try {
+      await RecurringRuleService.instance.generateDue(
+        userId: AppScope.activeUserId,
+      );
+    } catch (_) {}
+  }
+
+  Future<void> _checkProfileStatus() async {
+    try {
+      final profile = await UserProfileService.getProfile();
+      if (!mounted) return;
+      // Génération idempotente des échéances dues à l'ouverture de
+      // l'application (après déverrouillage/profil prêt).
+      if (profile != null) {
+        await _generateDueRecurringIfReady();
+      }
+      setState(() {
+        _hasProfile = profile != null;
+        _checkingProfile = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _hasProfile = false;
+        _checkingProfile = false;
+      });
+    }
+  }
+
+  final pages = <TenaNavItem>[
+    const TenaNavItem(
+      title: 'Accueil',
+      icon: Icons.dashboard_outlined,
+      activeIcon: Icons.dashboard_rounded,
+    ),
+    const TenaNavItem(
+      title: 'Budget',
+      icon: Icons.account_balance_wallet_outlined,
+      activeIcon: Icons.account_balance_wallet_rounded,
+    ),
+    const TenaNavItem(title: 'Transactions', icon: Icons.swap_vert_rounded),
+    const TenaNavItem(
+      title: 'Catégories',
+      icon: Icons.category_outlined,
+      activeIcon: Icons.category_rounded,
+    ),
+    const TenaNavItem(
+      title: 'Objectifs',
+      icon: Icons.track_changes_outlined,
+      activeIcon: Icons.track_changes_rounded,
+    ),
+    const TenaNavItem(
+      title: 'Prévisions',
+      icon: Icons.insights_outlined,
+      activeIcon: Icons.insights_rounded,
+    ),
+    const TenaNavItem(
+      title: 'Patrimoine',
+      icon: Icons.account_balance_outlined,
+      activeIcon: Icons.account_balance_rounded,
+    ),
+    const TenaNavItem(
+      title: 'IA TENΛ',
+      icon: Icons.auto_awesome_outlined,
+      activeIcon: Icons.auto_awesome,
+    ),
+    const TenaNavItem(
+      title: 'Rapports',
+      icon: Icons.assessment_outlined,
+      activeIcon: Icons.assessment_rounded,
+    ),
+    const TenaNavItem(
+      title: 'Statistiques',
+      icon: Icons.analytics_outlined,
+      activeIcon: Icons.analytics_rounded,
+    ),
+    const TenaNavItem(
+      title: 'Documents',
+      icon: Icons.folder_outlined,
+      activeIcon: Icons.folder_rounded,
+    ),
+    const TenaNavItem(
+      title: 'Notifications',
+      icon: Icons.notifications_none,
+      activeIcon: Icons.notifications_rounded,
+    ),
+    const TenaNavItem(
+      title: 'Comparateur',
+      icon: Icons.compare_arrows_rounded,
+      status: TenaModuleStatus.planned,
+    ),
+    const TenaNavItem(
+      title: 'Famille',
+      icon: Icons.family_restroom_rounded,
+      status: TenaModuleStatus.planned,
+    ),
+    const TenaNavItem(
+      title: 'Entreprise',
+      icon: Icons.business_outlined,
+      status: TenaModuleStatus.planned,
+    ),
+    const TenaNavItem(
+      title: 'Autopilot',
+      icon: Icons.bolt_rounded,
+      status: TenaModuleStatus.planned,
+    ),
+    const TenaNavItem(
+      title: 'Sauvegardes',
+      icon: Icons.backup_outlined,
+      activeIcon: Icons.backup_rounded,
+    ),
+    const TenaNavItem(title: 'Paramètres', icon: Icons.settings_outlined),
+    const TenaNavItem(
+      title: 'Préférences',
+      icon: Icons.tune_outlined,
+      activeIcon: Icons.tune_rounded,
+    ),
+    const TenaNavItem(title: 'Mon profil', icon: Icons.person_outline_rounded),
+    const TenaNavItem(
+      title: 'Sécurité',
+      icon: Icons.shield_outlined,
+      activeIcon: Icons.shield_rounded,
+    ),
+    const TenaNavItem(
+      title: 'Récurrences',
+      icon: Icons.repeat_rounded,
+      activeIcon: Icons.repeat_on_rounded,
+    ),
+    const TenaNavItem(
+      title: 'Comptes',
+      icon: Icons.account_balance_wallet_outlined,
+      activeIcon: Icons.account_balance_wallet_rounded,
+    ),
+    const TenaNavItem(
+      title: 'Fournisseur bancaire',
+      icon: Icons.account_balance_outlined,
+      activeIcon: Icons.account_balance_rounded,
+    ),
+    const TenaNavItem(
+      title: 'Portefeuille',
+      icon: Icons.wallet_outlined,
+      activeIcon: Icons.wallet,
+    ),
+    const TenaNavItem(
+      title: 'Centre de Santé',
+      icon: Icons.health_and_safety_outlined,
+      activeIcon: Icons.health_and_safety,
+    ),
+  ];
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _period.dispose();
+    super.dispose();
+  }
+
+  /// Change de page dans la navigation principale.
+  ///
+  /// L'index est borné pour qu'un appel depuis un widget ne puisse pas
+  /// laisser l'interface dans un état incohérent.
+  void _goToPage(int index) {
+    if (index < 0 || index >= pages.length) return;
+
+    if (index != 2) _globalSearchQuery = null;
+    setState(() => selectedIndex = index);
+  }
+
+  /// Sélectionne un module et referme le tiroir s'il est ouvert.
+  void _selectPage(int index) {
+    _goToPage(index);
+
+    final scaffold = _scaffoldKey.currentState;
+
+    if (scaffold != null && scaffold.isDrawerOpen) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_checkingLock || _checkingProfile) {
+      return Scaffold(
+        backgroundColor: const Color(0xFF0A0A0C),
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image.asset(
+                'assets/branding/kalix_logo_dark.png',
+                width: 56,
+                height: 56,
+                excludeFromSemantics: true,
+              ),
+              SizedBox(height: 16),
+              Text(
+                'KALIX',
+                style: TextStyle(
+                  color: Color(0xFFE5C07B),
+                  fontSize: 22,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 4,
+                ),
+              ),
+              SizedBox(height: 24),
+              CircularProgressIndicator(
+                strokeWidth: 2,
+                color: Color(0xFFC5A059),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (!_hasProfile) {
+      return OnboardingPage(
+        onComplete: () {
+          setState(() {
+            _hasProfile = true;
+          });
+        },
+      );
+    }
+
+    if (_locked) {
+      return LockScreen(
+        onUnlocked: () async {
+          await _generateDueRecurringIfReady();
+          if (!mounted) return;
+          setState(() {
+            _locked = false;
+            _pageGeneration++;
+          });
+        },
+      );
+    }
+
+    final current = pages[selectedIndex];
+
+    final sidebar = TenaSidebar(
+      items: pages,
+      selectedIndex: selectedIndex,
+      onSelected: _selectPage,
+      collapsed: _sidebarCollapsed,
+      onToggleCollapsed: () =>
+          setState(() => _sidebarCollapsed = !_sidebarCollapsed),
+      searchQuery: _sidebarSearch,
+      onSearchChanged: (v) => setState(() => _sidebarSearch = v),
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= _wideBreakpoint;
+        final isMacOS = Theme.of(context).platform == TargetPlatform.macOS;
+
+        final content = KeyedSubtree(
+          key: ValueKey('page_$_pageGeneration'),
+          child: _buildPage(current),
+        );
+
+        final scaffold = Scaffold(
+          key: _scaffoldKey,
+
+          // Sur grand écran la navigation est permanente ; sur téléphone elle
+          // passe dans le tiroir + une barre inférieure. Le même composant
+          // sert les deux cas.
+          appBar: isWide
+              ? null
+              : AppBar(
+                  titleSpacing: 0,
+                  leading: IconButton(
+                    icon: const Icon(Icons.menu_rounded),
+                    tooltip: 'Navigation',
+                    onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+                  ),
+                  title: Text(
+                    current.title,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  actions: [
+                    IconButton(
+                      tooltip: 'Notifications',
+                      onPressed: () => _selectPage(11),
+                      icon: const Icon(Icons.notifications_none),
+                    ),
+                    const SizedBox(width: TenaSpacing.sm),
+                  ],
+                ),
+
+          drawer: isWide
+              ? null
+              : Drawer(
+                  width: TenaSidebar.drawerWidth,
+                  backgroundColor: const Color(0xFF0D0D10),
+                  child: sidebar,
+                ),
+
+          body: isWide
+              ? Row(
+                  children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      curve: Curves.easeOut,
+                      width: _sidebarCollapsed
+                          ? TenaSidebar.collapsedWidth
+                          : TenaSidebar.railWidth,
+                      child: sidebar,
+                    ),
+                    const VerticalDivider(width: 1),
+                    Expanded(child: content),
+                  ],
+                )
+              : content,
+
+          // --- Android : navigation inférieure principale ---
+          //
+          // Sur téléphone, le tiroir reste disponible via « Plus » mais les
+          // modules les plus utilisés sont directement accessibles au pouce,
+          // sans geste, dans la zone ergonomique du bas d'écran.
+          bottomNavigationBar: isMacOS
+              ? _macOSBottomBar()
+              : (isWide ? null : _phoneBottomNavigationBar(context)),
+
+          // Saisie rapide : le bouton racice le plus courant (ajouter une
+          // opération) reste accessible depuis n'importe quel module.
+          floatingActionButton: isWide
+              ? null
+              : FloatingActionButton.extended(
+                  heroTag: 'tena_quick_add',
+                  backgroundColor: TenaColors.gold,
+                  foregroundColor: Colors.black,
+                  shape: RoundedRectangleBorder(borderRadius: TenaRadius.lg),
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text(
+                    'Ajouter',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  onPressed: _openQuickAdd,
+                ),
+        );
+
+        // Raccourcis clavier macOS
+        if (Platform.isMacOS) {
+          return FocusableActionDetector(
+            autofocus: true,
+            shortcuts: <LogicalKeySet, Intent>{
+              LogicalKeySet(LogicalKeyboardKey.meta, LogicalKeyboardKey.keyN):
+                  _NewTransactionIntent(),
+              LogicalKeySet(LogicalKeyboardKey.meta, LogicalKeyboardKey.keyF):
+                  _SearchIntent(),
+              LogicalKeySet(LogicalKeyboardKey.meta, LogicalKeyboardKey.comma):
+                  _PreferencesIntent(),
+              LogicalKeySet(LogicalKeyboardKey.meta, LogicalKeyboardKey.keyB):
+                  _BackupsIntent(),
+              LogicalKeySet(LogicalKeyboardKey.meta, LogicalKeyboardKey.keyE):
+                  _ExportIntent(),
+              LogicalKeySet(LogicalKeyboardKey.meta, LogicalKeyboardKey.keyI):
+                  _ImportIntent(),
+              LogicalKeySet(LogicalKeyboardKey.meta, LogicalKeyboardKey.keyR):
+                  _RestoreIntent(),
+              LogicalKeySet(
+                LogicalKeyboardKey.meta,
+                LogicalKeyboardKey.backslash,
+              ): _ToggleSidebarIntent(),
+              LogicalKeySet(LogicalKeyboardKey.meta, LogicalKeyboardKey.keyW):
+                  _CloseWindowIntent(),
+              LogicalKeySet(LogicalKeyboardKey.meta, LogicalKeyboardKey.keyQ):
+                  _QuitIntent(),
+              LogicalKeySet(LogicalKeyboardKey.meta, LogicalKeyboardKey.digit1):
+                  _NavigateIntent(0),
+              LogicalKeySet(LogicalKeyboardKey.meta, LogicalKeyboardKey.digit2):
+                  _NavigateIntent(1),
+              LogicalKeySet(LogicalKeyboardKey.meta, LogicalKeyboardKey.digit3):
+                  _NavigateIntent(2),
+              LogicalKeySet(LogicalKeyboardKey.meta, LogicalKeyboardKey.digit4):
+                  _NavigateIntent(3),
+              LogicalKeySet(LogicalKeyboardKey.meta, LogicalKeyboardKey.digit5):
+                  _NavigateIntent(4),
+              LogicalKeySet(LogicalKeyboardKey.meta, LogicalKeyboardKey.digit6):
+                  _NavigateIntent(5),
+              LogicalKeySet(LogicalKeyboardKey.meta, LogicalKeyboardKey.digit7):
+                  _NavigateIntent(6),
+              LogicalKeySet(LogicalKeyboardKey.meta, LogicalKeyboardKey.digit8):
+                  _NavigateIntent(7),
+              LogicalKeySet(LogicalKeyboardKey.meta, LogicalKeyboardKey.digit9):
+                  _NavigateIntent(8),
+              LogicalKeySet(LogicalKeyboardKey.meta, LogicalKeyboardKey.digit0):
+                  _NavigateIntent(9),
+            },
+            actions: <Type, Action<Intent>>{
+              _NewTransactionIntent: CallbackAction<_NewTransactionIntent>(
+                onInvoke: (_) => _openQuickAdd(),
+              ),
+              _SearchIntent: CallbackAction<_SearchIntent>(
+                onInvoke: (_) => _showSearch(),
+              ),
+              _PreferencesIntent: CallbackAction<_PreferencesIntent>(
+                onInvoke: (_) => _selectPage(18),
+              ),
+              _BackupsIntent: CallbackAction<_BackupsIntent>(
+                onInvoke: (_) => _selectPage(16),
+              ),
+              _ExportIntent: CallbackAction<_ExportIntent>(
+                onInvoke: (_) => _handleExportCSV(),
+              ),
+              _ImportIntent: CallbackAction<_ImportIntent>(
+                onInvoke: (_) => _handleImportCSV(),
+              ),
+              _RestoreIntent: CallbackAction<_RestoreIntent>(
+                onInvoke: (_) => _showRestoreDialog(),
+              ),
+              _ToggleSidebarIntent: CallbackAction<_ToggleSidebarIntent>(
+                onInvoke: (_) =>
+                    setState(() => _sidebarCollapsed = !_sidebarCollapsed),
+              ),
+              _CloseWindowIntent: CallbackAction<_CloseWindowIntent>(
+                onInvoke: (_) => null,
+              ), // Handled by macOS
+              _QuitIntent: CallbackAction<_QuitIntent>(
+                onInvoke: (_) => null,
+              ), // Handled by macOS
+              _NavigateIntent: CallbackAction<_NavigateIntent>(
+                onInvoke: (intent) => _selectPage(intent.index),
+              ),
+            },
+            child: scaffold,
+          );
+        }
+
+        // Raccourcis clavier Linux (Ctrl au lieu de Meta)
+        // NOTE: Éviter les raccourcis système/WM (Ctrl+F, Ctrl+W, Ctrl+Q, Ctrl+,)
+        if (Platform.isLinux) {
+          return FocusableActionDetector(
+            autofocus: true,
+            shortcuts: <LogicalKeySet, Intent>{
+              LogicalKeySet(
+                LogicalKeyboardKey.control,
+                LogicalKeyboardKey.keyN,
+              ): _NewTransactionIntent(),
+              LogicalKeySet(
+                LogicalKeyboardKey.control,
+                LogicalKeyboardKey.shift,
+                LogicalKeyboardKey.keyF,
+              ): _SearchIntent(),
+              LogicalKeySet(
+                LogicalKeyboardKey.control,
+                LogicalKeyboardKey.shift,
+                LogicalKeyboardKey.comma,
+              ): _PreferencesIntent(),
+              LogicalKeySet(
+                LogicalKeyboardKey.control,
+                LogicalKeyboardKey.keyB,
+              ): _BackupsIntent(),
+              LogicalKeySet(
+                LogicalKeyboardKey.control,
+                LogicalKeyboardKey.keyE,
+              ): _ExportIntent(),
+              LogicalKeySet(
+                LogicalKeyboardKey.control,
+                LogicalKeyboardKey.keyI,
+              ): _ImportIntent(),
+              LogicalKeySet(
+                LogicalKeyboardKey.control,
+                LogicalKeyboardKey.keyR,
+              ): _RestoreIntent(),
+              LogicalKeySet(
+                LogicalKeyboardKey.control,
+                LogicalKeyboardKey.backslash,
+              ): _ToggleSidebarIntent(),
+              LogicalKeySet(
+                LogicalKeyboardKey.control,
+                LogicalKeyboardKey.shift,
+                LogicalKeyboardKey.keyW,
+              ): _CloseWindowIntent(),
+              LogicalKeySet(
+                LogicalKeyboardKey.control,
+                LogicalKeyboardKey.shift,
+                LogicalKeyboardKey.keyQ,
+              ): _QuitIntent(),
+              LogicalKeySet(
+                LogicalKeyboardKey.control,
+                LogicalKeyboardKey.digit1,
+              ): _NavigateIntent(
+                0,
+              ),
+              LogicalKeySet(
+                LogicalKeyboardKey.control,
+                LogicalKeyboardKey.digit2,
+              ): _NavigateIntent(
+                1,
+              ),
+              LogicalKeySet(
+                LogicalKeyboardKey.control,
+                LogicalKeyboardKey.digit3,
+              ): _NavigateIntent(
+                2,
+              ),
+              LogicalKeySet(
+                LogicalKeyboardKey.control,
+                LogicalKeyboardKey.digit4,
+              ): _NavigateIntent(
+                3,
+              ),
+              LogicalKeySet(
+                LogicalKeyboardKey.control,
+                LogicalKeyboardKey.digit5,
+              ): _NavigateIntent(
+                4,
+              ),
+              LogicalKeySet(
+                LogicalKeyboardKey.control,
+                LogicalKeyboardKey.digit6,
+              ): _NavigateIntent(
+                5,
+              ),
+              LogicalKeySet(
+                LogicalKeyboardKey.control,
+                LogicalKeyboardKey.digit7,
+              ): _NavigateIntent(
+                6,
+              ),
+              LogicalKeySet(
+                LogicalKeyboardKey.control,
+                LogicalKeyboardKey.digit8,
+              ): _NavigateIntent(
+                7,
+              ),
+              LogicalKeySet(
+                LogicalKeyboardKey.control,
+                LogicalKeyboardKey.digit9,
+              ): _NavigateIntent(
+                8,
+              ),
+              LogicalKeySet(
+                LogicalKeyboardKey.control,
+                LogicalKeyboardKey.digit0,
+              ): _NavigateIntent(
+                9,
+              ),
+              // Recherche globale style VS Code / Spotlight
+              LogicalKeySet(
+                LogicalKeyboardKey.control,
+                LogicalKeyboardKey.keyK,
+              ): _SearchIntent(),
+            },
+            actions: <Type, Action<Intent>>{
+              _NewTransactionIntent: CallbackAction<_NewTransactionIntent>(
+                onInvoke: (_) => _openQuickAdd(),
+              ),
+              _SearchIntent: CallbackAction<_SearchIntent>(
+                onInvoke: (_) => _showSearch(),
+              ),
+              _PreferencesIntent: CallbackAction<_PreferencesIntent>(
+                onInvoke: (_) => _selectPage(18),
+              ),
+              _BackupsIntent: CallbackAction<_BackupsIntent>(
+                onInvoke: (_) => _selectPage(16),
+              ),
+              _ExportIntent: CallbackAction<_ExportIntent>(
+                onInvoke: (_) => _handleExportCSV(),
+              ),
+              _ImportIntent: CallbackAction<_ImportIntent>(
+                onInvoke: (_) => _handleImportCSV(),
+              ),
+              _RestoreIntent: CallbackAction<_RestoreIntent>(
+                onInvoke: (_) => _showRestoreDialog(),
+              ),
+              _ToggleSidebarIntent: CallbackAction<_ToggleSidebarIntent>(
+                onInvoke: (_) =>
+                    setState(() => _sidebarCollapsed = !_sidebarCollapsed),
+              ),
+              _CloseWindowIntent: CallbackAction<_CloseWindowIntent>(
+                onInvoke: (_) => null,
+              ), // Handled by window manager
+              _QuitIntent: CallbackAction<_QuitIntent>(
+                onInvoke: (_) => null,
+              ), // Handled by window manager
+              _NavigateIntent: CallbackAction<_NavigateIntent>(
+                onInvoke: (intent) => _selectPage(intent.index),
+              ),
+            },
+            child: scaffold,
+          );
+        }
+
+        return scaffold;
+      },
+    );
+  }
+
+  /// Ouvre la feuille de saisie rapide puis demande aux pages visibles de
+  /// recharger leurs données si une transaction a été enregistrée.
+  ///
+  /// Les pages reçoivent un nouvel identifiant de reconstruction plutôt qu'une
+  /// clé : un simple setState recrée chaque page, qui relit la base à son
+  /// initState — c'est exactement le comportement attendu après un ajout.
+  Future<void> _openQuickAdd({
+    String prefillType = 'expense',
+    bool quick = false,
+  }) async {
+    if (_locked) return;
+
+    final type = prefillType == 'income'
+        ? TransactionType.income
+        : TransactionType.expense;
+    final saved = await showTenaQuickTransactionSheet(
+      context,
+      initialType: type,
+      quick: quick,
+    );
+
+    if (saved == true && mounted) {
+      setState(() => _pageGeneration++);
+    }
+  }
+
+  /// Génération de page : incrémentée après une modification globale (ajout
+  /// rapide) pour recréer la page affichée et rafraîchir ses données.
+  int _pageGeneration = 0;
+
+  /// Barre inférieure du téléphone.
+  ///
+  /// Les destinations couvrent le parcours le plus fréquent : vue d'ensemble,
+  /// budget, opérations, épargne. La cinquième case, « Plus », ouvre le tiroir
+  /// complet au lieu de dupliquer la liste des modules dans la barre.
+  ///
+  /// Sur macOS, cette barre n'est pas affichée : la navigation se fait via la
+  /// sidebar et les raccourcis clavier.
+  Widget _phoneBottomNavigationBar(BuildContext context) {
+    final destinations = <int>[0, 1, 2, 4];
+
+    int? selectedIndexInBar;
+    for (var i = 0; i < destinations.length; i++) {
+      if (destinations[i] == selectedIndex) selectedIndexInBar = i;
+    }
+
+    return NavigationBar(
+      height: 64,
+      selectedIndex: selectedIndexInBar ?? destinations.length,
+      onDestinationSelected: (index) {
+        if (index >= destinations.length) {
+          _scaffoldKey.currentState?.openDrawer();
+          return;
+        }
+
+        HapticFeedback.selectionClick();
+        _selectPage(destinations[index]);
+      },
+      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+      destinations: [
+        const NavigationDestination(
+          icon: Icon(Icons.dashboard_outlined),
+          selectedIcon: Icon(Icons.dashboard_rounded),
+          label: 'Accueil',
+        ),
+        const NavigationDestination(
+          icon: Icon(Icons.account_balance_wallet_outlined),
+          selectedIcon: Icon(Icons.account_balance_wallet_rounded),
+          label: 'Budget',
+        ),
+        const NavigationDestination(
+          icon: Icon(Icons.swap_vert_rounded),
+          selectedIcon: Icon(Icons.swap_vert_rounded),
+          label: 'Opérations',
+        ),
+        const NavigationDestination(
+          icon: Icon(Icons.track_changes_outlined),
+          selectedIcon: Icon(Icons.track_changes_rounded),
+          label: 'Épargne',
+        ),
+        const NavigationDestination(
+          icon: Icon(Icons.menu_rounded),
+          label: 'Plus',
+        ),
+      ],
+    );
+  }
+
+  /// Barre de navigation inférieure macOS.
+  ///
+  /// Sur macOS, on propose un accès rapide depuis la barre de menus ou
+  /// les raccourcis clavier, pas de barre tactile en bas d'écran.
+  Widget _macOSBottomBar() {
+    return const SizedBox.shrink();
+  }
+
+  Widget _buildPage(TenaNavItem page) {
+    if (page.title == 'Mon profil') return const ProfilePage();
+    if (page.title == 'Sauvegardes') return const BackupsPage();
+    if (page.title == 'Rapports') return const ReportsPage();
+    if (page.title == 'Statistiques') return const StatisticsPage();
+    if (page.title == 'Notifications') return const NotificationsPage();
+    if (page.title == 'Documents') return const DocumentsPage();
+    if (page.title == 'Sécurité') {
+      return SecurityPage(
+        onLockRequested: () => setState(() => _locked = true),
+      );
+    }
+    if (page.title == 'Paramètres') {
+      return SettingsPage(
+        onNavigate: _goToPage,
+        onLockRequested: () => setState(() => _locked = true),
+      );
+    }
+    if (page.title == 'Préférences') {
+      return const PreferencesPage();
+    }
+    if (page.title == 'Accueil') {
+      return DashboardPage(period: _period, onNavigate: _goToPage);
+    }
+    if (page.title == 'Budget') {
+      return BudgetPage(month: _period.selectedMonth);
+    }
+    if (page.title == 'Transactions') {
+      return TransactionsPage(
+        key: ValueKey('transactions-${_globalSearchQuery ?? ''}'),
+        initialQuery: _globalSearchQuery,
+      );
+    }
+    if (page.title == 'Catégories') {
+      return const CategoriesPage();
+    }
+    if (page.title == 'Récurrences') {
+      return const RecurringPage();
+    }
+    if (page.title == 'Comptes') {
+      return const BankingPage();
+    }
+    if (page.title == 'Fournisseur bancaire') {
+      return const BankProviderPage();
+    }
+    if (page.title == 'Objectifs') {
+      return const GoalsPage();
+    }
+    if (page.title == 'Prévisions') {
+      return const ForecastPage();
+    }
+    if (page.title == 'Patrimoine') {
+      return const PatrimoinePage();
+    }
+    if (page.title == 'IA TENΛ') {
+      return AiPage(period: _period, onNavigate: _goToPage);
+    }
+
+    if (page.title == 'Portefeuille') {
+      return const WalletPage();
+    }
+    if (page.title == 'Centre de Santé') {
+      return const HealthCenterPage();
+    }
+
+    // Modules non branchés : état honnête, aucune donnée fictive.
+    final summary = switch (page.title) {
+      'Rapports' => 'Rapports détaillés prévus. Les totaux réels sont visibles sur Tableau de bord, Budget et Transactions (données locales).',
+      'Documents' => 'Coffre documentaire/OCR local prévu. Non branché : aucun document fictif.',
+      'Notifications' => 'Alertes locales calculées à partir de données réelles (budget/solde) visibles sur le Tableau de bord. Notifications système dédiées non branchées.',
+      'Comparateur' => 'Module prévu, non branché sur des données réelles.',
+      'Famille' =>
+        'Espace partagé prévu. Non disponible en local dans cette version.',
+      'Entreprise' => 'Module prévu, non branché.',
+      'Autopilot' =>
+        'Automatisations locales prévues (règles explicites). Non actives.',
+      _ => 'Module non branché sur des données réelles.',
+    };
+    return AppModulePage(
+      title: page.title,
+      icon: page.icon,
+      status: TenaModuleStatus.planned,
+      summary: summary,
+      actions: const [
+        (
+          label: 'Tableau de bord',
+          pageIndex: 0,
+          icon: Icons.dashboard_outlined,
+        ),
+        (label: 'Transactions', pageIndex: 2, icon: Icons.swap_vert_rounded),
+        (
+          label: 'Budget',
+          pageIndex: 1,
+          icon: Icons.account_balance_wallet_outlined,
+        ),
+        (
+          label: 'Mon profil',
+          pageIndex: 19,
+          icon: Icons.person_outline_rounded,
+        ),
+      ],
+      onNavigate: _goToPage,
+    );
+  }
+}
+
+class DashboardPage extends StatefulWidget {
+  final PeriodState period;
+
+  /// Navigation vers un autre module, fournie par l'écran hôte.
+  final void Function(int index) onNavigate;
+
+  const DashboardPage({
+    super.key,
+    required this.period,
+    required this.onNavigate,
+  });
+
+  @override
+  State<DashboardPage> createState() => _DashboardPageState();
+}
+
+class _DashboardPageState extends State<DashboardPage> {
+  late Future<FinanceSummary> _summaryFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.period.addListener(_onPeriodChanged);
+    _loadMonth();
+  }
+
+  void _onPeriodChanged() {
+    if (!mounted) return;
+    setState(_loadMonth);
+  }
+
+  @override
+  void dispose() {
+    widget.period.removeListener(_onPeriodChanged);
+    super.dispose();
+  }
+
+  void _loadMonth() {
+    _summaryFuture = FinanceService.getSummaryForRange(
+      widget.period.start,
+      widget.period.end,
+      userId: AppScope.activeUserId,
+    );
+
+    // Le budget global est injecté dans le tableau de bord : il sert à la
+    // carte « Budget global » et aux alertes, et doit donc refléter la
+    // dernière valeur enregistrée dans le module Budget.
+    BudgetService.getGlobalBudget(userId: AppScope.activeUserId)
+        .then((value) {
+          if (!mounted) return;
+
+          setState(() => _DashboardBudget.lastKnown = value);
+        })
+        .catchError((_) {
+          // Un budget illisible ne doit pas empêcher l'affichage du tableau de
+          // bord : la carte indiquera « Aucun budget défini ».
+        });
+  }
+
+  void _changeMonth(int amount) {
+    // La période est partagée : le module Budget suivra le mois choisi ici.
+    if (amount < 0) {
+      widget.period.previousMonth();
+    } else {
+      widget.period.nextMonth();
+    }
+
+    setState(_loadMonth);
+  }
+
+  String _monthName(DateTime date) {
+    const months = [
+      'Janvier',
+      'Février',
+      'Mars',
+      'Avril',
+      'Mai',
+      'Juin',
+      'Juillet',
+      'Août',
+      'Septembre',
+      'Octobre',
+      'Novembre',
+      'Décembre',
+    ];
+
+    return months[date.month - 1];
+  }
+
+  /// Agrège les transactions par jour calendaire.
+  ///
+  /// Auparavant, une pointe était créée par transaction : l'axe X
+  /// représentait l'ordre des lignes et non les dates, ce qui était trompeur
+  /// (deux mouvements le même jour apparaissaient à deux abscisses). Les deux
+  /// séries partagent désormais le même axe, avec 0 pour un jour sans mouvement.
+  _DailyChart _dailyChart(List<Transaction> transactions) {
+    final totals = <DateTime, _DailyTotals>{};
+
+    for (final transaction in transactions) {
+      final day = DateTime(
+        transaction.date.year,
+        transaction.date.month,
+        transaction.date.day,
+      );
+
+      final current = totals[day] ?? _DailyTotals();
+
+      if (transaction.type == TransactionType.income) {
+        current.income += transaction.amount;
+      } else if (transaction.type == TransactionType.expense) {
+        current.expenses += transaction.amount;
+      }
+      // TransactionType.transfer is excluded from both income and expenses
+
+      totals[day] = current;
+    }
+
+    if (totals.isEmpty) {
+      return const _DailyChart(labels: [], income: [], expenses: []);
+    }
+
+    final withMovements = totals.keys.toList()..sort();
+    // Un écart de plusieurs jours doit rester un écart sur l'axe X : on crée
+    // donc explicitement les jours calendaires absents avec un total à zéro.
+    final days = <DateTime>[];
+    var day = DateTime(
+      withMovements.first.year,
+      withMovements.first.month,
+      withMovements.first.day,
+    );
+    final last = withMovements.last;
+    while (!day.isAfter(last)) {
+      days.add(day);
+      day = day.add(const Duration(days: 1));
+    }
+
+    return _DailyChart(
+      labels: [for (final day in days) '${day.day}/${day.month}'],
+      income: [
+        for (var i = 0; i < days.length; i++)
+          FlSpot(i.toDouble(), totals[days[i]]?.income ?? 0),
+      ],
+      expenses: [
+        for (var i = 0; i < days.length; i++)
+          FlSpot(i.toDouble(), totals[days[i]]?.expenses ?? 0),
+      ],
+    );
+  }
+
+  Widget _monthSelector(BuildContext context) {
+    return TenaCard(
+      padding: const EdgeInsets.symmetric(
+        horizontal: TenaSpacing.sm,
+        vertical: TenaSpacing.sm,
+      ),
+      child: Row(
+        children: [
+          _MonthArrow(
+            icon: Icons.chevron_left_rounded,
+            tooltip: 'Mois précédent',
+            onPressed: () => _changeMonth(-1),
+          ),
+          Expanded(
+            child: Column(
+              children: [
+                Text(
+                  'PÉRIODE',
+                  style: TenaLabels.overline.copyWith(fontSize: 10),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${_monthName(widget.period.selectedMonth)} '
+                  '${widget.period.selectedMonth.year}',
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.2,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          _MonthArrow(
+            icon: Icons.chevron_right_rounded,
+            tooltip: 'Mois suivant',
+            onPressed: () => _changeMonth(1),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Carte d'appel à l'assistant IA.
+  ///
+  /// C'est l'action principale du tableau de bord : elle est traitée comme
+  /// un bouton, avec une zone tactile couvrant toute la carte, un liseré doré
+  /// et un dégradé discret. La navigation est réellement fonctionnelle : elle
+  /// ouvre le module IA.
+  Widget _aiCard(BuildContext context) {
+    return TenaCard(
+      highlighted: true,
+      padding: EdgeInsets.zero,
+      onTap: () => widget.onNavigate(7),
+      child: Container(
+        decoration: const BoxDecoration(
+          borderRadius: TenaRadius.lg,
+          gradient: LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: TenaColors.goldGradient,
+          ),
+        ),
+        padding: const EdgeInsets.all(TenaSpacing.xl),
+        child: Row(
+          children: [
+            Container(
+              width: 54,
+              height: 54,
+              decoration: BoxDecoration(
+                color: TenaColors.gold.withValues(alpha: 0.12),
+                borderRadius: TenaRadius.lg,
+                border: Border.all(
+                  color: TenaColors.gold.withValues(alpha: 0.3),
+                ),
+              ),
+              padding: const EdgeInsets.all(7),
+              child: Image.asset('assets/kalix_icon.png'),
+            ),
+            const SizedBox(width: TenaSpacing.lg),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.auto_awesome,
+                        size: 15,
+                        color: TenaColors.gold,
+                      ),
+                      SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          'Demander à TENΛ IA',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 5),
+                  Text(
+                    'Analyse tes dépenses, tes habitudes et tes objectifs.',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: TenaColors.textSecondary,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: TenaSpacing.md),
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: TenaColors.gold,
+                borderRadius: TenaRadius.md,
+                boxShadow: TenaShadows.gold,
+              ),
+              child: const Icon(
+                Icons.arrow_forward_rounded,
+                size: 19,
+                color: Colors.black,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Carte principale « solde du mois ».
+  ///
+  /// C'est le point focal du tableau de bord : elle est volontairement la seule
+  /// zone en or de l'écran, ce qui crée un point d'entrée visuel clair au lieu
+  /// de saupoudrer la même couleur partout.
+  Widget _overviewCard(BuildContext context, FinanceSummary summary) {
+    final net = summary.balance;
+
+    final isPositive = net >= 0;
+
+    // Une carte entièrement vide serait un aplat décoratif trompeur : on
+    // indique clairement qu'aucune opération n'est enregistrée.
+    if (summary.income == 0 && summary.expenses == 0) {
+      return TenaCard(
+        highlighted: true,
+        padding: const EdgeInsets.all(TenaSpacing.xl),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: TenaColors.gold.withValues(alpha: 0.12),
+                borderRadius: TenaRadius.md,
+              ),
+              child: const Icon(
+                Icons.account_balance_wallet_outlined,
+                color: TenaColors.gold,
+              ),
+            ),
+            const SizedBox(width: TenaSpacing.lg),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Aucune opération ce mois-ci',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: TenaColors.textPrimary,
+                    ),
+                  ),
+                  SizedBox(height: 4),
+                  Text(
+                    'Ajoute une transaction depuis l\'onglet Transactions '
+                    'pour voir apparaître ton solde et tes graphiques.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: TenaColors.textSecondary,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return TenaCard(
+      highlighted: true,
+      padding: EdgeInsets.zero,
+      child: Container(
+        decoration: const BoxDecoration(
+          borderRadius: TenaRadius.lg,
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: TenaColors.goldGradient,
+          ),
+        ),
+        padding: const EdgeInsets.all(TenaSpacing.xl),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // Seuil bas : sur téléphone portrait, les deux indicateurs côte à
+            // côte deviennent illisibles bien avant 600 px.
+            final compact = constraints.maxWidth < 520;
+
+            final main = Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Text('SOLDE DU MOIS', style: TenaLabels.overline),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: TenaSpacing.sm,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color:
+                            (isPositive
+                                    ? TenaColors.success
+                                    : TenaColors.danger)
+                                .withValues(alpha: 0.14),
+                        borderRadius: TenaRadius.sm,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            isPositive
+                                ? Icons.arrow_upward_rounded
+                                : Icons.arrow_downward_rounded,
+                            size: 13,
+                            color: isPositive
+                                ? TenaColors.success
+                                : TenaColors.danger,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            isPositive ? 'Excédent' : 'Découvert',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: isPositive
+                                  ? TenaColors.success
+                                  : TenaColors.danger,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: TenaSpacing.md),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    tenaMoney(net),
+                    style: TextStyle(
+                      fontSize: 40,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -1.5,
+                      color: isPositive
+                          ? TenaColors.goldLight
+                          : TenaColors.danger,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: TenaSpacing.xs),
+                Text(
+                  isPositive
+                      ? 'Tu as mis de côté ${tenaMoney(net)} ce mois-ci.'
+                      : 'Tes dépenses dépassent tes revenus de '
+                            '${tenaMoney(net.abs())}.',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: TenaColors.textSecondary,
+                  ),
+                ),
+              ],
+            );
+
+            final details = Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _OverviewMiniStat(
+                  label: 'Revenus',
+                  value: tenaMoney(summary.income),
+                  icon: Icons.south_west_rounded,
+                  color: TenaColors.success,
+                ),
+                Container(
+                  width: 1,
+                  height: 34,
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: TenaSpacing.xl,
+                  ),
+                  color: TenaColors.border,
+                ),
+                _OverviewMiniStat(
+                  label: 'Dépenses',
+                  value: tenaMoney(summary.expenses),
+                  icon: Icons.north_east_rounded,
+                  color: TenaColors.danger,
+                ),
+              ],
+            );
+
+            if (compact) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  main,
+                  const SizedBox(height: TenaSpacing.xl),
+                  details,
+                ],
+              );
+            }
+
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(child: main),
+                const SizedBox(width: TenaSpacing.xl),
+                details,
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<FinanceSummary>(
+      future: _summaryFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        if (snapshot.hasError || !snapshot.hasData) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.error_outline_rounded,
+                    size: 48,
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Impossible de charger le budget.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 8),
+                  FilledButton.icon(
+                    onPressed: () {
+                      setState(_loadMonth);
+                    },
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Réessayer'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        final summary = snapshot.data!;
+        final chart = _dailyChart(summary.allTransactions);
+
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                TenaSpacing.gutter(constraints.maxWidth),
+                TenaSpacing.xl,
+                TenaSpacing.gutter(constraints.maxWidth),
+                TenaSpacing.xxl,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Rangée d'en-tête : titre à gauche, sélecteur de période et
+                  // action IA à droite. Sur téléphone, tout se réempile.
+                  _dashboardHeader(context, constraints.maxWidth),
+
+                  const SizedBox(height: TenaSpacing.xl),
+
+                  _overviewCard(context, summary),
+
+                  const SizedBox(height: TenaSpacing.xl),
+
+                  // Zone d'alertes calculée à partir des données réelles :
+                  // budget, solde et objectifs. Elle n'apparaît que si une
+                  // alerte est réellement déclenchée.
+                  _alertsSection(summary),
+
+                  const SizedBox(height: TenaSpacing.xl),
+
+                  _statsGrid(context, summary),
+
+                  const SizedBox(height: TenaSpacing.xl),
+
+                  _chartSection(context, summary, chart),
+
+                  const SizedBox(height: TenaSpacing.xl),
+
+                  _bottomColumns(context, summary),
+
+                  const SizedBox(height: TenaSpacing.xl),
+
+                  _aiCard(context),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  /// En-tête du tableau de bord : titre, période et accès rapide.
+  ///
+  /// Sur macOS, l'en-tête s'adapte à la largeur de la fenêtre :
+  /// - Fenêtre étroite : tout en colonne
+  /// - Fenêtre large : titre à gauche, contrôles à droite
+  Widget _dashboardHeader(BuildContext context, double width) {
+    final isCompact = width < 760;
+    final isMacOS = Theme.of(context).platform == TargetPlatform.macOS;
+
+    final heading = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Bonjour 👋', style: TenaLabels.title),
+        const SizedBox(height: TenaSpacing.xs),
+        Text('Voici la situation de ton budget.', style: TenaLabels.subtitle),
+      ],
+    );
+
+    final controls = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(child: _monthSelector(context)),
+        const SizedBox(width: TenaSpacing.sm),
+        Material(
+          color: TenaColors.surface,
+          borderRadius: TenaRadius.md,
+          child: InkWell(
+            onTap: () => widget.onNavigate(2),
+            borderRadius: TenaRadius.md,
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                borderRadius: TenaRadius.md,
+                border: Border.all(color: TenaColors.border),
+              ),
+              child: const Icon(
+                Icons.add_rounded,
+                size: 22,
+                color: TenaColors.gold,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+
+    // Sur macOS large, on affiche l'en-tête en ligne ; sinon en colonne
+    if (isMacOS && !isCompact) {
+      return Row(
+        children: [
+          Expanded(child: heading),
+          const SizedBox(width: TenaSpacing.lg),
+          controls,
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        heading,
+        const SizedBox(height: TenaSpacing.md),
+        controls,
+      ],
+    );
+  }
+
+  /// Grille Revenus / Dépenses / Budget.
+  ///
+  /// Le budget est calculé ici et non importé d'une page : le tableau de bord
+  /// doit se suffire à lui-même, sans changement d'onglet.
+  ///
+  /// Sur macOS large (≥ 1200 px), on affiche 3 colonnes ; sur moyen (560-1199),
+  /// 2 colonnes ; sur étroit, 1 colonne.
+  Widget _statsGrid(BuildContext context, FinanceSummary summary) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final isMacOS = Theme.of(context).platform == TargetPlatform.macOS;
+
+        // Sur macOS, on peut aller jusqu'à 4 colonnes sur très large
+        final columns = isMacOS
+            ? width >= 1200
+                  ? 4
+                  : width >= 900
+                  ? 3
+                  : width >= 560
+                  ? 2
+                  : 1
+            : width >= 900
+            ? 3
+            : width >= 560
+            ? 2
+            : 1;
+
+        const gap = TenaSpacing.md;
+
+        final cardWidth = (width - gap * (columns - 1)) / columns;
+
+        final budget = _DashboardBudget.of(summary);
+
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            TenaStatCard(
+              width: cardWidth,
+              label: 'Revenus',
+              value: tenaMoney(summary.income),
+              icon: Icons.south_west_rounded,
+              valueColor: TenaColors.success,
+              hint: summary.income > 0
+                  ? 'Entrés du mois'
+                  : 'Aucun revenu déclaré',
+            ),
+            TenaStatCard(
+              width: cardWidth,
+              label: 'Dépenses',
+              value: tenaMoney(summary.expenses),
+              icon: Icons.north_east_rounded,
+              valueColor: TenaColors.danger,
+              hint: summary.expenses > 0
+                  ? '${summary.allTransactions.length} opérations'
+                  : 'Aucune dépense',
+            ),
+            TenaStatCard(
+              width: cardWidth,
+              label: 'Budget global',
+              value: budget.hasBudget ? tenaMoney(budget.remaining) : '—',
+              icon: Icons.account_balance_wallet_outlined,
+              valueColor: budget.overBudget
+                  ? TenaColors.danger
+                  : TenaColors.goldLight,
+              hint: budget.hint,
+              hintIsWarning: budget.overBudget,
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// Zone d'alertes intelligentes.
+  ///
+  /// Les alertes proviennent de [NotificationRules] et portent donc sur des
+  /// faits calculés, jamais sur des textes figés. La zone disparaît
+  /// entièrement lorsqu'aucune alerte n'est justifiée.
+  Widget _alertsSection(FinanceSummary summary) {
+    final budget = _DashboardBudget.of(summary);
+
+    final alerts = <_DashboardAlert>[
+      if (budget.overBudget)
+        _DashboardAlert(
+          title: 'Budget global dépassé',
+          message:
+              'Tu as dépassé ton budget de ${tenaMoney(-budget.remaining)} '
+              'ce mois-ci.',
+          severity: NotificationSeverity.critical,
+          pageIndex: 1,
+        )
+      else if (budget.hasBudget && budget.ratio >= 0.9)
+        _DashboardAlert(
+          title: 'Budget bientôt atteint',
+          message:
+              'Tu as consommé ${(budget.ratio * 100).round()} % de ton '
+              'budget global.',
+          severity: NotificationSeverity.warning,
+          pageIndex: 1,
+        ),
+      if (summary.income > 0 && summary.balance < 0)
+        _DashboardAlert(
+          title: 'Solde négatif',
+          message:
+              'Tes dépenses dépassent tes revenus de '
+              '${tenaMoney(-summary.balance)}.',
+          severity: NotificationSeverity.critical,
+          pageIndex: 2,
+        ),
+    ];
+
+    if (alerts.isEmpty) return const SizedBox.shrink();
+
+    return TenaCard(
+      padding: const EdgeInsets.all(TenaSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.notifications_active_outlined,
+                size: 16,
+                color: TenaColors.gold,
+              ),
+              const SizedBox(width: TenaSpacing.sm),
+              const Expanded(
+                child: Text('ALERTES', style: TenaLabels.overline),
+              ),
+              Text(
+                '${alerts.length}',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: TenaColors.gold,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: TenaSpacing.md),
+          ...alerts.map(
+            (alert) => Padding(
+              padding: const EdgeInsets.only(bottom: TenaSpacing.sm),
+              child: _AlertRow(
+                alert: alert,
+                onTap: () => widget.onNavigate(alert.pageIndex),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Section graphique, intégrée dans une carte unique.
+  ///
+  /// Sur macOS large, le graphique s'étend sur toute la largeur disponible ;
+  /// sur étroit, il conserve son comportement par défaut.
+  Widget _chartSection(
+    BuildContext context,
+    FinanceSummary summary,
+    _DailyChart chart,
+  ) {
+    final hasData = chart.labels.isNotEmpty;
+
+    return TenaCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Revenus et dépenses',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                ),
+              ),
+              if (hasData)
+                Text(
+                  '${chart.labels.length} jour'
+                  '${chart.labels.length > 1 ? 's' : ''}',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: TenaColors.textTertiary,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: TenaSpacing.lg),
+          if (hasData)
+            FinanceChart(
+              income: chart.income,
+              expenses: chart.expenses,
+              labels: chart.labels,
+            )
+          else
+            const TenaEmptyState(
+              icon: Icons.show_chart_rounded,
+              title: 'Pas encore de données',
+              message:
+                  'Le graphique se remplira dès que tu enregistreras des '
+                  'transactions sur ce mois.',
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Bas de page : objectifs à gauche, activité récente à droite.
+  ///
+  /// Sur macOS large (≥ 1200 px), on affiche en ligne ; sinon on empile.
+  Widget _bottomColumns(BuildContext context, FinanceSummary summary) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isMacOS = Theme.of(context).platform == TargetPlatform.macOS;
+        final wideEnough = constraints.maxWidth >= (isMacOS ? 1200 : 860);
+
+        final goals = _goalsSection();
+
+        final activity = _recentSection(summary);
+
+        if (!wideEnough) {
+          return Column(
+            children: [
+              goals,
+              const SizedBox(height: TenaSpacing.xl),
+              activity,
+            ],
+          );
+        }
+
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: goals),
+            const SizedBox(width: TenaSpacing.lg),
+            Expanded(child: activity),
+          ],
+        );
+      },
+    );
+  }
+
+  /// Section « Objectifs » : aperçu des objectifs en cours.
+  ///
+  /// Les données proviennent de [GoalService] : aucun objectif n'est
+  /// inventé, et la section n'affiche que l'état réel de l'épargne.
+  Widget _goalsSection() {
+    return TenaFutureSection(
+      future: GoalService.getGoals(),
+      title: 'Objectifs',
+      icon: Icons.track_changes_outlined,
+      emptyIcon: Icons.track_changes_outlined,
+      emptyTitle: 'Aucun objectif',
+      emptyMessage: 'Crée un objectif pour suivre ton épargne mois après mois.',
+      emptyActionLabel: 'Créer un objectif',
+      onEmptyAction: () => widget.onNavigate(4),
+      builder: (context, goals) {
+        if (goals.isEmpty) {
+          return const TenaEmptyState(
+            icon: Icons.track_changes_outlined,
+            title: 'Aucun objectif',
+            message:
+                'Crée un objectif pour suivre ton épargne mois après mois.',
+          );
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('OBJECTIFS', style: TenaLabels.overline),
+            const SizedBox(height: TenaSpacing.md),
+            ...goals
+                .take(3)
+                .map(
+                  (goal) => Padding(
+                    padding: const EdgeInsets.only(bottom: TenaSpacing.md),
+                    child: _GoalPreviewRow(
+                      name: goal.name,
+                      saved: goal.savedEuros,
+                      target: goal.targetEuros,
+                    ),
+                  ),
+                ),
+            if (goals.length > 3)
+              TextButton.icon(
+                onPressed: () => widget.onNavigate(4),
+                icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+                label: Text('Voir les ${goals.length} objectifs'),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// Section « Activité récente » : les dernières transactions du mois.
+  Widget _recentSection(FinanceSummary summary) {
+    final transactions = summary.recentTransactions;
+
+    return TenaCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text('ACTIVITÉ RÉCENTE', style: TenaLabels.overline),
+              ),
+              if (transactions.isNotEmpty)
+                TextButton(
+                  onPressed: () => widget.onNavigate(2),
+                  child: const Text('Tout voir'),
+                ),
+            ],
+          ),
+          const SizedBox(height: TenaSpacing.md),
+          if (transactions.isEmpty)
+            const TenaEmptyState(
+              icon: Icons.receipt_long_outlined,
+              title: 'Aucune transaction',
+              message:
+                  'Les opérations du mois s\'afficheront ici dès ton premier '
+                  'enregistrement.',
+            )
+          else
+            ...transactions.asMap().entries.map(
+              (entry) => Padding(
+                padding: EdgeInsets.only(
+                  bottom: entry.key == transactions.length - 1
+                      ? 0
+                      : TenaSpacing.md,
+                ),
+                child: _TransactionRow(transaction: entry.value),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Budget global ramené dans le tableau de bord.
+///
+/// Encapsule les calculs de reste et de dépassement, utilisés à la fois par la
+/// grille de statistiques et par la zone d'alertes : sans cette classe, les
+/// deux sections recalculaient le même ratio séparément.
+class _DashboardBudget {
+  final double budget;
+  final double expenses;
+
+  const _DashboardBudget({required this.budget, required this.expenses});
+
+  /// Dernier budget global connu, mis à jour à chaque chargement par
+  /// [_DashboardPageState] depuis [BudgetService].
+  ///
+  /// Le tableau de bord ne possède pas de stockage propre ; cette valeur lui
+  /// est injectée plutôt que relue, afin de ne pas doubler les lectures de
+  /// préférences à chaque reconstruction.
+  static double lastKnown = 0;
+
+  static _DashboardBudget of(FinanceSummary summary) {
+    return _DashboardBudget(budget: lastKnown, expenses: summary.expenses);
+  }
+
+  bool get hasBudget => budget > 0;
+
+  double get remaining => budget - expenses;
+
+  bool get overBudget => hasBudget && remaining < 0;
+
+  double get ratio => hasBudget ? expenses / budget : 0;
+
+  String get hint {
+    if (!hasBudget) return 'Aucun budget défini';
+
+    if (overBudget) return 'Dépassement de ${tenaMoney(-remaining)}';
+
+    return 'Il reste ${tenaMoney(remaining)}';
+  }
+}
+
+/// Alerte affichée dans la zone d'alertes du tableau de bord.
+class _DashboardAlert {
+  final String title;
+  final String message;
+  final NotificationSeverity severity;
+  final int pageIndex;
+
+  const _DashboardAlert({
+    required this.title,
+    required this.message,
+    required this.severity,
+    required this.pageIndex,
+  });
+
+  Color get color {
+    switch (severity) {
+      case NotificationSeverity.info:
+        return TenaColors.info;
+      case NotificationSeverity.warning:
+        return const Color(0xFFFBBF24);
+      case NotificationSeverity.critical:
+        return TenaColors.danger;
+    }
+  }
+
+  IconData get icon {
+    switch (severity) {
+      case NotificationSeverity.info:
+        return Icons.info_outline_rounded;
+      case NotificationSeverity.warning:
+        return Icons.warning_amber_rounded;
+      case NotificationSeverity.critical:
+        return Icons.error_outline_rounded;
+    }
+  }
+}
+
+/// Ligne d'alerte cliquable : redirige vers le module concerne.
+class _AlertRow extends StatelessWidget {
+  final _DashboardAlert alert;
+  final VoidCallback onTap;
+
+  const _AlertRow({required this.alert, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: alert.color.withValues(alpha: 0.07),
+      borderRadius: TenaRadius.md,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: TenaRadius.md,
+        child: Container(
+          padding: const EdgeInsets.all(TenaSpacing.md),
+          decoration: BoxDecoration(
+            borderRadius: TenaRadius.md,
+            border: Border(left: BorderSide(color: alert.color, width: 3)),
+          ),
+          child: Row(
+            children: [
+              Icon(alert.icon, size: 17, color: alert.color),
+              const SizedBox(width: TenaSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      alert.title,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      alert.message,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: TenaColors.textSecondary,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 18,
+                color: TenaColors.textTertiary,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Apercu d'un objectif dans le tableau de bord.
+class _GoalPreviewRow extends StatelessWidget {
+  final String name;
+  final double saved;
+  final double target;
+
+  const _GoalPreviewRow({
+    required this.name,
+    required this.saved,
+    required this.target,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final reached = target > 0 && saved >= target;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            Text(
+              reached
+                  ? 'Atteint'
+                  : '${tenaMoney(saved)} / ${tenaMoney(target)}',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: reached ? TenaColors.success : TenaColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: TenaSpacing.sm),
+        TenaProgressBar(value: saved, total: target, height: 7),
+      ],
+    );
+  }
+}
+
+/// Ligne de transaction du tableau de bord.
+class _TransactionRow extends StatelessWidget {
+  final Transaction transaction;
+
+  const _TransactionRow({required this.transaction});
+
+  @override
+  Widget build(BuildContext context) {
+    final isIncome = transaction.type == TransactionType.income;
+
+    return TenaTransactionRow(
+      title: transaction.description.isEmpty
+          ? transaction.category
+          : transaction.description,
+      subtitle: transaction.category,
+      amount: tenaMoney(transaction.amount),
+      isIncome: isIncome,
+      trailingDate:
+          '${transaction.date.day.toString().padLeft(2, '0')}/'
+          '${transaction.date.month.toString().padLeft(2, '0')}',
+    );
+  }
+}
+
+///
+/// Isolé pour que les deux flèches partagent exactement le même rendu et la
+/// même zone tactile.
+class _MonthArrow extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  const _MonthArrow({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: TenaColors.surfaceRaised,
+      borderRadius: TenaRadius.md,
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: TenaRadius.md,
+        child: Tooltip(
+          message: tooltip,
+          child: SizedBox(
+            // Zone tactile confortable, sans dépasser la hauteur de la carte.
+            width: 44,
+            height: 40,
+            child: Icon(icon, size: 22, color: TenaColors.gold),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _OverviewMiniStat extends StatelessWidget {
+  final String label;
+  final String value;
+  final IconData icon;
+  final Color color;
+
+  const _OverviewMiniStat({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: color),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 12,
+                color: TenaColors.textSecondary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            value,
+            style: const TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              color: TenaColors.textPrimary,
+              letterSpacing: -0.3,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DailyTotals {
+  double income = 0;
+  double expenses = 0;
+}
+
+class _DailyChart {
+  final List<String> labels;
+  final List<FlSpot> income;
+  final List<FlSpot> expenses;
+
+  const _DailyChart({
+    required this.labels,
+    required this.income,
+    required this.expenses,
+  });
+}

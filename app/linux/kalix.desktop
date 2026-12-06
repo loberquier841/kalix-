@@ -1,0 +1,15 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=KALIX
+Comment=Gestion financi&#232;re personnelle locale et chiffr&#233;e
+Comment[en]=Personal finance manager, local-first and encrypted
+GenericName=Budget Application
+GenericName[en]=Personal Finance
+Exec=kalix %F
+Icon=fr.kalix.kalix
+Terminal=false
+StartupNotify=true
+Categories=Finance;Office;
+Keywords=budget;finance;money;transactions;accounts;
+StartupWMClass=fr.kalix.kalix

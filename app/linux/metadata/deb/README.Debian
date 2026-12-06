@@ -1,0 +1,25 @@
+KALIX
+============
+
+KALIX est une application de gestion financière personnelle locale,
+conçue pour fonctionner sans serveur central et sans abonnement.
+
+Vos données sont stockées localement dans une base SQLite chiffrée
+(AES-256-GCM). Aucune information financière n'est envoyée sur Internet.
+
+Documentation
+-------------
+
+Consultez le site officiel : https://tena.budget
+
+Aucune configuration supplémentaire n'est requise pour utiliser
+l'application. Il suffit de lancer le menu "Applications" et de
+sélectionner "KALIX".
+
+Pour créer une sauvegarde chiffrée, utilisez le module
+"Sauvegardes" disponible dans l'application.
+
+Merci d'utiliser KALIX.
+
+-- 
+KALIX est un logiciel local-first, gratuit et indépendant.

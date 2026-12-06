@@ -1,0 +1,57 @@
+{
+  "familyId": "family-parity",
+  "period": { "year": 2026, "month": 11 },
+  "transactions": [
+    { "id": "tx_income", "familyId": "family-parity", "amountCents": 250000, "type": "income", "isDeleted": false, "categoryId": "income", "personId": "p1", "date": "2026-11-01" },
+    { "id": "tx_food", "familyId": "family-parity", "amountCents": 4250, "type": "expense", "isDeleted": false, "categoryId": "food", "personId": "p1", "date": "2026-11-02" },
+    { "id": "tx_transport", "familyId": "family-parity", "amountCents": 1999, "type": "expense", "isDeleted": false, "categoryId": "transport", "personId": "p2", "date": "2026-11-03" },
+    { "id": "tx_food_deleted", "familyId": "family-parity", "amountCents": 9999, "type": "expense", "isDeleted": true, "categoryId": "food", "personId": "p1", "date": "2026-11-04" },
+    { "id": "tx_food_october", "familyId": "family-parity", "amountCents": 1200, "type": "expense", "isDeleted": false, "categoryId": "food", "personId": "p1", "date": "2026-10-15" },
+    { "id": "tx_transfer", "familyId": "family-parity", "amountCents": 50000, "type": "transfer", "isDeleted": false, "categoryId": null, "personId": "p1", "date": "2026-11-05" },
+    { "id": "tx_other_family", "familyId": "other-family", "amountCents": 7777, "type": "expense", "isDeleted": false, "categoryId": "food", "personId": "p1", "date": "2026-11-06" },
+    { "id": "tx_uncategorized", "familyId": "family-parity", "amountCents": 500, "type": "expense", "isDeleted": false, "categoryId": null, "personId": "p2", "date": "2026-11-07" }
+  ],
+  "budgets": [
+    { "id": "bud_food", "familyId": "family-parity", "type": "monthly", "year": 2026, "month": 11, "categoryId": "food", "amountCents": 40000 },
+    { "id": "bud_transport", "familyId": "family-parity", "type": "monthly", "year": 2026, "month": 11, "categoryId": "transport", "amountCents": 2000 },
+    { "id": "bud_global", "familyId": "family-parity", "type": "monthly", "year": 2026, "month": 11, "categoryId": null, "amountCents": 150000 },
+    { "id": "bud_annual", "familyId": "family-parity", "type": "annual", "year": 2026, "month": null, "categoryId": null, "amountCents": 1000000 },
+    { "id": "bud_october", "familyId": "family-parity", "type": "monthly", "year": 2026, "month": 10, "categoryId": "food", "amountCents": 30000 },
+    { "id": "bud_other_family", "familyId": "other-family", "type": "monthly", "year": 2026, "month": 11, "categoryId": "food", "amountCents": 99000 }
+  ],
+  "goals": [
+    { "id": "goal_vacances", "familyId": "family-parity", "targetCents": 200000, "currentCents": 50000, "isDeleted": false },
+    { "id": "goal_depasse", "familyId": "family-parity", "targetCents": 100000, "currentCents": 120000, "isDeleted": false },
+    { "id": "goal_deleted", "familyId": "family-parity", "targetCents": 50000, "currentCents": 10000, "isDeleted": true },
+    { "id": "goal_other_family", "familyId": "other-family", "targetCents": 300000, "currentCents": 1000, "isDeleted": false }
+  ],
+  "expected": {
+    "incomeCents": 250000,
+    "expensesCents": 6749,
+    "balanceCents": 243251,
+    "transferCents": 50000,
+    "transactionCount": 5,
+    "excludedDeletedCount": 1,
+    "excludedOtherPeriodCount": 1,
+    "excludedOtherFamilyCount": 1,
+    "spendingByCategory": {
+      "food": 4250,
+      "transport": 1999,
+      "Autre": 500
+    },
+    "spendingByPerson": {
+      "p1": 4250,
+      "p2": 2499
+    },
+    "budgetUsage": [
+      { "id": "bud_food", "budgetedCents": 40000, "spentCents": 4250, "remainingCents": 35750, "percentInt": 10, "status": "ok" },
+      { "id": "bud_transport", "budgetedCents": 2000, "spentCents": 1999, "remainingCents": 1, "percentInt": 99, "status": "warning" },
+      { "id": "bud_global", "budgetedCents": 150000, "spentCents": 6749, "remainingCents": 143251, "percentInt": 4, "status": "ok" },
+      { "id": "bud_annual", "budgetedCents": 1000000, "spentCents": 7949, "remainingCents": 992051, "percentInt": 0, "status": "ok" }
+    ],
+    "goalProgress": [
+      { "id": "goal_vacances", "targetCents": 200000, "currentCents": 50000, "remainingCents": 150000, "percentInt": 25, "isExceeded": false },
+      { "id": "goal_depasse", "targetCents": 100000, "currentCents": 120000, "remainingCents": -20000, "percentInt": 120, "isExceeded": true }
+    ]
+  }
+}

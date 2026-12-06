@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-label="KALIX logotype">
+  <title>KALIX logotype for dark backgrounds</title>
+  <g transform="translate(40 20) scale(0.5078125)">
+    <polygon points="112,88 176,88 176,424 112,424" fill="#F5F5F7"/>
+    <polygon points="148,233 332,73 372,119 188,279" fill="#E8CC6A"/>
+    <polygon points="148,279 332,439 372,393 188,233" fill="#F5F5F7"/>
+    <polygon points="162,236 182,256 162,276 142,256" fill="#E8CC6A"/>
+  </g>
+  <g transform="translate(50 0)">
+    <polygon points="320,72 342,72 342,228 320,228" fill="#F5F5F7"/>
+    <polygon points="336,141 436,77 448,95 348,159" fill="#F5F5F7"/>
+    <polygon points="336,160 444,224 456,204 348,140" fill="#F5F5F7"/>
+    <polygon points="510,228 572,84 552,76 490,220" fill="#F5F5F7"/>
+    <polygon points="552,84 614,228 634,220 572,76" fill="#F5F5F7"/>
+    <polygon points="520,164 624,164 624,186 520,186" fill="#F5F5F7"/>
+    <polygon points="660,72 682,72 682,228 660,228" fill="#F5F5F7"/>
+    <polygon points="660,206 770,206 770,228 660,228" fill="#F5F5F7"/>
+    <polygon points="794,72 848,72 848,94 794,94" fill="#F5F5F7"/>
+    <polygon points="810,72 832,72 832,228 810,228" fill="#F5F5F7"/>
+    <polygon points="794,206 848,206 848,228 794,228" fill="#F5F5F7"/>
+    <polygon points="900,91 1010,223 1026,209 916,77" fill="#F5F5F7"/>
+    <polygon points="1010,77 900,209 916,223 1026,91" fill="#F5F5F7"/>
+  </g>
+</svg>

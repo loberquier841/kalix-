@@ -1,0 +1,35 @@
+# Sécurité de KALIX — état réel et limites
+
+Aucun audit externe n'a été réalisé. KALIX ne doit pas être présenté comme « sécurisé » sans réserve.
+Constats issus de la lecture du code le 2026-12-06 (commit `8b39e8d`).
+
+## Ce qui existe
+| Domaine | Implémentation | Fichier |
+|---|---|---|
+| Chiffrement au repos | AES-256-GCM **par champ** (montant, description, note…) avec préfixe `tena1:` ; le fichier SQLite lui-même n'est pas chiffré | `lib/services/crypto_service.dart` |
+| Clé maîtresse | `flutter_secure_storage` : Keychain (iOS/macOS, non synchronisée iCloud), Android Keystore, DPAPI, libsecret ; migration de l'ancienne clé `tena_budget_master_key` | `lib/services/secure_key_store.dart` |
+| Repli en clair | `PreferencesKeyStore` (SharedPreferences) désactivé par défaut (`_allowPlaintextFallback = false`) | `crypto_service.dart`, `main.dart` |
+| Erreurs crypto | `CryptoException` : un montant indéchiffrable lève une erreur au lieu de devenir 0 | `crypto_service.dart` |
+| PIN | 4–8 chiffres, condensat SHA-256 itéré 120 000 fois + sel, stocké dans le trousseau, comparaison à temps constant, temporisation après échecs | `security_service.dart`, `pages/lock_screen.dart` |
+| Biométrie | `local_auth`, uniquement en complément du PIN | `security_service.dart` |
+| Sauvegardes portables | Argon2id (repli PBKDF2-HMAC-SHA256) + AES-GCM, paramètres bornés | `backup_service.dart` |
+| IA distante | Gemini désactivé sans consentement explicite **et** clé ; clé dans le trousseau | `ai_provider.dart` |
+
+## Faiblesses identifiées
+| # | Gravité | Problème |
+|---|---|---|
+| S1 | Haute | **Déverrouillage par défaut en cas d'erreur** : `hasPin()`/`hasLock()` renvoient `false` si le trousseau échoue → l'application s'ouvre sans PIN. |
+| S2 | Haute | **Clé éphémère silencieuse** : sans `SecretKeyStore` configuré, `CryptoService` chiffre avec une clé de session non persistée → données illisibles au redémarrage. |
+| S3 | Moyenne | Base SQLite non chiffrée : structure, dates, catégories, identifiants et champs non sensibles lisibles. SQLCipher non intégré. |
+| S4 | Moyenne | PIN : SHA-256 itéré au lieu d'un KDF dédié ; un PIN à 4 chiffres reste cassable hors ligne si le condensat fuit (atténué par le stockage dans le trousseau). |
+| S5 | Moyenne | Code de secours stocké **en clair** dans le trousseau et comparé avec `==` (non constant). |
+| S6 | Moyenne | Release Android signée avec la clé debug. |
+| S7 | Info | `_FallbackKeyStore.read()` avale l'erreur du keystore principal ; si le repli est activé un jour, il bascule silencieusement en clair. |
+| S8 | Info | Synchronisation : aucune transmission chiffrée implémentée ; ne pas l'annoncer. |
+| S9 | Info | `apps/web` : next-auth + bcrypt + middleware : surface serveur inutile pour un site vitrine. |
+
+## Règles
+- Ne jamais réactiver le repli `PreferencesKeyStore` sans décision écrite.
+- Toute modification du format de chiffrement passe par une migration testée (lecture de l'ancien format).
+- Une sauvegarde n'est valide qu'après un test de restauration.
+- Signaler une vulnérabilité : canal à définir par Loïs (aucune adresse publiée).

@@ -1,0 +1,72 @@
+# Problèmes connus — vérifiés le 2026-12-06
+
+Chaque entrée indique comment elle a été constatée. Priorité : P0 bloquant, P1 important, P2 dette.
+
+## ✅ RÉSOLU le 2026-12-06 (non commité) — compilation rétablie
+`flutter analyze` : 0 erreur, 0 avertissement (59 remarques « info ») ; `flutter test` : 391 réussis, 0 échec.
+Corrections : import `flutter/services.dart` dans `main.dart` ; `models/account.dart` et `services/account_service.dart` restaurés depuis `b8f688c` (la nouvelle version ouvrait une seconde base `kalix.db` non chiffrée et sans isolation `userId`, et dépendait d'`equatable` absent) ; accolade en trop dans `bank_provider_page.dart` ; constructeurs Powens/Enable Banking ; `UserPreferences` non-const ; imports de `secure_pairing_service.dart` et doublon `PeerInfo` ; validation de la clé publique Ed25519 dans `CryptoPairingService.registerPeer` (une clé malformée était acceptée) ; le registre bancaire refuse Powens/Enable Banking (`UnsupportedError`) faute d'intégration réelle.
+Fichiers sortis de `lib/` (conservés) : `_archives/2026-12-06_avant_correction_compilation/` (copie intégrale avant modification + `retires_de_lib/`).
+
+## P0 — Les builds natifs échouent à cause de `flutter_llama` 1.2.1 (vérifié le 2026-12-06)
+- `flutter build macos --debug` : échec de `pod install`, le plugin télécharge des binaires llama.cpp depuis gitlab.com → **HTTP 404**.
+- `flutter build apk --debug` : échec de l'édition de liens de `libggml-vulkan.so` (symboles `*_len` indéfinis, NDK 28).
+- `flutter_llama` n'est utilisé que par `test/services/ai/local_ai_real_inference_test.dart` (aucun code de `lib/`).
+- Décision requise : retirer temporairement `flutter_llama` (l'IA reste en mode outils déterministes) et réévaluer le runtime (version corrigée, `llama_cpp_dart`, ou autre) lors de la phase IA.
+- `permission_handler` 10.x (embedding v1, inutilisé) a été retiré du pubspec : il bloquait aussi le build Android.
+
+### Constats faits pendant la correction
+- `AppScope.activeUserId` est une constante `'primary'` : la branche `_initialUserId == null` de `main()` n'est jamais prise (code mort, sans effet de sécurité car le repli en clair reste désactivé).
+- `bank_provider_page.dart` affiche pour GoCardless « Déjà testé et opérationnel avec GoCardless sandbox » : affirmation non vérifiée, à retirer ou à prouver.
+- `PowensBankProvider` / `EnableBankingProvider` ne contiennent aucune logique propre au fournisseur (façades du protocole GoCardless) ; conservés mais non instanciés.
+- `lib/connect/` n'est importé par aucun écran.
+
+## (historique) P0 — La compilation était cassée au commit `8b39e8d` (HEAD)
+Constat : `flutter analyze` dans `kalix/` → 335 problèmes dont **265 erreurs** ; `flutter test` → 193 réussis, 29 échecs (27 fichiers de test qui ne compilent pas).
+Le commit précédent `b8f688c` (extrait par `git archive` dans un dossier temporaire) : **0 erreur dans `lib/`**, 322 tests réussis, 7 échecs tous liés à l'extraction partielle (fichiers hors `kalix/` absents). Le commit intitulé « Fix compilation » (147 fichiers, +15 835 lignes) a introduit la régression.
+
+Causes racines identifiées :
+| Fichier | Erreurs | Cause |
+|---|---|---|
+| `lib/main.dart` | 90 | `import 'package:flutter/services.dart'` supprimé (LogicalKeyboardKey, MethodChannel, HapticFeedback) |
+| `lib/pages/accounts_page.dart`, `banking_page.dart`, `transactions_page.dart`, `services/database_service.dart` | 93 | Modèles `Account`, `AccountBalance`, `AccountType` et `AccountService` réécrits avec une API incompatible (`getAccounts`, `getBalances`, `create`, `update`, `transactionsFor`, `AccountException`, `balance.account` disparus) |
+| `lib/pages/bank_provider_page.dart` | 18 | Classe `State` tronquée (code incomplet, `build` manquant) |
+| `lib/services/banking/powens_bank_provider.dart`, `enable_banking_bank_provider.dart`, `bank_provider_registry.dart` | 8 | Directive `import` après déclarations, paramètre `baseUrl` dupliqué, `Client` non importé |
+| `lib/connect/discovery/mdns_service.dart` | 13 | Paquet inexistant `mdecrypt`, imports erronés, `Color` sans import Flutter |
+| `lib/connect/pairing/secure_pairing_service.dart` | 15 | Imports au format invalide `package:kalix.services.x.dart` |
+| `lib/services/configuration_service.dart`, `models/user_preferences.dart` | 3 | Valeurs `const` invalides (`DateTime` dans un constructeur const) |
+| Tests (`account_*`, `banking_page_test`, `v13_*`) | 25 | Suivent la nouvelle API Account incomplète |
+
+Corrigé le 2026-12-06 (voir section RÉSOLU ci-dessus).
+
+## Contourné — Le modèle IA de 491 Mo est suivi par l'ancien dépôt Git
+Dans `KALIX/` (remote `tena-budget`), le fichier GGUF est dans le commit `8b39e8d`, ce qui empêche de pousser cet historique sur GitHub. Le dépôt `kalix-` est donc créé neuf, sans ce fichier (DEC-023, `.gitignore`).
+
+## P1 — Systèmes de configuration et de modules non branchés
+`UserPreferences`, `ConfigurationService`, `QuestionnaireState`, `KalixModule`, `EventBus`, `ModuleRegistry` existent mais **ne sont importés nulle part** hors de leurs propres fichiers (un seul test : `module_registry_test.dart`). `ConfigurationProvider` n'existe pas.
+- `ModuleRegistry._rollback()` n'est jamais appelé : la doc promet un retour arrière en cas d'échec qui n'existe pas.
+- `EventBus.on()` crée un `StreamController` par abonnement sans jamais le retirer (fuite) ; pas de typage des événements.
+- `ConfigurationService.updatePreferences()` appelle `savePreferences()` sans `await` (erreurs perdues).
+- Le questionnaire réel est `pages/onboarding_page.dart`, indépendant de `QuestionnaireState`.
+
+## P1 — Identité incomplète
+- Android : `applicationId` et `namespace` = `fr.tena.tena_budget` (cible `fr.kalix.kalix`).
+- Classes `TenaBudgetApp`, `TenaHome`, thème `tena_*`, clés `tena_pin`, marqueur de chiffrement `tena1:` : à conserver pour la compatibilité des données (renommage d'affichage uniquement).
+- `release/` contient des builds nommés « TENA Budget », produits depuis `tena_app/`.
+- Release Android signée avec la clé **debug** (`signingConfig = debug`).
+
+## P1 — IA locale non opérationnelle
+`LocalAiService.installModel()` simule une progression puis revient à `notInstalled` ; `flutter_llama` n'est utilisé que dans un test optionnel. Les réponses viennent des outils déterministes (`ai_tools.dart`). Le comportement est honnête mais la barre de progression simulée peut induire en erreur.
+
+## P1 — Banque
+Fournisseurs Powens / Enable Banking : code incomplet (ne compile pas). Aucun connecteur réel actif.
+
+## P1 — Synchronisation
+`LocalSyncService` : code d'appairage à 6 chiffres, Ed25519 dans `CryptoPairingService`, mais **aucun transport réseau** ; appareils stockés dans SharedPreferences. 2 tests d'audit échouent (`crypto_pairing_service_audit_test` : la clé privée est désormais chiffrée `tena1:` et le test fait un `jsonDecode`).
+
+## P2 — Dette
+- `main.dart` : 2 745 lignes (navigation + tableau de bord) ; `database_service.dart` : 2 776 lignes ; `import_service.dart` : 2 128 lignes.
+- Navigation par titre de page (`if (page.title == 'Sauvegardes')`) : fragile.
+- 14 fichiers `.backup*` dans `lib/` et `test/`.
+- `pubspec.yaml` : `flutter_lints` placé sous `dependency_overrides` (donc lints non actifs), description « A new Flutter project. », `permission_handler` 10.x ancien.
+- `apps/web` : `typescript.ignoreBuildErrors: true` et pages dashboard/transactions signalées corrompues.
+- `PaywallPage` présent mais non utilisé.

@@ -1,0 +1,27 @@
+app-id: org.kalix.Kalix
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+command: kalix
+finish-args:
+  - --share=network
+  - --talk-name=org.freedesktop.secrets
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --filesystem=xdg-documents
+modules:
+  - name: kalix
+    buildsystem: simple
+    sources:
+      - type: dir
+        path: ../../build/linux-x64-release
+      - type: file
+        path: kalix.desktop
+      - type: file
+        path: metadata/flatpak/org.kalix.Kalix.appdata.xml
+    commands:
+      - kalix
+    install:
+      - kalix.desktop
+      - metadata/flatpak/org.kalix.Kalix.appdata.xml
+      - share/icons/hicolor/512x512/apps/fr.kalix.kalix.png

@@ -1,0 +1,17 @@
+Package: kalix
+Version: 1.0.0-1
+Section: finance
+Priority: optional
+Architecture: amd64
+Depends: libc6, libgtk-3-0, libglib2.0-0, libx11-6, libxcb1, libegl1, libgl1, libstdc++6, libsecret-1-0, xdg-utils
+Maintainer: KALIX <contact@kalix.app>
+Description: Gestion financière personnelle locale et chiffrée
+ KALIX est une application de gestion financière personnelle conçue pour
+ fonctionner entièrement sur votre appareil. Aucun serveur central, aucune
+ synchronisation cloud obligatoire : vos données restent sur votre machine,
+ chiffrées avec AES-256-GCM.
+ .
+ Fonctionnalités : suivi des revenus et dépenses, budgets par catégorie,
+ objectifs d'épargne, prévisions de trésorerie, import/export CSV,
+ sauvegardes chiffrées, et rapports locaux.
+Homepage: https://kalix.app

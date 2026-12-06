@@ -1,0 +1,64 @@
+# --- Flutter / Dart ---
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+**/ephemeral/
+**/Pods/
+*.iml
+.idea/
+.vscode/
+
+# --- Sauvegardes de travail (conservées sur disque, hors Git) ---
+*.backup
+*.backup_*
+*.backup.dart
+*.backup_v*.dart
+*.before_*
+*_orig.dart
+.recovery_*/
+recovery_*/
+
+# --- Modèles IA et artefacts volumineux ---
+ai_models/
+*.gguf
+*.apk
+*.aab
+*.ipa
+*.dmg
+*.pkg
+*.deb
+*.msix
+*.zip
+release/
+
+# --- Documents personnels ---
+*.odt
+.~lock*
+
+# --- Secrets ---
+.env
+.env.*
+!.env.example
+key.properties
+local.properties
+**/Flutter/ephemeral/
+**/flutter_export_environment.sh
+**/Generated.xcconfig
+*.env
+*.jks
+*.keystore
+*.p12
+*.pem
+
+# --- Divers ---
+.DS_Store
+*.log
+*.tsbuildinfo
+node_modules/
+.next/
+.turbo/
+coverage/
+
+# --- Archives locales de travail ---
+_archives/

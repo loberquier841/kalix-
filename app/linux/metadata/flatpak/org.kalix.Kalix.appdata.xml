@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>fr.kalix.kalix.desktop</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0</project_license>
+  <name>KALIX</name>
+  <summary>Gestion financière personnelle locale et chiffrée</summary>
+  <summary[en]>Personal finance manager, local-first and encrypted</summary>
+  <description>
+    <p>
+      KALIX est une application de gestion financière personnelle conçue pour
+      fonctionner entièrement sur votre appareil. Aucun serveur central, aucune
+      synchronisation cloud obligatoire : vos données restent sur votre machine,
+      chiffrées avec AES-256-GCM.
+    </p>
+    <p>
+      Fonctionnalités principales : suivi des revenus et dépenses, budgets par
+      catégorie, objectifs d'épargne, prévisions de trésorerie, import/export CSV,
+      sauvegardes chiffrées, et rapports locaux.
+    </p>
+  </description>
+  <description[en]>
+    <p>
+      KALIX is a personal finance management application designed to run
+      entirely on your device. No central server, no mandatory cloud sync: your
+      data stays on your machine, encrypted with AES-256-GCM.
+    </p>
+    <p>
+      Core features: income and expense tracking, category budgets, savings
+      goals, cash-flow forecasting, CSV import/export, encrypted backups, and
+      local reporting.
+    </p>
+  </description>
+  <launchable type="desktop-id">fr.kalix.kalix.desktop</launchable>
+  <url type="homepage">https://kalix.app</url>
+  <provides>
+    <binary>kalix</binary>
+    <desktop-id>fr.kalix.kalix.desktop</desktop-id>
+  </provides>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="1.0.0" date="2026-11-21" />
+  </releases>
+</component>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="KALIX app icon">
+  <title>KALIX premium launcher icon</title>
+  <defs>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F2D98C"/>
+      <stop offset="50%" stop-color="#D4AF37"/>
+      <stop offset="100%" stop-color="#8A7434"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1A1A1E"/>
+      <stop offset="100%" stop-color="#0E0E11"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Fond profond -->
+  <rect width="1024" height="1024" fill="#07070A"/>
+
+  <!-- Panneau principal -->
+  <rect x="36" y="36" width="952" height="952" rx="208" fill="url(#panel)" stroke="#8A7434" stroke-width="5"/>
+  <!-- Reflet supérieur discret -->
+  <rect x="52" y="52" width="920" height="920" rx="192" fill="none" stroke="#F5F5F7" stroke-opacity="0.05" stroke-width="1.5"/>
+
+  <!-- Lignes de registre très subtiles -->
+  <g stroke="#D4AF37" stroke-opacity="0.06" stroke-width="1.5">
+    <line x1="140" y1="420" x2="884" y2="420"/>
+    <line x1="140" y1="512" x2="884" y2="512"/>
+    <line x1="140" y1="604" x2="884" y2="604"/>
+  </g>
+
+  <!-- Symbole K -->
+  <g transform="translate(236 178) scale(1.55)">
+    <!-- Barre verticale gauche -->
+    <rect x="96" y="72" width="52" height="368" rx="10" fill="#F5F5F7"/>
+    <!-- Bras supérieur -->
+    <polygon points="128,232 304,72 344,112 168,272" fill="url(#gold)"/>
+    <!-- Bras inférieur -->
+    <polygon points="128,280 304,440 344,400 168,240" fill="#F5F5F7"/>
+    <!-- Diamant au vertex -->
+    <polygon points="140,240 158,256 140,272 122,256" fill="#D4AF37"/>
+  </g>
+
+  <!-- Accent doré vertical discret à droite -->
+  <rect x="900" y="260" width="3" height="504" rx="1.5" fill="#D4AF37" fill-opacity="0.18"/>
+</svg>

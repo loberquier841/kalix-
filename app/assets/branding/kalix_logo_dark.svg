@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="KALIX app mark">
+  <title>KALIX app mark for dark backgrounds</title>
+  <g>
+    <polygon points="112,88 176,88 176,424 112,424" fill="#F5F5F7"/>
+    <polygon points="148,233 332,73 372,119 188,279" fill="#E8CC6A"/>
+    <polygon points="148,279 332,439 372,393 188,233" fill="#F5F5F7"/>
+    <polygon points="162,236 182,256 162,276 142,256" fill="#E8CC6A"/>
+  </g>
+</svg>

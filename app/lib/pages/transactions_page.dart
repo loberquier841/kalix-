@@ -1,0 +1,1579 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'import_csv_page.dart';
+import 'transaction_documents_page.dart';
+
+import '../models/account.dart';
+import '../models/category.dart';
+import '../models/transaction.dart';
+import '../services/account_service.dart';
+import '../services/app_scope.dart';
+import '../services/csv_file_service.dart';
+import '../services/database_service.dart';
+import '../services/category_service.dart';
+import '../services/recurring_rule_service.dart';
+import '../services/transaction_filter_service.dart';
+import '../theme/tena_theme.dart';
+
+class TransactionsPage extends StatefulWidget {
+  /// Requête transmise par la recherche globale de la coque applicative.
+  final String? initialQuery;
+
+  const TransactionsPage({super.key, this.initialQuery});
+
+  @override
+  State<TransactionsPage> createState() => _TransactionsPageState();
+}
+
+class _TransactionsPageState extends State<TransactionsPage> {
+  final DatabaseService _database = DatabaseService.instance;
+  final TextEditingController _searchController = TextEditingController();
+
+  List<Transaction> _transactions = [];
+  bool _loading = true;
+  String _search = '';
+  TransactionType? _filterType;
+  bool _newestFirst = true;
+
+  /// Affiche aussi les transactions supprimées (suppression logique).
+  bool _showDeleted = false;
+
+  // Filtres avancés.
+  DateTime? _startDate;
+  DateTime? _endDate;
+  double? _minAmount;
+  double? _maxAmount;
+  List<String> _selectedCategories = [];
+  List<String> _selectedAccountIds = [];
+
+  // Données pour les filtres.
+  List<Category> _categories = [];
+  List<Account> _accounts = [];
+
+  @override
+  void initState() {
+    super.initState();
+    final initialQuery = widget.initialQuery?.trim() ?? '';
+    if (initialQuery.isNotEmpty) {
+      _searchController.text = initialQuery;
+      _search = initialQuery.toLowerCase();
+    }
+    _searchController.addListener(() {
+      setState(() {
+        _search = _searchController.text.trim().toLowerCase();
+      });
+    });
+    _loadTransactions();
+    _loadFilterData();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadFilterData() async {
+    final cats = await CategoryService.getCategoryObjects(userId: AppScope.activeUserId);
+    final accs = await _database.getAccounts(userId: AppScope.activeUserId);
+    if (!mounted) return;
+    setState(() {
+      _categories = cats;
+      _accounts = accs;
+    });
+  }
+
+  Future<void> _loadTransactions() async {
+    // Génération idempotente des échéances dues à l'ouverture du module
+    // Transactions : aucune occurrence n'est créée en double (IDs déterministes).
+    try {
+      await RecurringRuleService.instance.generateDue(userId: AppScope.activeUserId);
+    } catch (_) {
+      // La génération ne doit pas bloquer l'affichage des transactions.
+    }
+    final transactions = await _database.getTransactions(
+      includeDeleted: _showDeleted,
+      userId: AppScope.activeUserId,
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      _transactions = transactions;
+      _loading = false;
+    });
+  }
+
+  List<Transaction> get _filteredTransactions {
+    final result = _filter.apply(_transactions).toList();
+
+    result.sort((a, b) {
+      final comparison = a.date.compareTo(b.date);
+      return _newestFirst ? -comparison : comparison;
+    });
+
+    return result;
+  }
+
+  TransactionFilter get _filter {
+    return TransactionFilter(
+      search: _search,
+      type: _filterType,
+      categories: _selectedCategories,
+      accountIds: _selectedAccountIds,
+      startDate: _startDate,
+      endDate: _endDate,
+      minAmount: _minAmount,
+      maxAmount: _maxAmount,
+    );
+  }
+
+  int get _advancedFilterCount {
+    var count = 0;
+    if (_filterType != null) count++;
+    if (_startDate != null || _endDate != null) count++;
+    if (_minAmount != null || _maxAmount != null) count++;
+    if (_selectedCategories.isNotEmpty) count++;
+    if (_selectedAccountIds.isNotEmpty) count++;
+    return count;
+  }
+
+  void _clearAdvancedFilters() {
+    setState(() {
+      _filterType = null;
+      _startDate = null;
+      _endDate = null;
+      _minAmount = null;
+      _maxAmount = null;
+      _selectedCategories = [];
+      _selectedAccountIds = [];
+    });
+  }
+
+  Future<void> _openAdvancedFilters() async {
+    final result = await showDialog<_AdvancedFilters>(
+      context: context,
+      builder: (context) => _AdvancedFiltersDialog(
+        initialType: _filterType,
+        initialStartDate: _startDate,
+        initialEndDate: _endDate,
+        initialMinAmount: _minAmount,
+        initialMaxAmount: _maxAmount,
+        initialCategories: _selectedCategories,
+        initialAccountIds: _selectedAccountIds,
+        availableCategories: _categories,
+        availableAccounts: _accounts,
+      ),
+    );
+
+    if (result == null || !mounted) return;
+
+    setState(() {
+      _filterType = result.type;
+      _startDate = result.startDate;
+      _endDate = result.endDate;
+      _minAmount = result.minAmount;
+      _maxAmount = result.maxAmount;
+      _selectedCategories = result.categories;
+      _selectedAccountIds = result.accountIds;
+    });
+  }
+
+  double get _income {
+    return _filteredTransactions
+        .where((t) => t.type == TransactionType.income)
+        .fold(0, (sum, t) => sum + t.amount);
+  }
+
+  double get _expenses {
+    return _filteredTransactions
+        .where((t) => t.type == TransactionType.expense)
+        .fold(0, (sum, t) => sum + t.amount);
+  }
+
+  double get _balance => _income - _expenses;
+
+  String _money(double value) {
+    return '${value.toStringAsFixed(2).replaceAll('.', ',')} €';
+  }
+
+  String _typeLabel(TransactionType type) {
+    return switch (type) {
+      TransactionType.income => 'Revenus',
+      TransactionType.expense => 'Dépenses',
+      TransactionType.transfer => 'Transferts',
+      TransactionType.refund => 'Remboursements',
+    };
+  }
+
+  String _shortDate(DateTime date) {
+    return '${date.day.toString().padLeft(2, '0')}/'
+        '${date.month.toString().padLeft(2, '0')}/${date.year}';
+  }
+
+  String _periodLabel() {
+    if (_startDate != null && _endDate != null) {
+      return '${_shortDate(_startDate!)} – ${_shortDate(_endDate!)}';
+    }
+    if (_startDate != null) return 'depuis le ${_shortDate(_startDate!)}';
+    return 'jusqu’au ${_shortDate(_endDate!)}';
+  }
+
+  String _amountRangeLabel() {
+    if (_minAmount != null && _maxAmount != null) {
+      return '${_money(_minAmount!)} – ${_money(_maxAmount!)}';
+    }
+    if (_minAmount != null) return '≥ ${_money(_minAmount!)}';
+    return '≤ ${_money(_maxAmount!)}';
+  }
+
+  Future<void> _showExportImportMenu() async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.download),
+              title: const Text('Exporter CSV'),
+              subtitle: const Text(
+                'Enregistrer toutes les transactions dans un fichier CSV',
+              ),
+              onTap: () {
+                Navigator.pop(context, 'export');
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.upload),
+              title: const Text('Importer CSV'),
+              subtitle: const Text('Importer des transactions depuis un fichier CSV'),
+              onTap: () {
+                Navigator.pop(context, 'import');
+              },
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+
+    if (choice == 'export') {
+      await _exportCsv();
+    } else if (choice == 'import') {
+      await _navigateToImport();
+    }
+  }
+
+  Future<void> _exportCsv() async {
+    try {
+      final csvData = await _database.exportTransactionsToCsv(
+        includeDeleted: _showDeleted,
+        userId: AppScope.activeUserId,
+      );
+      if (!mounted) return;
+
+      final suggestedName = CsvFileService.suggestedFileName(DateTime.now());
+
+      // Sur ordinateur, l'export écrit un vrai fichier choisi par la personne.
+      try {
+        final path = await CsvFileService.saveCsvText(
+          content: csvData,
+          suggestedName: suggestedName,
+        );
+
+        if (!mounted) return;
+
+        if (path == null) {
+          // Annulation explicite : ne pas copier silencieusement ailleurs.
+          return;
+        }
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('CSV enregistré : $path'),
+            duration: const Duration(seconds: 5),
+            action: SnackBarAction(
+              label: 'OK',
+              onPressed: () {},
+            ),
+          ),
+        );
+        return;
+      } catch (_) {
+        // Plateforme sans dialogue d'enregistrement (certaines versions
+        // mobiles) : le presse-papiers reste un repli utilisable, annoncé
+        // comme tel à la personne.
+      }
+
+      await Clipboard.setData(ClipboardData(text: csvData));
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Fichier non enregistrable sur cette plateforme. '
+            'CSV (${csvData.length} caractères) copié dans le presse-papiers.',
+          ),
+          duration: const Duration(seconds: 5),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Erreur export : $e')),
+      );
+    }
+  }
+
+  Future<void> _navigateToImport() async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const ImportCsvPage()),
+    );
+    if (result == true) {
+      await _loadTransactions();
+    }
+  }
+
+  Future<void> _addTransaction() async {
+    final result = await showDialog<Transaction>(
+      context: context,
+      builder: (context) => const _TransactionDialog(),
+    );
+
+    if (result == null) return;
+
+    await _database.insertTransaction(result, userId: AppScope.activeUserId);
+    await _loadTransactions();
+    await _loadFilterData();
+  }
+
+  Future<void> _editTransaction(Transaction transaction) async {
+    final result = await showDialog<Transaction>(
+      context: context,
+      builder: (context) => _TransactionDialog(transaction: transaction),
+    );
+
+    if (result == null) return;
+
+    await _database.updateTransaction(result, userId: AppScope.activeUserId);
+    await _loadTransactions();
+    await _loadFilterData();
+  }
+
+  Future<void> _deleteTransaction(Transaction transaction) async {
+    if (transaction.isDeleted) {
+      await _confirmPurge(transaction);
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Supprimer la transaction ?'),
+          content: Text(
+            '« '
+            '${transaction.description.isEmpty ? transaction.category : transaction.description}'
+            ' » sera déplacée dans les transactions supprimées. Vous pourrez la '
+            'restaurer à tout moment : aucune donnée n’est perdue.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Annuler'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Supprimer'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true) return;
+
+    await _database.deleteTransaction(transaction.id, userId: AppScope.activeUserId);
+    await _loadTransactions();
+  }
+
+  Future<void> _restoreTransaction(Transaction transaction) async {
+    await _database.restoreTransaction(transaction.id, userId: AppScope.activeUserId);
+    await _loadTransactions();
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Transaction restaurée.')),
+    );
+  }
+
+  /// Suppression définitive : elle est réservée à l'effacement explicite
+  /// demandé par l'utilisateur et n'est jamais proposée par défaut.
+  Future<void> _confirmPurge(Transaction transaction) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Supprimer définitivement ?'),
+          content: const Text(
+            'Cette transaction sera effacée de la base. Cette action est '
+            'irréversible.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Annuler'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Supprimer définitivement'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true) return;
+
+    await _database.purgeTransaction(transaction.id, userId: AppScope.activeUserId);
+    await _loadTransactions();
+  }
+
+  /// Actions proposées pour une transaction, qui dépendent de son état :
+  /// une transaction supprimée peut être restaurée ou effacée, plus jamais
+  /// modifiée.
+  List<PopupMenuEntry<String>> _menuItems(Transaction transaction) {
+    if (transaction.isDeleted) {
+      return const [
+        PopupMenuItem(
+          value: 'restore',
+          child: ListTile(
+            leading: Icon(Icons.restore),
+            title: Text('Restaurer'),
+          ),
+        ),
+        PopupMenuItem(
+          value: 'purge',
+          child: ListTile(
+            leading: Icon(Icons.delete_forever),
+            title: Text('Supprimer définitivement'),
+          ),
+        ),
+      ];
+    }
+
+    return const [
+      PopupMenuItem(
+        value: 'docs',
+        child: ListTile(
+          leading: Icon(Icons.attach_file),
+          title: Text('Justificatifs'),
+        ),
+      ),
+      PopupMenuItem(
+        value: 'edit',
+        child: ListTile(
+          leading: Icon(Icons.edit),
+          title: Text('Modifier'),
+        ),
+      ),
+      PopupMenuItem(
+        value: 'delete',
+        child: ListTile(
+          leading: Icon(Icons.delete_outline),
+          title: Text('Supprimer'),
+        ),
+      ),
+    ];
+  }
+
+  /// Ligne secondaire de la liste : catégorie, date, note et état.
+  String _subtitle(Transaction transaction) {
+    final base = '${transaction.category} • ${_date(transaction)}';
+
+    if (transaction.isDeleted) return '$base • supprimée';
+
+    if (transaction.notes.isNotEmpty) return '$base • ${transaction.notes}';
+
+    return base;
+  }
+
+  String _date(Transaction transaction) {
+    final date = transaction.date;
+
+    return '${date.day.toString().padLeft(2, '0')}/'
+        '${date.month.toString().padLeft(2, '0')}/'
+        '${date.year}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final visibleTransactions = _filteredTransactions;
+
+    return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _showExportImportMenu,
+        icon: const Icon(Icons.import_export),
+        label: const Text('Export / Import'),
+        tooltip: 'Exporter ou importer des transactions (CSV)',
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Transactions',
+                        style: TextStyle(
+                          fontSize: 32,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      SizedBox(height: 6),
+                      Text('Gère tes revenus et tes dépenses.'),
+                    ],
+                  ),
+                ),
+                FilledButton.icon(
+                  onPressed: _addTransaction,
+                  icon: const Icon(Icons.add),
+                  label: const Text('Ajouter'),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 20),
+
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                _SummaryCard(
+                  title: 'Revenus',
+                  value: _money(_income),
+                  icon: Icons.arrow_downward,
+                ),
+                _SummaryCard(
+                  title: 'Dépenses',
+                  value: _money(_expenses),
+                  icon: Icons.arrow_upward,
+                ),
+                _SummaryCard(
+                  title: 'Solde',
+                  value: _money(_balance),
+                  icon: Icons.account_balance_wallet_outlined,
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 20),
+
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _searchController,
+                    decoration: InputDecoration(
+                      hintText: 'Rechercher une transaction...',
+                      prefixIcon: const Icon(Icons.search),
+                      suffixIcon: _search.isNotEmpty
+                          ? IconButton(
+                              onPressed: _searchController.clear,
+                              icon: const Icon(Icons.clear),
+                            )
+                          : null,
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Badge(
+                  isLabelVisible: _advancedFilterCount > 0,
+                  label: Text('$_advancedFilterCount'),
+                  child: OutlinedButton.icon(
+                    onPressed: _openAdvancedFilters,
+                    icon: const Icon(Icons.tune),
+                    label: const Text('Filtres'),
+                  ),
+                ),
+                FilterChip(
+                  label: const Text('Supprimées'),
+                  avatar: const Icon(Icons.restore, size: 18),
+                  selected: _showDeleted,
+                  onSelected: (selected) {
+                    setState(() {
+                      _showDeleted = selected;
+                    });
+
+                    _loadTransactions();
+                  },
+                ),
+                const SizedBox(width: 12),
+                IconButton(
+                  tooltip: _newestFirst
+                      ? 'Plus anciennes d’abord'
+                      : 'Plus récentes d’abord',
+                  onPressed: () {
+                    setState(() {
+                      _newestFirst = !_newestFirst;
+                    });
+                  },
+                  icon: Icon(
+                    _newestFirst ? Icons.arrow_downward : Icons.arrow_upward,
+                  ),
+                ),
+              ],
+            ),
+
+            if (_advancedFilterCount > 0) ...[
+              const SizedBox(height: TenaSpacing.md),
+              Wrap(
+                spacing: TenaSpacing.sm,
+                runSpacing: TenaSpacing.sm,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (_filterType != null)
+                    InputChip(
+                      avatar: const Icon(Icons.swap_vert, size: 18),
+                      label: Text(_typeLabel(_filterType!)),
+                      onDeleted: () => setState(() => _filterType = null),
+                    ),
+                  if (_selectedCategories.isNotEmpty)
+                    InputChip(
+                      avatar: const Icon(Icons.category, size: 18),
+                      label: Text('Catégories : ${_selectedCategories.length}'),
+                      onDeleted: () => setState(() => _selectedCategories = []),
+                    ),
+                  if (_selectedAccountIds.isNotEmpty)
+                    InputChip(
+                      avatar: const Icon(Icons.account_balance, size: 18),
+                      label: Text('Comptes : ${_selectedAccountIds.length}'),
+                      onDeleted: () => setState(() => _selectedAccountIds = []),
+                    ),
+                  if (_startDate != null || _endDate != null)
+                    InputChip(
+                      avatar: const Icon(Icons.date_range, size: 18),
+                      label: Text(
+                        'Période : ${_periodLabel()}',
+                      ),
+                      onDeleted: () => setState(() {
+                        _startDate = null;
+                        _endDate = null;
+                      }),
+                    ),
+                  if (_minAmount != null || _maxAmount != null)
+                    InputChip(
+                      avatar: const Icon(Icons.payments_outlined, size: 18),
+                      label: Text('Montant : ${_amountRangeLabel()}'),
+                      onDeleted: () => setState(() {
+                        _minAmount = null;
+                        _maxAmount = null;
+                      }),
+                    ),
+                  TextButton.icon(
+                    onPressed: _clearAdvancedFilters,
+                    icon: const Icon(Icons.filter_alt_off, size: 18),
+                    label: const Text('Tout effacer'),
+                  ),
+                ],
+              ),
+            ],
+
+            const SizedBox(height: 16),
+
+            Expanded(
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : visibleTransactions.isEmpty
+                  ? Center(
+                      child: Text(
+                        _transactions.isEmpty
+                            ? 'Aucune transaction pour le moment.'
+                            : 'Aucune transaction ne correspond aux filtres.',
+                      ),
+                    )
+                  : ListView.separated(
+                      itemCount: visibleTransactions.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
+                      itemBuilder: (context, index) {
+                        final transaction = visibleTransactions[index];
+
+                        final isIncome =
+                            transaction.type == TransactionType.income;
+
+                        return Card(
+                          child: ListTile(
+                            leading: CircleAvatar(
+                              child: Icon(
+                                isIncome
+                                    ? Icons.arrow_downward
+                                    : Icons.arrow_upward,
+                              ),
+                            ),
+                            title: Text(
+                              transaction.description.isEmpty
+                                  ? transaction.category
+                                  : transaction.description,
+                            ),
+                            subtitle: Text(
+                              _subtitle(transaction),
+                              style: TextStyle(
+                                fontStyle: transaction.isDeleted
+                                    ? FontStyle.italic
+                                    : FontStyle.normal,
+                                color: transaction.isDeleted
+                                    ? Theme.of(context)
+                                          .colorScheme
+                                          .outline
+                                    : null,
+                              ),
+                            ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  '${isIncome ? '+' : '-'}'
+                                  '${_money(transaction.amount)}',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    color: isIncome
+                                        ? Colors.greenAccent
+                                        : Colors.redAccent,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                PopupMenuButton<String>(
+                                  onSelected: (value) async {
+                                    if (value == 'docs') {
+                                      await Navigator.push(context, MaterialPageRoute(builder: (_)=>TransactionDocumentsPage(transaction: transaction)));
+                                    } else if (value == 'edit') {
+                                      _editTransaction(transaction);
+                                    } else if (value == 'delete') {
+                                      _deleteTransaction(transaction);
+                                    } else if (value == 'restore') {
+                                      _restoreTransaction(transaction);
+                                    } else if (value == 'purge') {
+                                      _confirmPurge(transaction);
+                                    }
+                                  },
+                                  itemBuilder: (context) =>
+                                      _menuItems(transaction),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SummaryCard extends StatelessWidget {
+  final String title;
+  final String value;
+  final IconData icon;
+
+  const _SummaryCard({
+    required this.title,
+    required this.value,
+    required this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 210,
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, color: Theme.of(context).colorScheme.primary),
+              const SizedBox(height: 12),
+              Text(title, style: TextStyle(color: Colors.grey.shade400)),
+              const SizedBox(height: 4),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TransactionDialog extends StatefulWidget {
+  final Transaction? transaction;
+
+  const _TransactionDialog({this.transaction});
+
+  @override
+  State<_TransactionDialog> createState() => _TransactionDialogState();
+}
+
+class _TransactionDialogState extends State<_TransactionDialog> {
+  final _formKey = GlobalKey<FormState>();
+
+  late final TextEditingController _amountController;
+  late final TextEditingController _descriptionController;
+  late final TextEditingController _notesController;
+
+  late TransactionType _type;
+  late DateTime _date;
+
+  List<Category> _categories = [];
+  Category? _selectedCategory;
+
+  List<Account> _accounts = [];
+  String? _selectedAccountId;
+  String? _transferAccountId;
+  bool _isReconciled = false;
+
+  bool get _editing => widget.transaction != null;
+
+  @override
+  void initState() {
+    super.initState();
+
+    final transaction = widget.transaction;
+
+    _amountController = TextEditingController(
+      text: transaction?.amount.toString().replaceAll('.', ',') ?? '',
+    );
+
+    _selectedCategory = transaction?.category != null
+        ? Category(id: '', name: transaction!.category, userId: 'primary', createdAt: DateTime.now(), updatedAt: DateTime.now())
+        : null;
+
+    _descriptionController = TextEditingController(
+      text: transaction?.description ?? '',
+    );
+
+    _notesController = TextEditingController(text: transaction?.notes ?? '');
+
+    _type = transaction?.type ?? TransactionType.expense;
+    _date = transaction?.date ?? DateTime.now();
+    _isReconciled = transaction?.isReconciled ?? false;
+
+    _loadCategories();
+    _loadAccounts();
+  }
+
+  Future<void> _loadCategories() async {
+    final cats = await CategoryService.getCategoryObjects(userId: AppScope.activeUserId);
+
+    if (!mounted) return;
+
+    setState(() {
+      _categories = cats;
+
+      if (_selectedCategory != null &&
+          !_categories.any((c) => c.name == _selectedCategory!.name)) {
+        _categories = [_selectedCategory!, ..._categories];
+      }
+
+      if (_selectedCategory == null && _categories.isNotEmpty) {
+        _selectedCategory = _categories.first;
+      }
+    });
+  }
+
+  Future<void> _loadAccounts() async {
+    final accounts = await AccountService.getAccounts(includeArchived: false);
+    if (!mounted) return;
+    setState(() {
+      _accounts = accounts;
+      // Set default account for new transactions, or the account from existing transaction
+      _selectedAccountId = widget.transaction?.accountId ?? 'default';
+      _transferAccountId = widget.transaction?.transferAccountId;
+    });
+  }
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    _descriptionController.dispose();
+    _notesController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _chooseDate() async {
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: _date,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+
+    if (selected == null) return;
+
+    setState(() {
+      _date = DateTime(
+        selected.year,
+        selected.month,
+        selected.day,
+        _date.hour,
+        _date.minute,
+      );
+    });
+  }
+
+  void _save() {
+    if (!_formKey.currentState!.validate()) return;
+
+    final amount = double.parse(_amountController.text.replaceAll(',', '.'));
+
+    final transaction = Transaction(
+      id:
+          widget.transaction?.id ??
+          DateTime.now().microsecondsSinceEpoch.toString(),
+      amountCents: (amount * 100).round(),
+      category: _selectedCategory?.name ?? '',
+      description: _descriptionController.text.trim(),
+      date: _date,
+      type: _type,
+      accountId: _selectedAccountId ?? 'default',
+      transferAccountId:
+          _type == TransactionType.transfer ? _transferAccountId : null,
+      isReconciled: _isReconciled,
+      notes: _notesController.text.trim(),
+      // Une transaction supprimée puis restaurée conserve son état d'origine :
+      // sans cela, la ré-enregistrement la ferait repasser pour supprimée.
+      isDeleted: widget.transaction?.isDeleted ?? false,
+    );
+
+    Navigator.pop(context, transaction);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(
+        _editing ? 'Modifier la transaction' : 'Nouvelle transaction',
+      ),
+      content: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SegmentedButton<TransactionType>(
+                segments: const [
+                  ButtonSegment(
+                    value: TransactionType.expense,
+                    label: Text('Dépense'),
+                    icon: Icon(Icons.arrow_upward),
+                  ),
+                  ButtonSegment(
+                    value: TransactionType.income,
+                    label: Text('Revenu'),
+                    icon: Icon(Icons.arrow_downward),
+                  ),
+                  ButtonSegment(
+                    value: TransactionType.transfer,
+                    label: Text('Transfert'),
+                    icon: Icon(Icons.swap_horiz),
+                  ),
+                ],
+                selected: {_type},
+                onSelectionChanged: (selection) {
+                  setState(() {
+                    _type = selection.first;
+                  });
+                },
+              ),
+
+              const SizedBox(height: 16),
+
+              TextFormField(
+                controller: _amountController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: const InputDecoration(
+                  labelText: 'Montant',
+                  suffixText: '€',
+                  border: OutlineInputBorder(),
+                ),
+                validator: (value) {
+                  final amount = double.tryParse(
+                    value?.replaceAll(',', '.') ?? '',
+                  );
+
+                  if (amount == null || amount <= 0) {
+                    return 'Entre un montant valide.';
+                  }
+
+                  return null;
+                },
+              ),
+
+              const SizedBox(height: 12),
+
+              DropdownButtonFormField<Category>(
+                initialValue: _selectedCategory,
+                decoration: const InputDecoration(
+                  labelText: 'Catégorie',
+                  border: OutlineInputBorder(),
+                ),
+                items: _categories
+                    .map(
+                      (category) => DropdownMenuItem<Category>(
+                        value: category,
+                        child: Row(
+                          children: [
+                            Icon(category.icon, color: category.colorValue, size: 20),
+                            const SizedBox(width: 8),
+                            Text(category.name),
+                          ],
+                        ),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (value) {
+                  setState(() {
+                    _selectedCategory = value;
+                  });
+                },
+                validator: (value) {
+                  if (value == null || value.name.trim().isEmpty) {
+                    return 'Choisis une catégorie.';
+                  }
+
+                  return null;
+                },
+              ),
+
+              const SizedBox(height: 12),
+
+              // Sélection du compte
+              DropdownButtonFormField<String>(
+                value: _selectedAccountId,
+                decoration: const InputDecoration(
+                  labelText: 'Compte',
+                  border: OutlineInputBorder(),
+                ),
+                items: _accounts.map((Account account) {
+                  return DropdownMenuItem<String>(
+                    value: account.id,
+                    child: Text(account.name),
+                  );
+                }).toList(),
+                onChanged: (String? value) {
+                  setState(() => _selectedAccountId = value);
+                },
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Sélectionne un compte.';
+                  }
+                  return null;
+                },
+              ),
+
+              const SizedBox(height: 12),
+
+              // Compte destinataire (pour les transferts)
+              if (_type == TransactionType.transfer) ...[
+                DropdownButtonFormField<String>(
+                  value: _transferAccountId,
+                  decoration: const InputDecoration(
+                    labelText: 'Compte destinataire',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: _accounts.map((Account account) {
+                    return DropdownMenuItem<String>(
+                      value: account.id,
+                      child: Text(account.name),
+                    );
+                  }).toList(),
+                  onChanged: (String? value) {
+                    setState(() => _transferAccountId = value);
+                  },
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Sélectionne un compte destinataire.';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 12),
+              ],
+
+              // Rapprochement
+              ListTile(
+                title: const Text('Rapprochement'),
+                leading: const Icon(Icons.check_circle_outline),
+                trailing: Checkbox(
+                  value: _isReconciled,
+                  onChanged: (bool? value) {
+                    setState(() {
+                      _isReconciled = value ?? false;
+                    });
+                  },
+                ),
+                subtitle: const Text('La ligne a été vérifiée avec le relevé réel.'),
+              ),
+
+              const SizedBox(height: 12),
+
+              TextFormField(
+                controller: _descriptionController,
+                decoration: const InputDecoration(
+                  labelText: 'Description',
+                  hintText: 'Optionnel',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              TextFormField(
+                controller: _notesController,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                  labelText: 'Note',
+                  hintText: 'Facture, référence, commentaire...',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.calendar_today),
+                title: const Text('Date'),
+                subtitle: Text(
+                  '${_date.day.toString().padLeft(2, '0')}/'
+                  '${_date.month.toString().padLeft(2, '0')}/'
+                  '${_date.year}',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: _chooseDate,
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Annuler'),
+        ),
+        FilledButton(
+          onPressed: () => _save(),
+          child: Text(_editing ? 'Enregistrer' : 'Ajouter'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Critères renvoyés par la boîte de dialogue des filtres avancés.
+class _AdvancedFilters {
+  final TransactionType? type;
+  final DateTime? startDate;
+  final DateTime? endDate;
+  final double? minAmount;
+  final double? maxAmount;
+  final List<String> categories;
+  final List<String> accountIds;
+
+  const _AdvancedFilters({
+    this.type,
+    this.startDate,
+    this.endDate,
+    this.minAmount,
+    this.maxAmount,
+    this.categories = const [],
+    this.accountIds = const [],
+  });
+}
+
+class _AdvancedFiltersDialog extends StatefulWidget {
+  final TransactionType? initialType;
+  final DateTime? initialStartDate;
+  final DateTime? initialEndDate;
+  final double? initialMinAmount;
+  final double? initialMaxAmount;
+  final List<String> initialCategories;
+  final List<String> initialAccountIds;
+  final List<Category> availableCategories;
+  final List<Account> availableAccounts;
+
+  const _AdvancedFiltersDialog({
+    required this.initialType,
+    required this.initialStartDate,
+    required this.initialEndDate,
+    required this.initialMinAmount,
+    required this.initialMaxAmount,
+    required this.initialCategories,
+    required this.initialAccountIds,
+    required this.availableCategories,
+    required this.availableAccounts,
+  });
+
+  @override
+  State<_AdvancedFiltersDialog> createState() =>
+      _AdvancedFiltersDialogState();
+}
+
+class _AdvancedFiltersDialogState extends State<_AdvancedFiltersDialog> {
+  final _formKey = GlobalKey<FormState>();
+
+  late TransactionType? _type;
+  late DateTime? _startDate;
+  late DateTime? _endDate;
+  late final TextEditingController _minController;
+  late final TextEditingController _maxController;
+  late List<String> _selectedCategories;
+  late List<String> _selectedAccountIds;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _type = widget.initialType;
+    _startDate = widget.initialStartDate;
+    _endDate = widget.initialEndDate;
+    _selectedCategories = List.from(widget.initialCategories);
+    _selectedAccountIds = List.from(widget.initialAccountIds);
+
+    _minController = TextEditingController(
+      text: _amountText(widget.initialMinAmount),
+    );
+    _maxController = TextEditingController(
+      text: _amountText(widget.initialMaxAmount),
+    );
+  }
+
+  @override
+  void dispose() {
+    _minController.dispose();
+    _maxController.dispose();
+    super.dispose();
+  }
+
+  static String _amountText(double? value) {
+    if (value == null) return '';
+    return value.toStringAsFixed(2).replaceAll('.', ',');
+  }
+
+  static String _shortDate(DateTime date) {
+    return '${date.day.toString().padLeft(2, '0')}/'
+        '${date.month.toString().padLeft(2, '0')}/${date.year}';
+  }
+
+  static double? _parseAmount(String value) {
+    final normalized = value.trim().replaceAll(' ', '').replaceAll(',', '.');
+    if (normalized.isEmpty) return null;
+    return double.tryParse(normalized);
+  }
+
+  Future<void> _pickDate({required bool start}) async {
+    final initial = (start ? _startDate : _endDate) ?? DateTime.now();
+
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+
+    if (selected == null) return;
+
+    setState(() {
+      final day = DateTime(selected.year, selected.month, selected.day);
+      if (start) {
+        _startDate = day;
+      } else {
+        _endDate = day;
+      }
+    });
+  }
+
+  void _reset() {
+    Navigator.pop(context, const _AdvancedFilters());
+  }
+
+  void _apply() {
+    if (!_formKey.currentState!.validate()) return;
+
+    final minText = _minController.text.trim();
+    final maxText = _maxController.text.trim();
+
+    final min = _parseAmount(minText);
+    final max = _parseAmount(maxText);
+
+    if (minText.isNotEmpty && min == null) return;
+    if (maxText.isNotEmpty && max == null) return;
+
+    if (min != null && max != null && min > max) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Le montant minimum dépasse le montant maximum.'),
+        ),
+      );
+      return;
+    }
+
+    if (_startDate != null &&
+        _endDate != null &&
+        _startDate!.isAfter(_endDate!)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('La date de début dépasse la date de fin.'),
+        ),
+      );
+      return;
+    }
+
+    Navigator.pop(
+      context,
+      _AdvancedFilters(
+        type: _type,
+        startDate: _startDate,
+        endDate: _endDate,
+        minAmount: min,
+        maxAmount: max,
+        categories: _selectedCategories,
+        accountIds: _selectedAccountIds,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Filtres avancés'),
+      content: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Type',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: TenaSpacing.sm),
+              Wrap(
+                spacing: TenaSpacing.sm,
+                runSpacing: TenaSpacing.sm,
+                children: [
+                  ChoiceChip(
+                    label: const Text('Tous'),
+                    selected: _type == null,
+                    onSelected: (_) => setState(() => _type = null),
+                  ),
+                  ChoiceChip(
+                    label: const Text('Dépenses'),
+                    selected: _type == TransactionType.expense,
+                    onSelected: (_) =>
+                        setState(() => _type = TransactionType.expense),
+                  ),
+                  ChoiceChip(
+                    label: const Text('Revenus'),
+                    selected: _type == TransactionType.income,
+                    onSelected: (_) =>
+                        setState(() => _type = TransactionType.income),
+                  ),
+                  ChoiceChip(
+                    label: const Text('Transferts'),
+                    selected: _type == TransactionType.transfer,
+                    onSelected: (_) =>
+                        setState(() => _type = TransactionType.transfer),
+                  ),
+                ],
+              ),
+              const SizedBox(height: TenaSpacing.lg),
+              const Text(
+                'Catégories',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: TenaSpacing.sm),
+              Wrap(
+                spacing: TenaSpacing.sm,
+                runSpacing: TenaSpacing.sm,
+                children: widget.availableCategories.map((cat) {
+                  final selected = _selectedCategories.contains(cat.name);
+                  return FilterChip(
+                    avatar: Icon(cat.icon, color: cat.colorValue, size: 18),
+                    label: Text(cat.name),
+                    selected: selected,
+                    onSelected: (sel) {
+                      setState(() {
+                        if (sel) {
+                          _selectedCategories.add(cat.name);
+                        } else {
+                          _selectedCategories.remove(cat.name);
+                        }
+                      });
+                    },
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: TenaSpacing.lg),
+              const Text(
+                'Comptes',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: TenaSpacing.sm),
+              Wrap(
+                spacing: TenaSpacing.sm,
+                runSpacing: TenaSpacing.sm,
+                children: widget.availableAccounts.map((acc) {
+                  final selected = _selectedAccountIds.contains(acc.id);
+                  return FilterChip(
+                    avatar: const Icon(Icons.account_balance, size: 18),
+                    label: Text(acc.name),
+                    selected: selected,
+                    onSelected: (sel) {
+                      setState(() {
+                        if (sel) {
+                          _selectedAccountIds.add(acc.id);
+                        } else {
+                          _selectedAccountIds.remove(acc.id);
+                        }
+                      });
+                    },
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: TenaSpacing.lg),
+              const Text(
+                'Période',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: TenaSpacing.sm),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => _pickDate(start: true),
+                      icon: const Icon(Icons.calendar_today, size: 18),
+                      label: Text(
+                        _startDate == null
+                            ? 'Du'
+                            : _shortDate(_startDate!),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: TenaSpacing.sm),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => _pickDate(start: false),
+                      icon: const Icon(Icons.event, size: 18),
+                      label: Text(
+                        _endDate == null ? 'Au' : _shortDate(_endDate!),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (_startDate != null || _endDate != null)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => setState(() {
+                      _startDate = null;
+                      _endDate = null;
+                    }),
+                    child: const Text('Effacer la période'),
+                  ),
+                ),
+              const SizedBox(height: TenaSpacing.sm),
+              const Text(
+                'Montant',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: TenaSpacing.sm),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _minController,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: 'Minimum',
+                        suffixText: '€',
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) return null;
+                        final parsed = _parseAmount(value);
+                        if (parsed == null || parsed < 0) {
+                          return 'Montant invalide.';
+                        }
+                        return null;
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: TenaSpacing.md),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _maxController,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: 'Maximum',
+                        suffixText: '€',
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) return null;
+                        final parsed = _parseAmount(value);
+                        if (parsed == null || parsed < 0) {
+                          return 'Montant invalide.';
+                        }
+                        return null;
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _reset,
+          child: const Text('Réinitialiser'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Annuler'),
+        ),
+        FilledButton(
+          onPressed: _apply,
+          child: const Text('Appliquer'),
+        ),
+      ],
+    );
+  }
+}

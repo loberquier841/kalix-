@@ -2,7 +2,14 @@
 
 Format : date — description. Les versions publiées seront ajoutées avec leur numéro.
 
-## 2026-12-06 — Préparation du dépôt `kalix-` (non publié)
+## 2026-12-06 — Catalogue fonctionnel
+- Ajout de `docs/reference/KALIX_Catalogue_8000_Fonctions_Integral.docx` (catalogue cible fourni par Loïs) et de `docs/FUNCTIONAL_CATALOGUE.md` (analyse et tableau de suivi des 160 domaines, tous « NON VÉRIFIÉ » à ce jour).
+- `docs/DECISIONS.md` : DEC-028 (dépôt public, choix de Loïs) ; DEC-027 (licence) marquée urgente.
+
+## 2026-12-06 — Publication sur GitHub
+- Dépôt public `github.com/loberquier841/kalix-`, branche `main` : commit `3d95c38` (import initial, 521 fichiers) fusionné avec le commit « Initial commit » créé par GitHub (README `# kalix-` remplacé par celui du projet) → `bdf76ed`. Aucune réécriture d'historique.
+
+## 2026-12-06 — Préparation du dépôt `kalix-`
 - Création de la structure `app/`, `connector/`, `installer/`, `website/`, `docs/` dans `/Users/loisberquier/kalix-repo` par copie (aucun fichier déplacé de `KALIX/`).
 - Ajout de `CLAUDE.md`, `README.md`, `docs/DECISIONS.md` (DEC-013 à DEC-029), `docs/PUBLISHING_GIT.md`, `docs/history/` (archives).
 - Tests rendus autonomes : fixtures dans `app/test/fixtures/`, test de packaging Windows indépendant du nom du dossier.

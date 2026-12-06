@@ -41,6 +41,11 @@ git push -u origin main
    Si GitHub demande une authentification : utiliser `gh auth login` ou un jeton personnel saisi par Loïs (jamais écrit dans un fichier du dépôt).
 5. Contrôle après publication : ouvrir le dépôt sur GitHub, vérifier que `CLAUDE.md` et `docs/` s'affichent et qu'aucun fichier indésirable n'apparaît.
 
+## Publication effectuée (2026-12-06)
+- `gh auth login --web` (compte `loberquier841`, jeton dans le trousseau macOS, jamais dans le dépôt), puis `gh auth setup-git`.
+- Le dépôt GitHub contenait déjà un commit « Initial commit » (README de 8 octets). Choix de Loïs : fusion plutôt qu'écrasement — `git fetch origin` puis `git merge origin/main --allow-unrelated-histories -X ours` (commit `bdf76ed`), puis `git push -u origin main`.
+- Contrôle : la racine GitHub affiche `.gitignore`, `CHANGELOG.md`, `CLAUDE.md`, `README.md`, `SECURITY.md`, `app/`, `connector/`, `docs/`, `installer/`, `website/`.
+
 ## Retour arrière
 - Avant le push : supprimer simplement le dossier `.git` créé à l'étape 2 (aucun effet sur les fichiers).
 - Après le push d'un fichier indésirable : ne pas réécrire l'historique sans analyse ; si c'est un secret, le **révoquer immédiatement** chez le fournisseur, puis décider de la purge.

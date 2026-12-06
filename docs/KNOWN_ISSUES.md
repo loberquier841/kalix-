@@ -7,11 +7,15 @@ Chaque entrée indique comment elle a été constatée. Priorité : P0 bloquant,
 Corrections : import `flutter/services.dart` dans `main.dart` ; `models/account.dart` et `services/account_service.dart` restaurés depuis `b8f688c` (la nouvelle version ouvrait une seconde base `kalix.db` non chiffrée et sans isolation `userId`, et dépendait d'`equatable` absent) ; accolade en trop dans `bank_provider_page.dart` ; constructeurs Powens/Enable Banking ; `UserPreferences` non-const ; imports de `secure_pairing_service.dart` et doublon `PeerInfo` ; validation de la clé publique Ed25519 dans `CryptoPairingService.registerPeer` (une clé malformée était acceptée) ; le registre bancaire refuse Powens/Enable Banking (`UnsupportedError`) faute d'intégration réelle.
 Fichiers sortis de `lib/` (conservés) : `_archives/2026-12-06_avant_correction_compilation/` (copie intégrale avant modification + `retires_de_lib/`).
 
-## P0 — Les builds natifs échouent à cause de `flutter_llama` 1.2.1 (vérifié le 2026-12-06)
+## P1 — APK release signé avec la clé de débogage
+`app/android/app/build.gradle*` : `signingConfig = signingConfigs.getByName("debug")` et `applicationId = "fr.tena.tena_budget"`. L'APK convient aux essais sur le Redmi, pas à une publication (clé de release hors Git à créer, DEC-025 pour l'identifiant).
+
+## RÉSOLU (2026-12-06) — Les builds natifs échouaient à cause de `flutter_llama` 1.2.1
+- Résolution : `flutter_llama` retiré (DEC-024). `flutter build apk --release` → `app-release.apk` 64,9 Mo ; `flutter build macos --release` → `KALIX.app` 58,1 Mo. Builds réussis, application non encore lancée ni testée manuellement.
 - `flutter build macos --debug` : échec de `pod install`, le plugin télécharge des binaires llama.cpp depuis gitlab.com → **HTTP 404**.
 - `flutter build apk --debug` : échec de l'édition de liens de `libggml-vulkan.so` (symboles `*_len` indéfinis, NDK 28).
 - `flutter_llama` n'est utilisé que par `test/services/ai/local_ai_real_inference_test.dart` (aucun code de `lib/`).
-- Décision requise : retirer temporairement `flutter_llama` (l'IA reste en mode outils déterministes) et réévaluer le runtime (version corrigée, `llama_cpp_dart`, ou autre) lors de la phase IA.
+- (Historique) Décision proposée : retirer temporairement `flutter_llama` (l'IA reste en mode outils déterministes) et réévaluer le runtime (version corrigée, `llama_cpp_dart`, ou autre) lors de la phase IA.
 - `permission_handler` 10.x (embedding v1, inutilisé) a été retiré du pubspec : il bloquait aussi le build Android.
 
 ### Constats faits pendant la correction
@@ -55,7 +59,7 @@ Dans `KALIX/` (remote `tena-budget`), le fichier GGUF est dans le commit `8b39e8
 - Release Android signée avec la clé **debug** (`signingConfig = debug`).
 
 ## P1 — IA locale non opérationnelle
-`LocalAiService.installModel()` simule une progression puis revient à `notInstalled` ; `flutter_llama` n'est utilisé que dans un test optionnel. Les réponses viennent des outils déterministes (`ai_tools.dart`). Le comportement est honnête mais la barre de progression simulée peut induire en erreur.
+`LocalAiService.installModel()` simule une progression puis revient à `notInstalled` ; `flutter_llama` a été retiré (DEC-024) ; aucun runtime LLM n'est intégré. Les réponses viennent des outils déterministes (`ai_tools.dart`). Le comportement est honnête mais la barre de progression simulée peut induire en erreur.
 
 ## P1 — Banque
 Fournisseurs Powens / Enable Banking : code incomplet (ne compile pas). Aucun connecteur réel actif.

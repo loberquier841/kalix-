@@ -2,6 +2,10 @@
 
 Format : date — description. Les versions publiées seront ajoutées avec leur numéro.
 
+## 2026-12-06 — Builds natifs débloqués (DEC-024)
+- `flutter_llama` 1.2.1 retiré de `app/pubspec.yaml` (inutilisé dans `lib/`, bloquait macOS et Android) ; test d'inférence réelle archivé dans `docs/history/ai/`.
+- Résultats : `flutter analyze` 0 erreur ; `flutter test` 389/389 ; `flutter build apk --release` et `flutter build macos --release` réussis. APK signé avec la clé de débogage (essais uniquement).
+
 ## 2026-12-06 — Catalogue fonctionnel
 - Ajout de `docs/reference/KALIX_Catalogue_8000_Fonctions_Integral.docx` (catalogue cible fourni par Loïs) et de `docs/FUNCTIONAL_CATALOGUE.md` (analyse et tableau de suivi des 160 domaines, tous « NON VÉRIFIÉ » à ce jour).
 - `docs/DECISIONS.md` : DEC-028 (dépôt public, choix de Loïs) ; DEC-027 (licence) marquée urgente.

@@ -17,7 +17,10 @@ Environnement : Flutter 3.47.7, Dart 3.13.5, macOS 27.2, M2.
 
 | `connector/` (paquet Dart séparé) | `dart analyze` / `dart test` | Aucun problème / **19 réussis** |
 
-**Référence actuelle : 391 tests verts**, identique dans `KALIX/kalix` et dans `kalix-repo/app`. Les chiffres historiques (181, 331, 363, 212) proviennent d'états antérieurs et ne sont pas des références.
+| `kalix-repo/app` après retrait de `flutter_llama` (DEC-024) | `flutter analyze` / `flutter test` | 0 erreur / **389 réussis, 0 échec** (les 2 tests du fichier d'inférence réelle sont archivés) |
+| `kalix-repo/app` | `flutter build apk --release` / `flutter build macos --release` | réussis : APK 64,9 Mo, KALIX.app 58,1 Mo |
+
+**Référence actuelle : 389 tests verts** (391 avant le retrait de `flutter_llama`). Ancienne référence : 391 tests verts, identique dans `KALIX/kalix` et dans `kalix-repo/app`. Les chiffres historiques (181, 331, 363, 212) proviennent d'états antérieurs et ne sont pas des références.
 
 ## Organisation
 57 fichiers dans `kalix/test/` : services (crypto, sécurité, sauvegarde, import CSV/XLSX/relevés, règles financières, budgets, objectifs, prévisions, IA, banque, synchro), migrations (v13, money, legacy), isolation des données, pages (sécurité, banque), packaging Windows.

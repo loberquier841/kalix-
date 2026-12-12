@@ -70,3 +70,6 @@ website/_build/
 # --- Web (Flutter) : fichiers générés par `dart run sqflite_common_ffi_web:setup` (voir docs/WEB_APP_STUDY.md §13) ---
 app/web/sqlite3.wasm
 app/web/sqflite_sw.js
+
+# --- Web : sortie du build copiée pour le Worker ---
+deploy/web-worker/public/

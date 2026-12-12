@@ -1043,7 +1043,30 @@ class BackupService {
       {String? passphrase,
       String userId = 'primary',
       bool replaceCollisions = false}) async {
-    final result = await validateBackupFile(file, passphrase: passphrase);
+    final String content;
+    try {
+      if (!await file.exists()) {
+        return BackupRestoreResult.failure(
+            'BACKUP_FILE_NOT_FOUND', 'Restauration annulée : fichier introuvable.');
+      }
+      content = await file.readAsString();
+    } catch (_) {
+      return BackupRestoreResult.failure(
+          'BACKUP_JSON_INVALID', 'Restauration annulée : fichier illisible.');
+    }
+    return restoreFromJsonDetailed(content,
+        passphrase: passphrase,
+        userId: userId,
+        replaceCollisions: replaceCollisions);
+  }
+
+  /// Même restauration sûre, à partir du texte JSON (sans fichier : utilisé par
+  /// le web et par la sauvegarde du compte KALIX).
+  static Future<BackupRestoreResult> restoreFromJsonDetailed(String json,
+      {String? passphrase,
+      String userId = 'primary',
+      bool replaceCollisions = false}) async {
+    final result = await validateBackupJson(json, passphrase: passphrase);
     if (!result.isValid || result.summary == null) {
       return BackupRestoreResult.failure(
           result.reason ?? 'BACKUP_VALIDATION_FAILED',

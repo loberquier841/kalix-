@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../core/platform_info.dart';
+import 'cloud_account_page.dart';
 import '../models/user_profile.dart';
 import '../services/user_profile_service.dart';
 
@@ -21,7 +23,7 @@ class OnboardingPage extends StatefulWidget {
 class _OnboardingPageState extends State<OnboardingPage> {
   final PageController _pageController = PageController();
   int _currentStep = 0;
-  static const int _totalSteps = 6;
+  static const int _totalSteps = 4; // questionnaire court : le reste se règle plus tard dans Préférences
 
   // Réponses du questionnaire
   String _householdMode = 'personal';
@@ -149,19 +151,13 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     children: [
                       Row(
                         children: [
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFC5A059).withAlpha((0.15 * 255).round()),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: const Color(0xFFC5A059).withAlpha((0.4 * 255).round()),
-                              ),
-                            ),
-                            child: const Icon(
-                              Icons.account_balance_wallet_rounded,
-                              color: Color(0xFFC5A059),
-                              size: 22,
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: Image.asset(
+                              'assets/kalix_prism.png',
+                              width: 38,
+                              height: 38,
+                              excludeFromSemantics: true,
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -234,8 +230,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   _buildHouseholdStep(),
                   _buildIncomeAndExperienceStep(),
                   _buildPrioritiesStep(),
-                  _buildFeaturesStep(),
-                  _buildDashboardConfigStep(),
                 ],
               ),
             ),
@@ -306,39 +300,44 @@ class _OnboardingPageState extends State<OnboardingPage> {
           const SizedBox(height: 12),
           const Text(
             'Bienvenue dans\nKALIX',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 32,
-              fontWeight: FontWeight.w800,
-              height: 1.2,
-            ),
+            style: TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w800, height: 1.2),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           Text(
-            'L’application de gestion financière pensée pour votre clarté, votre liberté et votre confidentialité absolue.',
+            'Vos finances, en clair. Une seule fois, 4 questions rapides.',
             style: TextStyle(color: Colors.grey.shade300, fontSize: 16, height: 1.5),
           ),
-          const SizedBox(height: 32),
-          _buildPillarCard(
-            Icons.lock_rounded,
-            '100% Local & Hors ligne',
-            'Vos finances restent sur cet appareil. Aucun compte cloud obligatoire, aucune dépendance serveur.',
-          ),
-          const SizedBox(height: 16),
-          _buildPillarCard(
-            Icons.security_rounded,
-            'Chiffrement AES-256',
-            'Toutes vos données sensibles (montants, libellés, catégories) sont chiffrées au repos dans SQLite.',
-          ),
-          const SizedBox(height: 16),
-          _buildPillarCard(
-            Icons.visibility_off_rounded,
-            'Zéro suivi, Zéro publicité',
-            'Aucune revente de données personnelles, aucun traceur tiers. Vos finances vous appartiennent.',
-          ),
+          const SizedBox(height: 24),
+          _buildPillarCard(Icons.lock_rounded, 'Chez vous', 'Données sur cet appareil.'),
+          const SizedBox(height: 12),
+          _buildPillarCard(Icons.security_rounded, 'Chiffré', 'AES-256, jamais en clair.'),
+          const SizedBox(height: 12),
+          _buildPillarCard(Icons.visibility_off_rounded, 'Sans suivi', 'Ni pub, ni traceur.'),
+          if (PlatformInfo.isWeb) ...[
+            const SizedBox(height: 12),
+            _buildPillarCard(Icons.language_rounded, 'Dans ce navigateur', 'Pensez aux sauvegardes.'),
+            const SizedBox(height: 20),
+            SizedBox(
+              height: 52,
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _haveAccount,
+                icon: const Icon(Icons.cloud_download_rounded),
+                label: const Text('J’ai déjà un compte KALIX'),
+                style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFE5C07B), side: const BorderSide(color: Color(0xFFC5A059))),
+              ),
+            ),
+          ],
         ],
       ),
     );
+  }
+
+  /// Nouvel appareil : se connecter, récupérer la sauvegarde (qui contient le questionnaire) et ne pas le refaire.
+  Future<void> _haveAccount() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CloudAccountPage()));
+    final profile = await UserProfileService.getProfile();
+    if (profile != null && mounted) widget.onComplete();
   }
 
   // ÉTAPE 2 : Situation du foyer
@@ -540,6 +539,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 
   // ÉTAPE 5 : Fonctionnalités souhaitées
+  // ignore: unused_element
   Widget _buildFeaturesStep() {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -601,6 +601,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 
   // ÉTAPE 6 : Personnalisation du Dashboard & Finalisation
+  // ignore: unused_element
   Widget _buildDashboardConfigStep() {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),

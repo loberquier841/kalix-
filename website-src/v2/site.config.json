@@ -1,1 +1,5 @@
-{ "siteUrl": "https://kalix-site-presentation.pages.dev", "version": "20261212" }
+{
+  "siteUrl": "https://kalix-site-presentation.pages.dev",
+  "version": "20261212",
+  "appUrl": "https://kalix-app.loberquier.workers.dev"
+}

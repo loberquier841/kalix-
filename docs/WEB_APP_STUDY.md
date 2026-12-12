@@ -175,3 +175,30 @@ Points de vigilance :
 - Règle des trois niveaux (souhaité / en développement / réalisé et vérifié) : déjà l'esprit des statuts du catalogue (FAIT/INCOMPLET/CASSÉ/ABSENT) ; à unifier avec le vocabulaire de la matrice §3.
 - Ordre proposé par Loïs : référentiel central → site stabilisé (« problème de déploiement 404 » : **non diagnostiqué ici**, à préciser) → KALIX Web → Studio → natif. Compatible avec cette étude, sauf que la phase 0 (démarrage web) conditionne KALIX Web.
 - Décision ouverte DEC-033 (voir `DECISIONS.md`). Aucun développement de Studio sans validation.
+
+## 13. Phase 2 — résultat (2026-12-12)
+L'application Flutter **démarre dans le navigateur** : onboarding, tableau de bord et formulaire d'ajout vérifiés, profil conservé après rechargement (SQLite WASM/IndexedDB). Corrections : `PlatformInfo`, fabrique SQLite web, bugs du formulaire d'ajout (aussi présents sur natif), build sans CDN (le moteur graphique et la police étaient chargés depuis Google : contraire à « zéro suivi »).
+Build : `app/tool/build_web_worker.sh` (génère `sqlite3.wasm`/`sqflite_sw.js` avec `dart run sqflite_common_ffi_web:setup`, fichiers non versionnés). Déploiement : `deploy/web-worker/` (Cloudflare Worker, DEC-034).
+**Reste** : parcours complet (saisie → budget → statistiques), mobile réel, Safari/Firefox, hors ligne, import CSV, mode démo (données fictives isolées), sauvegarde/restauration web, déverrouillage web (S1 testé en natif seulement), clé de chiffrement web (aujourd'hui trousseau web/préférences : protection moindre, annoncée dans l'onboarding).
+
+## 14. Cahier des charges « KALIX Web — version complète » v2.0 (12 déc. 2026) confronté à l'état réel
+Source : `docs/KALIX_Web_cahier_des_charges_v2.docx` (fourni par Loïs ; remplace le périmètre « trop réduit » précédent). Il confirme : site de présentation séparé, KALIX Web = vraie interface (pas une maquette), plus léger que le natif, démo isolée, aucune fausse promesse (banque, NFC, IA, synchro). Niveaux de vérité du §23 : souhaité / en étude / en développement / implémenté / vérifié / bloqué.
+
+| Domaine du cahier (priorité) | État réel au 2026-12-12 |
+|---|---|
+| Accueil, comptes, transactions, budgets (P0) | Implémenté (c'est l'app Flutter). **Vérifié sur web** : démarrage, onboarding, tableau de bord, ouverture du formulaire d'ajout. Reste à vérifier : saisie complète, comptes, budgets, mobile réel |
+| Profil, préférences, questionnaire court (P0/P1) | Implémenté côté natif (onboarding vérifié sur web). Questionnaire « court » web : en étude |
+| Mode démo isolé (P0) | **Souhaité, non fait.** Plan : même app, base `kalix-demo` séparée, données fictives, bandeau permanent |
+| Connexion, compte, sessions, appareils (P0) | **Bloqué** : aucun serveur (DEC-031) ; pas simulé |
+| Synchronisation multi-appareils, notifications push (P1) | **Bloqué** (même cause) ; ne pas annoncer |
+| Épargne, statistiques (P1) | Implémenté natif ; non vérifié sur web |
+| Import CSV (P1) | Implémenté natif ; web non testé (`dart:io` probable) |
+| Documents, sauvegarde, export (P2) | Natif via `dart:io File` : très probablement **cassé sur web**, à étudier |
+| Cartes de fidélité consultables (P1) | En étude (données natives locales ; rien à synchroniser sans serveur) |
+| NFC avancé, paiement (natif) | Natif requis ; une page web ne doit jamais afficher « NFC disponible » sans détection réelle |
+| IA KALIX | IA locale native (Qwen) non exécutable dans le navigateur ; IA web distante : en étude + consentement ; sinon fonction désactivée |
+| Banque KALIX | Préparation seulement ; aucune connexion annoncée ; import CSV en repli |
+| PWA / hors ligne (P2) | Service worker Flutter généré, non vérifié |
+| Design premium, mobile/tablette/PC (P0) | Thème de l'app existant ; alignement sur le style du site : à faire écran par écran. Test Redmi Note 14 5G : à faire |
+
+Proposition d'ordre (à valider par Loïs) : 1) mode démo isolé ; 2) parcours complet vérifié sur web (saisie → budget → stats) ; 3) mobile (viewport + vrai téléphone) ; 4) import/sauvegarde web ; 5) habillage visuel ; 6) compte/synchro seulement après décision DEC-031.

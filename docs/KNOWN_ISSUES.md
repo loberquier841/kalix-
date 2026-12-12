@@ -78,3 +78,12 @@ Fournisseurs Powens / Enable Banking : code incomplet (ne compile pas). Aucun co
 ## 2026-12-12 — Sécurité S1, S2, S5 corrigées dans le code (non commité)
 Voir `SECURITY.md` et `CHANGELOG.md`. Reste à vérifier sur appareil réel : comportement quand le trousseau est réellement inaccessible (message « Réessayer »). S3 (SQLite non chiffrée), S4 (PIN : KDF), S6 (signature Android), S7, S8, S9 restent ouverts.
 Web : l'application Flutter compile pour le web mais **ne démarre pas** (`dart:io`/`Platform`, SQLite FFI). Voir `docs/WEB_APP_STUDY.md` §10.
+
+## État au 2026-12-12 (fin de session) — à reprendre plus tard
+- **Erreur 404 à la création de compte** : cause probable = serveur sans API de comptes (ancien Worker `kalix-app.loberquier.workers.dev` ou Pages sans `_worker.js`/liaison D1). Correction faite : `/api/status` + bandeau d'aide dans l'écran « Compte KALIX » (indique l'étape manquante). **À vérifier chez Loïs** après redéploiement.
+- Écran « Compte KALIX » : vu en navigateur (création de compte réussie contre serveur de test local) ; non vérifié sur Cloudflare réel (D1), ni sur vrai téléphone, ni Safari/Firefox.
+- Vérification par e-mail (code) : **non faite** (besoin d'un service d'envoi de mails).
+- Mode démo isolé : non fait (P0 du cahier des charges v2).
+- Icônes natives (lanceur) : toujours l'ancien K doré ; le prisme n'est appliqué que dans l'app/web. À régénérer si souhaité.
+- Hors-ligne/PWA de l'app (service worker Flutter) et import/sauvegarde sur web (`dart:io`) : non vérifiés.
+- Visuel de l'app aligné sur le site : à faire écran par écran.

@@ -20,6 +20,7 @@ import 'pages/profile_page.dart';
 import 'pages/onboarding_page.dart';
 import 'pages/app_module_page.dart' show AppModulePage, TenaModuleStatus;
 import 'pages/backups_page.dart';
+import 'pages/cloud_account_page.dart';
 import 'pages/banking_page.dart';
 import 'pages/bank_provider_page.dart';
 import 'pages/notifications_page.dart';
@@ -736,6 +737,11 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
       status: TenaModuleStatus.planned,
     ),
     const TenaNavItem(
+      title: 'Compte KALIX',
+      icon: Icons.cloud_outlined,
+      activeIcon: Icons.cloud_rounded,
+    ),
+    const TenaNavItem(
       title: 'Sauvegardes',
       icon: Icons.backup_outlined,
       activeIcon: Icons.backup_rounded,
@@ -818,9 +824,9 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
             mainAxisSize: MainAxisSize.min,
             children: [
               Image.asset(
-                'assets/branding/kalix_logo_dark.png',
-                width: 56,
-                height: 56,
+                'assets/kalix_prism.png',
+                width: 72,
+                height: 72,
                 excludeFromSemantics: true,
               ),
               SizedBox(height: 16),
@@ -1318,6 +1324,7 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
 
   Widget _buildPage(TenaNavItem page) {
     if (page.title == 'Mon profil') return const ProfilePage();
+    if (page.title == 'Compte KALIX') return const CloudAccountPage();
     if (page.title == 'Sauvegardes') return const BackupsPage();
     if (page.title == 'Rapports') return const ReportsPage();
     if (page.title == 'Statistiques') return const StatisticsPage();
@@ -1651,7 +1658,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 ),
               ),
               padding: const EdgeInsets.all(7),
-              child: Image.asset('assets/kalix_icon.png'),
+              child: Image.asset('assets/kalix_prism.png'),
             ),
             const SizedBox(width: TenaSpacing.lg),
             const Expanded(

@@ -1,0 +1,14 @@
+{
+  // KALIX Web — application Flutter Web servie par un Worker Cloudflare (ressources statiques + entêtes de sécurité).
+  "name": "kalix-web",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "none"
+  },
+  // Base des comptes : créée par DEPLOYER_KALIX_WEB.command (wrangler d1 create kalix-comptes), puis remplacer database_id ci-dessous.
+  "d1_databases": [ { "binding": "DB", "database_name": "kalix-comptes", "database_id": "A_REMPLACER", "migrations_dir": "migrations" } ],
+  "observability": { "enabled": false }
+}

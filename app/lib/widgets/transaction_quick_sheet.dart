@@ -24,10 +24,8 @@ Future<bool?> showTenaQuickTransactionSheet(
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
-    builder: (context) => TenaQuickTransactionSheet(
-      initialType: initialType,
-      quick: quick,
-    ),
+    builder: (context) =>
+        TenaQuickTransactionSheet(initialType: initialType, quick: quick),
   );
 }
 
@@ -81,7 +79,9 @@ class _TenaQuickTransactionSheetState extends State<TenaQuickTransactionSheet>
     return cents > 0 && _category != null;
   }
 
-  int get _amountCents => Money.parseToCents(_amountText);
+  // Tolérant : un champ vide ou illisible vaut 0 (le bouton reste désactivé),
+  // au lieu de lever FormatException à chaque affichage du formulaire.
+  int get _amountCents => Money.tryParseToCents(_amountText) ?? 0;
 
   @override
   void initState() {
@@ -181,11 +181,12 @@ class _TenaQuickTransactionSheetState extends State<TenaQuickTransactionSheet>
     if (!mounted || !_isValid || _saving) return;
 
     final description = _descriptionController.text.trim();
-    final validationError = _selectedCategoryObject?.validationRules?.validateTransaction(
-      amountCents: _amountCents,
-      type: _type,
-      notes: description,
-    );
+    final validationError = _selectedCategoryObject?.validationRules
+        ?.validateTransaction(
+          amountCents: _amountCents,
+          type: _type,
+          notes: description,
+        );
     if (validationError != null) {
       if (mounted) tenaShowSnack(context, validationError);
       return;
@@ -237,10 +238,7 @@ class _TenaQuickTransactionSheetState extends State<TenaQuickTransactionSheet>
     return AnimatedBuilder(
       animation: _curve,
       builder: (context, child) {
-        return FadeTransition(
-          opacity: _curve,
-          child: child,
-        );
+        return FadeTransition(opacity: _curve, child: child);
       },
       child: Padding(
         padding: EdgeInsets.only(bottom: keyboardOpen ? insets : 0),
@@ -299,7 +297,9 @@ class _TenaQuickTransactionSheetState extends State<TenaQuickTransactionSheet>
       child: SegmentedButton<TransactionType>(
         style: ButtonStyle(
           visualDensity: VisualDensity.comfortable,
-          side: const WidgetStatePropertyAll(BorderSide(color: TenaColors.border)),
+          side: const WidgetStatePropertyAll(
+            BorderSide(color: TenaColors.border),
+          ),
           backgroundColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.selected)) {
               return TenaColors.gold.withValues(alpha: 0.16);
@@ -364,8 +364,8 @@ class _TenaQuickTransactionSheetState extends State<TenaQuickTransactionSheet>
                   color: _amountText.isEmpty
                       ? TenaColors.textTertiary
                       : (_type == TransactionType.income
-                          ? TenaColors.success
-                          : TenaColors.textPrimary),
+                            ? TenaColors.success
+                            : TenaColors.textPrimary),
                 ),
               ),
             ),
@@ -391,16 +391,17 @@ class _TenaQuickTransactionSheetState extends State<TenaQuickTransactionSheet>
         padding: EdgeInsets.symmetric(horizontal: TenaSpacing.lg),
         child: Row(
           children: [
-            Icon(Icons.category_outlined, size: 16, color: TenaColors.textTertiary),
+            Icon(
+              Icons.category_outlined,
+              size: 16,
+              color: TenaColors.textTertiary,
+            ),
             SizedBox(width: TenaSpacing.sm),
             Expanded(
               child: Text(
                 'Aucune catégorie : crée-en depuis l\'onglet Catégories. '
                 '« Autre » sera utilisée.',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: TenaColors.textSecondary,
-                ),
+                style: TextStyle(fontSize: 12, color: TenaColors.textSecondary),
               ),
             ),
           ],
@@ -441,7 +442,10 @@ class _TenaQuickTransactionSheetState extends State<TenaQuickTransactionSheet>
               onSelected: (_) {
                 setState(() {
                   _category = category;
-                  _selectedCategoryObject = _categoryObjects.firstWhere((c) => c.name == category, orElse: () => _categoryObjects.first);
+                  _selectedCategoryObject = _categoryObjects.firstWhere(
+                    (c) => c.name == category,
+                    orElse: () => _categoryObjects.first,
+                  );
                 });
               },
             );
@@ -465,7 +469,10 @@ class _TenaQuickTransactionSheetState extends State<TenaQuickTransactionSheet>
         textInputAction: TextInputAction.done,
         decoration: InputDecoration(
           hintText: 'Description (ex. Courses Carrefour)',
-          hintStyle: const TextStyle(color: TenaColors.textTertiary, fontSize: 13.5),
+          hintStyle: const TextStyle(
+            color: TenaColors.textTertiary,
+            fontSize: 13.5,
+          ),
           filled: true,
           fillColor: TenaColors.surfaceRaised,
           isDense: true,
@@ -484,7 +491,9 @@ class _TenaQuickTransactionSheetState extends State<TenaQuickTransactionSheet>
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: TenaRadius.md,
-            borderSide: BorderSide(color: TenaColors.gold.withValues(alpha: 0.5)),
+            borderSide: BorderSide(
+              color: TenaColors.gold.withValues(alpha: 0.5),
+            ),
           ),
         ),
         style: const TextStyle(fontSize: 14, color: TenaColors.textPrimary),
@@ -493,11 +502,13 @@ class _TenaQuickTransactionSheetState extends State<TenaQuickTransactionSheet>
   }
 
   Widget _dateRow() {
-    final isToday = _date.year == DateTime.now().year &&
+    final isToday =
+        _date.year == DateTime.now().year &&
         _date.month == DateTime.now().month &&
         _date.day == DateTime.now().day;
     final yesterday = DateTime.now().subtract(const Duration(days: 1));
-    final isYesterday = _date.year == yesterday.year &&
+    final isYesterday =
+        _date.year == yesterday.year &&
         _date.month == yesterday.month &&
         _date.day == yesterday.day;
 
@@ -507,7 +518,8 @@ class _TenaQuickTransactionSheetState extends State<TenaQuickTransactionSheet>
     } else if (isYesterday) {
       label = 'Hier';
     } else {
-      label = '${_date.day.toString().padLeft(2, '0')}/'
+      label =
+          '${_date.day.toString().padLeft(2, '0')}/'
           '${_date.month.toString().padLeft(2, '0')}/${_date.year}';
     }
 
@@ -520,8 +532,11 @@ class _TenaQuickTransactionSheetState extends State<TenaQuickTransactionSheet>
       ),
       child: Row(
         children: [
-          const Icon(Icons.calendar_today_rounded,
-              size: 15, color: TenaColors.textTertiary),
+          const Icon(
+            Icons.calendar_today_rounded,
+            size: 15,
+            color: TenaColors.textTertiary,
+          ),
           const SizedBox(width: TenaSpacing.sm),
           const Text('DATE : ' + ' ', style: TenaLabels.overline),
           Flexible(
@@ -550,8 +565,11 @@ class _TenaQuickTransactionSheetState extends State<TenaQuickTransactionSheet>
           IconButton(
             tooltip: 'Changer la date',
             onPressed: _chooseDate,
-            icon: const Icon(Icons.date_range_rounded,
-                size: 18, color: TenaColors.textSecondary),
+            icon: const Icon(
+              Icons.date_range_rounded,
+              size: 18,
+              color: TenaColors.textSecondary,
+            ),
           ),
         ],
       ),
@@ -584,48 +602,52 @@ class _TenaQuickTransactionSheetState extends State<TenaQuickTransactionSheet>
                   ),
               ],
             ),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: _KeyCap(
-                    label: ',',
-                    onPressed: () => _appendDigit(','),
+          // IntrinsicHeight : sans lui, `stretch` dans une Column non bornée
+          // donne une hauteur infinie et la ligne « , 0 ⌫ » disparaît.
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: _KeyCap(
+                      label: ',',
+                      onPressed: () => _appendDigit(','),
+                    ),
                   ),
                 ),
-              ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: _KeyCap(
-                    label: '0',
-                    onPressed: () => _appendDigit('0'),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: _KeyCap(
+                      label: '0',
+                      onPressed: () => _appendDigit('0'),
+                    ),
                   ),
                 ),
-              ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: Material(
-                    color: TenaColors.surfaceRaised,
-                    borderRadius: TenaRadius.md,
-                    child: InkWell(
-                      onLongPress: _clearAll,
-                      onTap: _backspace,
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: Material(
+                      color: TenaColors.surfaceRaised,
                       borderRadius: TenaRadius.md,
-                      child: const Center(
-                        child: Icon(
-                          Icons.backspace_outlined,
-                          color: TenaColors.textSecondary,
+                      child: InkWell(
+                        onLongPress: _clearAll,
+                        onTap: _backspace,
+                        borderRadius: TenaRadius.md,
+                        child: const Center(
+                          child: Icon(
+                            Icons.backspace_outlined,
+                            color: TenaColors.textSecondary,
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),

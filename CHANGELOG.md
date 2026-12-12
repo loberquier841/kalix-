@@ -2,6 +2,24 @@
 
 Format : date — description. Les versions publiées seront ajoutées avec leur numéro.
 
+## 2026-12-12 — fin de session
+- Questionnaire en 4 étapes + bouton « J'ai déjà un compte KALIX » (web) ; logo prisme dans l'app/web ; `/api/status` + bandeau d'aide comptes ; section PWA/navigateurs sur la page Compatibilité du site ; `deploy/web-worker/make_pages_bundle.sh` (App + comptes pour Pages, `_worker.js`).
+
+## 2026-12-12 — Compte KALIX dans l'app web + site plus animé (non commité)
+- App : `kalix_cloud_service.dart` (PBKDF2+HKDF+AES-GCM, clé de secours, sessions en mémoire), page « Compte KALIX » (connexion, création, oubli, envoyer/récupérer la sauvegarde chiffrée, appareils, suppression), `BackupService.restoreFromJsonDetailed` (restauration sans fichier).
+- Serveur : sel factice valide pour e-mail inconnu.
+- Site : `lite.js` (sections repliées sur accueil/découvrir, paragraphes longs repliés, entrée en cascade des blocs, transitions de page renforcées), correction des bandes `section-alt` claires en thème sombre, prisme d'origine rétabli, lien « Ouvrir l'app » (APP_URL) sur l'accueil.
+
+## 2026-12-12 — API de comptes chiffrés de bout en bout (serveur seulement)
+- `deploy/web-worker/src/api.js`, `migrations/0001_comptes.sql`, `test/api.test.mjs` : inscription, connexion, sessions/appareils, synchro par blob chiffré avec versions (409 en cas de conflit), clé de secours, suppression. Liaison D1 dans `wrangler.jsonc`.
+
+## 2026-12-12 — KALIX Web : l'application Flutter démarre dans le navigateur (phase 2, non commité)
+- `PlatformInfo` (natif : `dart:io`, web : constantes) remplace `Platform.is*` ; fabrique SQLite web (WASM/IndexedDB) ; `sqflite_common_ffi_web`.
+- Corrections trouvées à l'essai réel : formulaire d'ajout d'opération (FormatException « Montant illisible » à l'ouverture, ligne « , 0 ⌫ » du clavier absente) — vaut aussi pour le natif. Test de régression `test/widgets/transaction_quick_sheet_test.dart`.
+- Build web sans CDN (`--no-web-resources-cdn`) : plus aucune ressource chargée depuis Google (moteur graphique, police) ; écran de chargement sombre ; avertissement « version web » à l'onboarding.
+- Projet Worker : `deploy/web-worker/` (wrangler.jsonc, entêtes de sécurité dans `src/worker.js`), script `app/tool/build_web_worker.sh`.
+- Site : page « KALIX Web » en 7 langues, carte d'accueil, lien configurable (`APP_URL`, vide = « Bientôt disponible »).
+
 ## 2026-12-12 — Sécurité : S1, S2, S5 (phase 1, non commité)
 - `security_service.dart` : stockage injectable (`SecurityStorageBackend`), échec fermé (`SecurityStorageException`), code de secours haché, migration de l'ancien code en clair.
 - `crypto_service.dart` : plus de clé éphémère silencieuse ; `KEYSTORE_NOT_CONFIGURED` si aucun trousseau.

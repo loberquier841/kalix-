@@ -22,6 +22,11 @@ Environnement : Flutter 3.47.7, Dart 3.13.5, macOS 27.2, M2.
 
 **Référence actuelle : 389 tests verts** (391 avant le retrait de `flutter_llama`). Ancienne référence : 391 tests verts, identique dans `KALIX/kalix` et dans `kalix-repo/app`. Les chiffres historiques (181, 331, 363, 212) proviennent d'états antérieurs et ne sont pas des références.
 
+## Mesure du 2026-12-12 (phase 2, KALIX Web, non commité)
+- `flutter analyze` : 0 erreur. `flutter test` : **399 réussis, 0 échec** (+1 : feuille de saisie rapide).
+- Essai réel dans le navigateur intégré (Chromium, bureau, https non requis en local) : démarrage, onboarding 6 étapes, tableau de bord, ouverture du formulaire d'ajout, persistance du profil après rechargement ; entêtes CSP strictes appliquées (aucune ressource externe).
+- **Non testé** : enregistrement d'une opération jusqu'au bout, téléphone/tablette/Safari/Firefox, hors ligne, import CSV, déploiement Workers réel (`wrangler dev` ne démarre pas dans l'environnement d'essai : logique du Worker vérifiée par simulation seulement), service worker Flutter.
+
 ## Mesure du 2026-12-12 (phase 1 sécurité, copie de travail non commitée)
 - `flutter analyze` (dans `app/`) : 0 erreur (58 avertissements/infos préexistants).
 - `flutter test` : **398 réussis, 0 échec** (389 avant + 9 de `security_fail_closed_test.dart`). Premier passage : 19 échecs `KEYSTORE_NOT_CONFIGURED` dans 4 fichiers qui dépendaient de l'ancienne clé éphémère (S2) ; corrigés en installant `MemoryKeyStore`.
@@ -41,3 +46,9 @@ Environnement : Flutter 3.47.7, Dart 3.13.5, macOS 27.2, M2.
 - Toute correction ajoute ou ajuste un test.
 - Avant de déclarer une tâche terminée : `flutter analyze` (0 erreur) et `flutter test` (tout vert), résultats consignés ici.
 - Les tests manuels sur appareil (Redmi Note 14, Mac M2) sont consignés avec date et version.
+
+## API de comptes (2026-12-12)
+`SQLITE_FROM=<dossier avec better-sqlite3> node deploy/web-worker/test/api.test.mjs` → **28/28 réussis** (inscription, connexion, limitation des tentatives, conflit de synchro, révocation, clé de secours, suppression, 503 sans base). Non testé : D1 réel Cloudflare, runtime Workers, client Flutter.
+
+## Client de compte (2026-12-12)
+`flutter analyze` : 0 erreur ; `flutter test` : 401 réussis (dont chiffrement et clé de secours). Essai complet **client Dart ↔ vraie API (Node + SQLite)** réussi avec `KALIX_CLOUD_TEST_URL=http://localhost:8787` (inscription, doublon refusé, envoi/récupération, conflit, appareils, mot de passe perdu via clé de secours, suppression). **Non vérifié** : affichage de la page « Compte KALIX » dans le navigateur (clics sur le canevas Flutter non fiables dans l'outil d'essai), D1 réel, téléphone réel.

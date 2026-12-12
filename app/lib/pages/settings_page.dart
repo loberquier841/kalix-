@@ -719,7 +719,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 child: ClipRRect(
                   borderRadius: TenaRadius.md,
                   child: Image.asset(
-                    'assets/branding/kalix_logo_dark.png',
+                    'assets/kalix_prism.png',
                     fit: BoxFit.cover,
                     excludeFromSemantics: true,
                   ),

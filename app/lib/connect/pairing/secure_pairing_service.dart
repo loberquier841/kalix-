@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:kalix/services/crypto_service.dart';
 import 'package:kalix/services/local_sync_service.dart';
 import 'package:kalix/services/crypto_pairing_service.dart';
 import 'package:kalix/services/app_scope.dart';

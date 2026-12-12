@@ -189,7 +189,7 @@ class LocalDeviceDiscovery {
 
     // Détection basique : obtenir les informations de l'appareil courant
     final currentUserId = AppScope.activeUserId;
-    if (currentUserId != null && currentUserId.isNotEmpty) {
+    if (currentUserId.isNotEmpty) {
       devices.add(DiscoveredDevice(
         deviceId: 'current_$currentUserId',
         deviceName: 'KALIX (appareil actuel)',
@@ -248,7 +248,7 @@ Future<void> pairDiscoveredDevice({
 }) async {
   // Générer un code d'appairage à 6 chiffres via le LocalSyncService
   final pairingService = LocalSyncService.instance;
-  final code = await pairingService.generatePairingCode();
+  await pairingService.generatePairingCode();
 
   // Dans une implémentation complète :
   // 1. Afficher le code à l'utilisateur sur les deux appareils

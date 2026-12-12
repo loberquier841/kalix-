@@ -17,7 +17,6 @@ import '../models/banking/bank_institution.dart';
 import '../models/banking/bank_transaction.dart';
 import '../models/transaction.dart' as model;
 import '../models/finance_entry.dart';
-import '../models/finance_entry.dart';
 import '../models/transaction_document.dart';
 import '../models/category.dart';
 import '../models/recurring_transaction.dart';

@@ -347,7 +347,7 @@ class _BankingPageState extends State<BankingPage> {
     try {
       final result = await service.importTransactions(
         connectionId: connection.id,
-        localAccountId: accountId!,
+        localAccountId: accountId,
       );
       if (!mounted || !context.mounted) return;
       await _load();

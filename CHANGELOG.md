@@ -2,6 +2,11 @@
 
 Format : date — description. Les versions publiées seront ajoutées avec leur numéro.
 
+## 2026-12-12 — App : nettoyage des avertissements flutter analyze (sans changement de comportement)
+- Corrigé 20 des 63 avertissements/infos relevés par `flutter analyze` : imports inutiles ou dupliqués (`database_service.dart`, `document_service.dart`, `secure_pairing_service.dart`, `main.dart`, `user_preferences.dart`, `secure_key_store.dart`, `tena_sidebar.dart`, et 4 fichiers de test), une comparaison toujours vraie à `null` et une variable locale inutilisée dans `local_device_discovery.dart`, une concaténation de chaîne superflue dans `transaction_quick_sheet.dart`, un `!` sans effet dans `banking_page.dart`, deux conversions de type inutiles et 3 variables locales inutilisées dans des tests.
+- Aucun comportement changé. `flutter analyze` : 63 → 43 (0 erreur avant/après). `flutter test` : 401 réussis, 0 échec.
+- Le site (`website-src`) a été vérifié (`npm test`) : aucun souci trouvé à corriger pour cette passe.
+
 ## 2026-12-12 — site : textes allégés (accueil, découvrir) + leurs 6 traductions (non publié)
 - Allégé le texte de l'accueil (hero, « État du projet », « Pourquoi KALIX », bloc IA) et de la page Découvrir (chapeau, « Pourquoi KALIX existe ») : phrases raccourcies, redites supprimées, sens inchangé — aucun statut ni avertissement retiré.
 - Les 12 phrases changées ont été traduites dans les 6 dictionnaires (`src/i18n/*/dictionnaire.json`) pour éviter tout texte français résiduel dans les pages traduites (même réserve que les traductions existantes : écrites par Claude, à faire relire par un locuteur natif avant publication).

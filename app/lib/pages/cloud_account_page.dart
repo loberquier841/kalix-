@@ -5,6 +5,7 @@ import '../core/platform_info.dart';
 import '../models/backup_models.dart';
 import '../services/backup_service.dart';
 import '../services/cloud_server_settings.dart';
+import '../services/cloud_sync_state.dart';
 import '../services/kalix_cloud_service.dart';
 import '../theme/tena_theme.dart';
 import '../widgets/tena_card.dart';
@@ -45,6 +46,7 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
   bool _msgError = false;
   List<CloudDevice> _devices = const [];
   CloudStatus? _status;
+  DateTime? _lastSyncAt;
 
   KalixCloudService get _svc => CloudAccountPage.service;
   bool get _in => _svc.session != null;
@@ -52,8 +54,25 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
   @override
   void initState() {
     super.initState();
-    if (_in) _loadDevices();
+    if (_in) {
+      _loadDevices();
+      _loadSyncState();
+    }
     _checkStatus();
+  }
+
+  Future<void> _loadSyncState() async {
+    final email = _svc.session?.email;
+    if (email == null) return;
+    final st = await CloudSyncState.load(email);
+    CloudAccountPage._knownVersion ??= st.version;
+    if (mounted) setState(() => _lastSyncAt = st.at);
+  }
+
+  String _formatSyncTime(DateTime utc) {
+    final local = utc.toLocal();
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${two(local.day)}/${two(local.month)}/${local.year} à ${two(local.hour)}:${two(local.minute)}';
   }
 
   Future<void> _checkStatus() async {
@@ -109,6 +128,7 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
             await _svc.login(_email.text, _pass.text);
             _pass.clear();
             await _loadDevices();
+            await _loadSyncState();
             _say('Connecté.');
           case _Mode.register:
             final recovery = await _svc.register(_email.text, _pass.text);
@@ -178,6 +198,8 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
         }
         final json = await BackupService.createBackupJson(encrypt: false);
         CloudAccountPage._knownVersion = await _svc.push(json, base);
+        await CloudSyncState.save(_svc.session!.email, CloudAccountPage._knownVersion!);
+        if (mounted) setState(() => _lastSyncAt = DateTime.now().toUtc());
         _say('Sauvegarde envoyée (chiffrée). Version ${CloudAccountPage._knownVersion}.');
       });
 
@@ -194,6 +216,8 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
           return;
         }
         CloudAccountPage._knownVersion = version;
+        await CloudSyncState.save(_svc.session!.email, version);
+        if (mounted) setState(() => _lastSyncAt = DateTime.now().toUtc());
         _say('Récupéré : ${r.transactionsRestored} opérations, ${r.accountsRestored} comptes, ${r.budgetsRestored} budgets.');
       });
 
@@ -217,10 +241,15 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
     final text = pw.text;
     pw.dispose();
     if (ok != true) return;
+    final email = _svc.session?.email;
     await _run(() async {
       await _svc.deleteAccount(text);
       CloudAccountPage._knownVersion = null;
-      setState(() => _devices = const []);
+      if (email != null) await CloudSyncState.clear(email);
+      setState(() {
+        _devices = const [];
+        _lastSyncAt = null;
+      });
       _say('Compte supprimé.');
     });
   }
@@ -412,7 +441,26 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
           subtitle: const Text('Connecté'),
         ),
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: 8),
+      Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Row(children: [
+          Icon(
+            _lastSyncAt == null ? Icons.sync_disabled_rounded : Icons.sync_rounded,
+            size: 14,
+            color: TenaColors.textSecondary,
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              _lastSyncAt == null
+                  ? 'Aucune synchronisation effectuée sur cet appareil.'
+                  : 'Dernière synchronisation : ${_formatSyncTime(_lastSyncAt!)} (version ${CloudAccountPage._knownVersion}).',
+              style: const TextStyle(fontSize: 11, color: TenaColors.textSecondary),
+            ),
+          ),
+        ]),
+      ),
       Row(children: [
         Expanded(child: SizedBox(height: 56, child: FilledButton.icon(onPressed: _busy ? null : _push, icon: const Icon(Icons.cloud_upload_rounded), label: const Text('Envoyer')))),
         const SizedBox(width: 12),

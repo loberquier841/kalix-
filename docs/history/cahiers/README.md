@@ -13,3 +13,4 @@ Le cahier KALIX Web le plus récent est `docs/KALIX_Web_cahier_des_charges_v2.do
 | KALIX_Cahier_des_charges_integral_100_pages.docx | Cahier intégral (≈100 pages) |
 | KALIX_Catalogue_8000_Fonctions_Integral.docx | Catalogue de fonctions |
 | KALIX_cahier_des_charges_universel_300_missions.docx | Cahier universel (300 missions) |
+| KALIX_Cahier_des_charges_300_pages.docx | Cahier maître le plus détaillé (30 chapitres + 5 annexes, gabarit par fonctionnalité : objet, exigences, règles métier, contrôle utilisateur, intégration technique, données et cas limites, critères d'acceptation, plan de test, livrable, checklist). À lire chapitre par chapitre avant d'implémenter une section : ne pas tenter de tout couvrir d'un coup. |

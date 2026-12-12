@@ -303,7 +303,7 @@ function renderPage(key) {
   ${head(key, meta)}
 </head>
 <body data-page="${key}" data-root="${L.code === 'fr' ? '' : '../'}">
-<div class="ambient" aria-hidden="true"></div><div class="grain" aria-hidden="true"></div><div id="cursor-glow" aria-hidden="true"></div>
+<div class="ambient" aria-hidden="true"></div><div class="grain" aria-hidden="true"></div><div id="cursor-glow" aria-hidden="true"></div><div id="nav-progress" aria-hidden="true"></div>
 <a class="skip-link" href="#contenu">Aller au contenu</a>
 ${header(key, meta)}
 <main id="contenu" class="page" tabindex="-1">

@@ -21,7 +21,17 @@
 
   /* Transitions de page natives (View Transitions, Chromium) : annulées si le site ou le système demande moins de mouvement.
      L’écoute est posée ici (page de départ) donc toujours active avant qu’une navigation ne commence. */
-  d.addEventListener('pageswap', function (e) { if (e.viewTransition && reduce) e.viewTransition.skipTransition(); });
+  var navBar = d.getElementById('nav-progress');
+  d.addEventListener('pageswap', function (e) {
+    if (e.viewTransition && reduce) { e.viewTransition.skipTransition(); return; }
+    if (navBar && !reduce) navBar.classList.add('is-leaving');
+  });
+  if (navBar && !reduce) {
+    requestAnimationFrame(function () {
+      navBar.classList.add('is-arriving');
+      setTimeout(function () { navBar.classList.add('is-done'); }, 420);
+    });
+  }
 
   /* ---------- Textes traduits (dictionnaire JSON injecté par le build pour les langues autres que le français) */
   var I18N = {};

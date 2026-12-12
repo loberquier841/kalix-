@@ -450,6 +450,13 @@ body.motion-off #cursor-glow { display: none; }
 }
 .site-header { view-transition-name: site-header; }
 .site-footer { view-transition-name: site-footer; }
+#nav-progress { position: fixed; top: 0; left: 0; height: 3px; width: 0; z-index: 2100; pointer-events: none;
+  background: var(--grad-brand); box-shadow: 0 0 10px -1px rgba(82,120,246,.8); opacity: 0;
+  transition: width .5s var(--ease), opacity .35s; view-transition-name: nav-progress; }
+#nav-progress.is-leaving { width: 55%; opacity: 1; transition: width .4s var(--ease-inout); }
+#nav-progress.is-arriving { width: 100%; opacity: 1; }
+#nav-progress.is-done { opacity: 0; }
+::view-transition-old(nav-progress), ::view-transition-new(nav-progress) { animation: none; mix-blend-mode: normal; }
 ::view-transition-old(root) { animation: kalix-page-out var(--dur-base) var(--ease-inout) both; }
 ::view-transition-new(root) { animation: kalix-page-in var(--dur-slow) var(--ease) both; }
 ::view-transition-old(site-header), ::view-transition-new(site-header),

@@ -1,0 +1,58 @@
+<!--meta {"description":"Téléchargements de KALIX : aucune version n’est publiée pour le moment. Cette page affichera fichier, taille, date, prérequis, notes de version et empreinte SHA-256 dès qu’une version sera réellement disponible.","crumbs":[]} -->
+<section class="page-hero">
+  <div class="container">
+    <!--crumbs-->
+    <span class="eyebrow">Téléchargements</span>
+    <h1>Télécharger KALIX</h1>
+    <p class="lead">L’application est en développement. <strong>Aucune version n’est publiée pour le moment</strong> : aucun fichier n’est donc proposé au téléchargement, et aucun bouton ne fait semblant de l’être.</p>
+    <p>{{status:prep}} <span class="muted small">La page est prête à accueillir la première version ; elle ne s’activera que lorsqu’un fichier réel existera.</span></p>
+  </div>
+</section>
+
+<section class="section-tight" aria-labelledby="plateformes">
+  <div class="container">
+    <div class="section-head"><span class="eyebrow">Par plateforme</span><h2 id="plateformes">Disponibilité des fichiers</h2></div>
+    <div class="grid grid-2 dl-grid">
+      {{platforms:download}}
+    </div>
+    <div class="callout callout-info" style="margin-top:22px">{{icon:info}}<p>En attendant, vous pouvez utiliser dès maintenant le <a href="{{href:simulateur}}">simulateur interactif</a> et le <a href="{{href:laboratoire}}">laboratoire de simulations</a>, directement dans votre navigateur et sans installation.</p></div>
+  </div>
+</section>
+
+<section class="section-tight section-alt" aria-labelledby="affichera">
+  <div class="container split-2">
+    <div>
+      <span class="eyebrow">Ce que cette page affichera</span>
+      <h2 id="affichera">Pour chaque fichier réellement publié</h2>
+      <ul class="check-list">
+        <li>Le numéro de version confirmé et sa date.</li>
+        <li>La taille réelle du fichier et l’architecture.</li>
+        <li>Les prérequis du système.</li>
+        <li>Les instructions d’installation pas à pas.</li>
+        <li>Les notes de version.</li>
+        <li>L’empreinte SHA-256, pour vérifier que le fichier n’a pas été altéré.</li>
+      </ul>
+      <p class="muted small">Un fichier ne sera présenté comme vérifié que si son empreinte a effectivement été contrôlée.</p>
+    </div>
+    <div class="card" data-tabs>
+      <h3>Vérifier un fichier téléchargé</h3>
+      <p class="muted small">Quand une empreinte sera publiée, comparez-la au résultat de la commande de votre système.</p>
+      <div class="tabs" role="tablist" aria-label="Système d’exploitation">
+        <button type="button" class="tab" role="tab" id="sha-t1" aria-controls="sha-p1" aria-selected="true">macOS</button>
+        <button type="button" class="tab" role="tab" id="sha-t2" aria-controls="sha-p2" aria-selected="false" tabindex="-1">Windows</button>
+        <button type="button" class="tab" role="tab" id="sha-t3" aria-controls="sha-p3" aria-selected="false" tabindex="-1">Linux</button>
+      </div>
+      <div class="tabpanel" role="tabpanel" id="sha-p1" aria-labelledby="sha-t1"><p class="small">Dans le Terminal :</p><pre><code>shasum -a 256 chemin/vers/le-fichier</code></pre></div>
+      <div class="tabpanel" role="tabpanel" id="sha-p2" aria-labelledby="sha-t2" hidden><p class="small">Dans l’invite de commandes :</p><pre><code>certutil -hashfile chemin\vers\le-fichier SHA256</code></pre></div>
+      <div class="tabpanel" role="tabpanel" id="sha-p3" aria-labelledby="sha-t3" hidden><p class="small">Dans un terminal :</p><pre><code>sha256sum chemin/vers/le-fichier</code></pre></div>
+      <p class="small muted">Les deux empreintes doivent être strictement identiques. Si elles diffèrent, ne lancez pas le fichier et téléchargez-le de nouveau depuis cette page.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section-tight" aria-labelledby="notes">
+  <div class="container container-narrow">
+    <div class="section-head"><span class="eyebrow">Notes de version</span><h2 id="notes">Aucune version publiée pour le moment</h2></div>
+    <p class="muted">Les étapes confirmées du projet figurent dans le <a href="{{href:journal}}">journal</a>. Méfiez-vous de tout fichier « KALIX » proposé ailleurs que sur cette page.</p>
+  </div>
+</section>

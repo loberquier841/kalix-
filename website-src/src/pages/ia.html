@@ -1,0 +1,120 @@
+<!--meta {"description":"IA KALIX : l’assistance intelligente envisagée pour KALIX — son rôle, ses limites, la différence entre calcul déterministe et génération par IA, et son état de disponibilité réel.","crumbs":[],"scripts":["assets/js/ia-demo.js"]} -->
+<section class="page-hero">
+  <div class="container">
+    <!--crumbs-->
+    <span class="eyebrow">IA KALIX</span>
+    <h1>Une aide pour comprendre, pas pour décider à votre place</h1>
+    <p class="lead">IA KALIX est l’assistance intelligente envisagée pour l’application : expliquer une évolution, résumer des dépenses, repérer une tendance. {{status:planned}}</p>
+    <div class="callout callout-warn" style="max-width:820px;margin-top:20px">{{icon:alert}}<p><strong>Disponibilité : non disponible aujourd’hui.</strong> Aucun moteur d’IA n’est publié et aucun n’est exécuté sur ce site. Cette page décrit l’approche visée et ce qui sera documenté avant toute mise à disposition.</p></div>
+  </div>
+</section>
+
+<section class="section-tight" aria-labelledby="role">
+  <div class="container split-2">
+    <div>
+      <span class="eyebrow">Rôle de l’IA</span>
+      <h2 id="role">Expliquer, pas calculer</h2>
+      <p class="lead">Les chiffres de KALIX viennent de règles de calcul précises et reproductibles. L’IA n’aurait qu’un rôle d’aide à la lecture : mettre des mots sur ce que montrent vos données.</p>
+      <p class="muted">Elle ne serait ni un conseiller financier, ni une garantie de résultat. Elle peut se tromper.</p>
+    </div>
+    <div class="card">
+      <h3>Exemples d’usages visés</h3>
+      <ul class="check-list">
+        <li>Expliquer une évolution : « pourquoi mon reste a-t-il baissé ce mois-ci ? »</li>
+        <li>Résumer des dépenses sur une période.</li>
+        <li>Repérer des tendances sur plusieurs mois.</li>
+        <li>Aider à comprendre un budget.</li>
+        <li>Répondre à des questions sur ses propres données.</li>
+      </ul>
+      <p class="small muted" style="margin:12px 0 0">Ces usages dépendent de ce qui sera réellement implémenté.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section-tight section-alt" aria-labelledby="diff">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Calcul déterministe et génération IA</span>
+      <h2 id="diff">Deux mécanismes à ne jamais confondre</h2>
+    </div>
+    <div class="grid grid-2">
+      <div class="card"><span class="feature-icon">{{icon:sliders}}</span><h3>Calcul déterministe</h3><p class="muted">Mêmes opérations, mêmes résultats, à chaque fois. C’est lui qui produit soldes, totaux, budgets et statistiques, au centime près. Il peut être vérifié.</p></div>
+      <div class="card"><span class="feature-icon">{{icon:sparkle}}</span><h3>Génération par IA</h3><p class="muted">Un texte produit par un modèle : utile pour expliquer, mais pas garanti exact. Il ne doit jamais remplacer le calcul, ni être pris pour une source de vérité.</p></div>
+    </div>
+    <div class="flow" style="margin-top:28px" role="group" aria-label="Schéma de principe : les données alimentent le calcul, l’IA ne fait que l’expliquer">
+      <div class="flow-step"><span class="feature-icon">{{icon:database}}</span><strong>Vos données</strong><span class="small muted">Opérations, budgets</span></div>
+      <span class="flow-arrow" aria-hidden="true">{{icon:arrow}}</span>
+      <div class="flow-step"><span class="feature-icon">{{icon:sliders}}</span><strong>Calcul</strong><span class="small muted">Résultats vérifiables</span></div>
+      <span class="flow-arrow" aria-hidden="true">{{icon:arrow}}</span>
+      <div class="flow-step flow-step-soft"><span class="feature-icon">{{icon:sparkle}}</span><strong>Explication</strong><span class="small muted">Texte à relire, jamais une garantie</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section-tight" aria-labelledby="transparence">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Transparence</span>
+      <h2 id="transparence">Ce que nous ne dirons pas avant de l’avoir vérifié</h2>
+      <p class="lead">Fonctionnement local, modèle, connexion, données : ces points ne sont pas figés. Ils seront documentés, et vérifiés, avant toute mise à disposition. Aucun n’est affirmé à ce jour.</p>
+    </div>
+    <div class="table-wrap"><table class="table">
+      <caption class="visually-hidden">Questions de transparence sur l’IA KALIX et état de la réponse</caption>
+      <thead><tr><th scope="col">Question</th><th scope="col">État de la réponse</th></tr></thead>
+      <tbody>
+        <tr><td data-label="Question">Le traitement est-il local ?</td><td data-label="État">Non défini à ce jour — sera documenté avant publication.</td></tr>
+        <tr><td data-label="Question">Un modèle doit-il être installé ou téléchargé ?</td><td data-label="État">Non défini à ce jour — sera documenté avant publication.</td></tr>
+        <tr><td data-label="Question">Une connexion Internet est-elle requise ?</td><td data-label="État">Non défini à ce jour — sera documenté avant publication.</td></tr>
+        <tr><td data-label="Question">Quelles données seraient utilisées ?</td><td data-label="État">Non défini à ce jour — sera documenté avant publication.</td></tr>
+        <tr><td data-label="Question">Quelles données pourraient être transmises, et à qui ?</td><td data-label="État">Non défini à ce jour — sera documenté avant publication. Aucune transmission n’est annoncée.</td></tr>
+        <tr><td data-label="Question">Quelles sont les limites ?</td><td data-label="État">L’IA peut se tromper ; elle ne remplace ni le calcul de l’application ni un conseil financier personnalisé.</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="section-tight section-alt" aria-labelledby="demo-ia" data-ia-demo>
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Démonstration</span>
+      <h2 id="demo-ia">Une illustration de ce que pourrait être une explication</h2>
+    </div>
+    <div class="callout callout-warn" role="note">{{icon:alert}}<p><strong>Démonstration illustrative — données fictives.</strong> Les réponses ci-dessous sont écrites à l’avance. Aucun modèle d’IA n’est exécuté sur ce site ; ce n’est pas une réponse du véritable moteur KALIX.</p></div>
+    <div class="ia-demo card" style="margin-top:18px">
+      <div class="ia-questions" role="group" aria-label="Questions d’exemple">
+        <button type="button" class="chip" data-ia-q="0" aria-pressed="true">Résumer mes dépenses de novembre</button>
+        <button type="button" class="chip" data-ia-q="1" aria-pressed="false">Pourquoi mon reste a-t-il baissé ?</button>
+        <button type="button" class="chip" data-ia-q="2" aria-pressed="false">Où en est mon budget Loisirs ?</button>
+      </div>
+      <div class="ia-thread" aria-live="polite">
+        <div class="ia-bubble ia-user" data-ia-question>Résumer mes dépenses de novembre</div>
+        <div class="ia-bubble ia-bot"><span class="badge badge-fict">Illustration</span><div data-ia-answer><p>En novembre (données fictives), vos dépenses totalisent <strong>1 712,40 €</strong>. Le logement représente 780 €, l’alimentation 312 € et les loisirs 168 €.</p><p class="small muted">Chiffres issus du calcul de l’application ; l’explication est rédigée par l’IA et doit être relue.</p></div></div>
+      </div>
+      <noscript><p class="small muted">Cette illustration nécessite JavaScript. Exemple : « En novembre (données fictives), vos dépenses totalisent 1 712,40 €. »</p></noscript>
+    </div>
+  </div>
+</section>
+
+<section class="section-tight" aria-labelledby="protection">
+  <div class="container split-2">
+    <div>
+      <span class="eyebrow">Protection des données</span>
+      <h2 id="protection">Ce qui est déjà acquis, et ce qui reste à établir</h2>
+      <p class="muted">Sur ce site, aucune donnée saisie n’est envoyée à un serveur et aucune IA n’est appelée. Pour l’application, le principe directeur reste le stockage local ; les conditions exactes d’un éventuel traitement par IA seront précisées sur la page <a href="{{href:securite}}">Confidentialité et sécurité</a>.</p>
+    </div>
+    <div class="card"><h3>Disponibilité</h3><p>{{fstatus:ia}} <strong>IA KALIX</strong> — aucune date n’est annoncée.</p><p class="muted small">Les statuts changent uniquement lorsqu’une étape est confirmée. Voir le <a href="{{href:journal}}">journal</a>.</p></div>
+  </div>
+</section>
+
+<section class="section-tight section-alt" aria-labelledby="faq-ia">
+  <div class="container container-narrow">
+    <div class="section-head"><span class="eyebrow">Questions</span><h2 id="faq-ia">Sur l’IA KALIX</h2></div>
+    <div class="accordion">
+      <details><summary>L’IA KALIX est-elle disponible ?</summary><div class="acc-body"><p>Non. C’est une orientation du projet, sans date annoncée.</p></div></details>
+      <details><summary>Peut-elle se tromper ?</summary><div class="acc-body"><p>Oui, comme tout modèle de langage. Les chiffres de l’application viennent d’un calcul déterministe ; l’IA ne devrait que les expliquer, et ses explications doivent être relues.</p></div></details>
+      <details><summary>Est-ce un conseiller financier ?</summary><div class="acc-body"><p>Non. Elle ne fournit ni conseil personnalisé, ni garantie de résultat.</p></div></details>
+      <details><summary>La démonstration ci-dessus utilise-t-elle une vraie IA ?</summary><div class="acc-body"><p>Non. Les réponses sont écrites à l’avance, avec des données fictives, uniquement pour illustrer le principe.</p></div></details>
+    </div>
+    <p style="margin-top:22px"><a class="btn" href="{{href:faq}}">Toute la FAQ</a></p>
+  </div>
+</section>

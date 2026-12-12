@@ -1,0 +1,17 @@
+{
+ "Laboratoire de simulations — KALIX": "Simulationslabor — KALIX",
+ "Plus de 70 simulateurs financiers pédagogiques et gratuits : budget, trésorerie, épargne, crédit, dettes, logement, transport, énergie, inflation, stress tests. Sans compte, calculs dans le navigateur.": "Über 70 kostenlose Lern-Finanzsimulatoren: Budget, Liquidität, Sparen, Kredit, Schulden, Wohnen, Verkehr, Energie, Inflation, Stresstests. Ohne Konto, Berechnung im Browser.",
+ "Testez vos hypothèses, comprenez leurs conséquences": "Testen Sie Ihre Annahmen, verstehen Sie die Folgen",
+ "simulateurs pédagogiques en 25 catégories. Modifiez un paramètre et le résultat change instantanément, avec graphiques, tableaux, formules et comparaison de scénarios.": "Lern-Simulatoren in 25 Kategorien. Ändern Sie einen Parameter und das Ergebnis aktualisiert sich sofort, mit Diagrammen, Tabellen, Formeln und Szenariovergleich.",
+ "<strong>Outil éducatif.</strong> Le laboratoire ne se connecte à aucune banque, ne réalise aucune opération et ne fournit pas de conseil financier personnalisé. Les taux, prix et tarifs sont des hypothèses que vous choisissez ; aucun résultat futur n’est garanti.": "<strong>Lernwerkzeug.</strong> Das Labor verbindet sich mit keiner Bank, führt keine Transaktion aus und gibt keine persönliche Finanzberatung. Zinsen, Preise und Tarife sind Annahmen, die Sie wählen; kein künftiges Ergebnis ist garantiert.",
+ "Le laboratoire nécessite JavaScript, exécuté localement dans votre navigateur. Les <a1>formules de chaque simulateur</a1> restent consultables sans JavaScript.": "Das Labor benötigt JavaScript, lokal in Ihrem Browser ausgeführt. Die <a1>Formeln jedes Simulators</a1> bleiben auch ohne JavaScript lesbar.",
+ "Rechercher un simulateur": "Simulator suchen",
+ "ex. crédit, vacances, inflation, colocation…": "z. B. Kredit, Urlaub, Inflation, WG…",
+ "Toutes les catégories": "Alle Kategorien",
+ "Mémoriser sur cet appareil": "Auf diesem Gerät merken",
+ "Filtres rapides": "Schnellfilter",
+ "Populaires": "Beliebt",
+ "★ Favoris": "★ Favoriten",
+ "Récemment ouverts": "Zuletzt geöffnet",
+ "« Mémoriser sur cet appareil » conserve vos favoris, vos simulateurs récents et vos scénarios dans ce navigateur uniquement (désactivé par défaut). Décocher la case efface ces données. <a1>Consulter toutes les formules</a1> · <a2>Tutoriel du laboratoire</a2>": "„Auf diesem Gerät merken“ speichert Favoriten, zuletzt genutzte Simulatoren und Szenarien nur in diesem Browser (standardmäßig aus). Abwählen löscht diese Daten. <a1>Alle Formeln ansehen</a1> · <a2>Labor-Tutorial</a2>"
+}

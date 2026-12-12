@@ -1,0 +1,29 @@
+<!--meta {"description": "Plus de 70 simulateurs financiers pédagogiques et gratuits : budget, trésorerie, épargne, crédit, dettes, logement, transport, énergie, inflation, stress tests. Sans compte, calculs dans le navigateur.", "crumbs": [], "scripts": ["assets/js/sim/engine.js", "assets/js/sim/helpers.js", "assets/js/sim/cat-budget.js", "assets/js/sim/cat-epargne-credit.js", "assets/js/sim/cat-vie.js", "assets/js/sim/cat-avance.js", "assets/js/sim/cat-pro.js", "assets/js/sim/chart.js", "assets/js/sim/lab.js"]} -->
+<section class="page-hero no-print"><div class="container">
+  <!--crumbs-->
+  <span class="eyebrow">Laboratoire de simulations</span>
+  <h1>Testez vos hypothèses, comprenez leurs conséquences</h1>
+  <p class="lead"><span id="lab-total">80</span> simulateurs pédagogiques en 25 catégories. Modifiez un paramètre et le résultat change instantanément, avec graphiques, tableaux, formules et comparaison de scénarios.</p>
+  <div class="callout callout-warn" style="margin-top:18px"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg><p><strong>Outil éducatif.</strong> Le laboratoire ne se connecte à aucune banque, ne réalise aucune opération et ne fournit pas de conseil financier personnalisé. Les taux, prix et tarifs sont des hypothèses que vous choisissez ; aucun résultat futur n’est garanti.</p></div>
+</div></section>
+
+<noscript><div class="container"><div class="callout callout-danger"><p>Le laboratoire nécessite JavaScript, exécuté localement dans votre navigateur. Les <a href="laboratoire-formules.html">formules de chaque simulateur</a> restent consultables sans JavaScript.</p></div></div></noscript>
+
+<section id="lab-catalog" class="section-tight"><div class="container">
+  <div class="lab-toolbar">
+    <div class="field search"><label for="lab-search">Rechercher un simulateur</label><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" style="top:auto;bottom:12px;transform:none"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input class="input" type="search" id="lab-search" placeholder="ex. crédit, vacances, inflation, colocation…" autocomplete="off"></div>
+    <div class="field"><label for="lab-cat">Catégorie</label><select class="input" id="lab-cat"><option value="all">Toutes les catégories</option></select></div>
+    <label class="check" style="min-height:44px"><input type="checkbox" id="lab-memory"> Mémoriser sur cet appareil</label>
+  </div>
+  <div class="lab-filters" role="group" aria-label="Filtres rapides">
+    <button type="button" class="chip" data-lab-filter="all" aria-pressed="true">Tous</button>
+    <button type="button" class="chip" data-lab-filter="popular" aria-pressed="false">Populaires</button>
+    <button type="button" class="chip" data-lab-filter="favs" aria-pressed="false">★ Favoris</button>
+    <button type="button" class="chip" data-lab-filter="recent" aria-pressed="false">Récemment ouverts</button>
+    <span id="lab-count" class="muted small" aria-live="polite" style="margin-left:auto;align-self:center"></span>
+  </div>
+  <div id="lab-grid" class="grid grid-3"></div>
+  <p class="small muted" style="margin-top:24px">« Mémoriser sur cet appareil » conserve vos favoris, vos simulateurs récents et vos scénarios dans ce navigateur uniquement (désactivé par défaut). Décocher la case efface ces données. <a href="laboratoire-formules.html">Consulter toutes les formules</a> · <a href="tutoriels.html#laboratoire">Tutoriel du laboratoire</a></p>
+</div></section>
+
+<div class="container"><section id="lab-sim" class="section-tight" hidden></section></div>

@@ -1,0 +1,23 @@
+<!--meta {"description":"Questions fréquentes sur KALIX : disponibilité, données, IA, banque, compatibilité, simulateur et laboratoire. Des réponses courtes, alignées sur l’état réel du projet.","crumbs":["aide"],"nav":"aide"} -->
+<section class="page-hero">
+  <div class="container container-narrow">
+    <!--crumbs-->
+    <span class="eyebrow">Questions fréquentes</span>
+    <h1>Tout ce qu’on nous demande</h1>
+    <p class="lead">Des réponses courtes et exactes, alignées sur l’état réel du projet.</p>
+    <div class="field search" style="max-width:640px;margin-top:20px">
+      <label for="faq-q">Rechercher dans la FAQ</label>
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" style="top:auto;bottom:12px;transform:none"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4-4"/></svg>
+      <input class="input" type="search" id="faq-q" data-filter-input="#faq-list" data-filter-count="#faq-count" autocomplete="off" placeholder="ex. sauvegarde, banque, IA…">
+      <button type="button" class="search-clear" data-filter-clear="#faq-q" aria-label="Effacer la recherche" hidden>{{icon:close}}</button>
+    </div>
+  </div>
+</section>
+<section class="section-tight">
+  <div class="container container-narrow">
+    {{faq:chips}}
+    <p id="faq-count" class="small muted" aria-live="polite"></p>
+    {{faq:all}}
+    <p style="margin-top:28px" class="muted">Une question sans réponse ? Consultez le <a href="{{href:aide}}">centre d’aide</a> ou écrivez via les <a href="{{href:mentions}}">mentions légales</a>.</p>
+  </div>
+</section>

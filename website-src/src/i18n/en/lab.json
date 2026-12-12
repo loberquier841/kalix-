@@ -1,0 +1,17 @@
+{
+ "Laboratoire de simulations — KALIX": "Simulation lab — KALIX",
+ "Plus de 70 simulateurs financiers pédagogiques et gratuits : budget, trésorerie, épargne, crédit, dettes, logement, transport, énergie, inflation, stress tests. Sans compte, calculs dans le navigateur.": "More than 70 free educational financial simulators: budget, cash flow, savings, credit, debt, housing, transport, energy, inflation, stress tests. No account, calculations in the browser.",
+ "Testez vos hypothèses, comprenez leurs conséquences": "Test your assumptions, understand their consequences",
+ "simulateurs pédagogiques en 25 catégories. Modifiez un paramètre et le résultat change instantanément, avec graphiques, tableaux, formules et comparaison de scénarios.": "educational simulators in 25 categories. Change a parameter and the result updates instantly, with charts, tables, formulas and scenario comparison.",
+ "<strong>Outil éducatif.</strong> Le laboratoire ne se connecte à aucune banque, ne réalise aucune opération et ne fournit pas de conseil financier personnalisé. Les taux, prix et tarifs sont des hypothèses que vous choisissez ; aucun résultat futur n’est garanti.": "<strong>Educational tool.</strong> The lab connects to no bank, performs no transaction and gives no personalised financial advice. Rates, prices and tariffs are assumptions you choose; no future result is guaranteed.",
+ "Le laboratoire nécessite JavaScript, exécuté localement dans votre navigateur. Les <a1>formules de chaque simulateur</a1> restent consultables sans JavaScript.": "The lab needs JavaScript, run locally in your browser. The <a1>formulas of each simulator</a1> remain readable without JavaScript.",
+ "Rechercher un simulateur": "Search a simulator",
+ "ex. crédit, vacances, inflation, colocation…": "e.g. loan, holiday, inflation, flatshare…",
+ "Toutes les catégories": "All categories",
+ "Mémoriser sur cet appareil": "Remember on this device",
+ "Filtres rapides": "Quick filters",
+ "Populaires": "Popular",
+ "★ Favoris": "★ Favourites",
+ "Récemment ouverts": "Recently opened",
+ "« Mémoriser sur cet appareil » conserve vos favoris, vos simulateurs récents et vos scénarios dans ce navigateur uniquement (désactivé par défaut). Décocher la case efface ces données. <a1>Consulter toutes les formules</a1> · <a2>Tutoriel du laboratoire</a2>": "“Remember on this device” keeps your favourites, recent simulators and scenarios in this browser only (off by default). Unticking the box erases this data. <a1>See all formulas</a1> · <a2>Lab tutorial</a2>"
+}

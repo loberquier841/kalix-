@@ -1,0 +1,45 @@
+<!--meta {"description":"Le simulateur interactif KALIX : une démonstration avec des données 100 % fictives — comptes, transactions, budgets, statistiques et objectifs — sans inscription. Ce n’est pas l’application.","crumbs":[],"scripts":["assets/js/sim-start.js"]} -->
+<section class="page-hero"><div class="container">
+  <!--crumbs-->
+  <span class="eyebrow">Simulateur interactif</span>
+  <h1>Explorez KALIX, sans risque</h1>
+  <p class="lead">Une démonstration fonctionnelle de l’expérience visée : comptes, transactions, budgets, statistiques et objectifs. Toutes les données sont inventées : modifiez-les librement.</p>
+</div></section>
+
+<section class="section-tight" id="sim-intro-wrap"><div class="container">
+  <noscript><div class="callout callout-danger">{{icon:alert}}<p>Le simulateur nécessite JavaScript, exécuté localement dans votre navigateur. Rien n’est envoyé à un serveur.</p></div></noscript>
+  <div class="sim-intro card" id="sim-intro">
+    <div>
+      <h2 style="font-size:1.5rem">Avant de commencer</h2>
+      <div class="callout callout-warn" role="note">{{icon:alert}}<p><strong>Démonstration — données fictives.</strong> Ce simulateur n’est pas l’application KALIX. Il ne se connecte à aucune banque, ne demande aucun identifiant et n’envoie aucune donnée. N’y saisissez pas vos vraies informations financières.</p></div>
+      <ul class="check-list" style="margin-top:16px">
+        <li>Six écrans : tableau de bord, comptes, opérations, budgets, statistiques, objectifs — plus échéances, documents et recherche.</li>
+        <li>Ajoutez, modifiez, filtrez, triez : les montants restent cohérents entre tous les écrans.</li>
+        <li>Visite guidée facultative, quittable avec Échap. Réinitialisation complète en un clic.</li>
+      </ul>
+      <div class="hero-actions">
+        <button type="button" class="btn btn-primary" id="sim-start" data-v="{{version}}">Commencer</button>
+        <button type="button" class="btn" id="sim-reset" hidden>Réinitialiser les données fictives</button>
+      </div>
+      <p class="small muted lang-note">La démonstration elle-même est disponible en français uniquement.</p>
+      <p class="small muted" id="sim-status" aria-live="polite" style="margin-top:12px"></p>
+    </div>
+    <div class="sim-preview" aria-hidden="true">
+      <div class="console">
+        <div class="console-bar"><i></i><i></i><i></i><span style="margin-left:8px">Aperçu</span></div>
+        <div class="console-body">
+          <div class="kpi main"><div class="kpi-label">Solde de tous les comptes</div><div class="kpi-value">4 285,60 €</div></div>
+          <div class="console-kpis"><div class="kpi pos"><div class="kpi-label">Revenus</div><div class="kpi-value">+ 2 450 €</div></div><div class="kpi neg"><div class="kpi-label">Dépenses</div><div class="kpi-value">− 1 712 €</div></div><div class="kpi"><div class="kpi-label">Reste</div><div class="kpi-value">738 €</div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="demo-app" hidden></div>
+
+  <div class="grid grid-3" style="margin-top:28px">
+    <div class="card card-flat"><h2 style="font-size:1.1rem">À essayer</h2><ul><li>Ajouter une dépense et voir l’enveloppe se remplir.</li><li>Filtrer les opérations par compte et les trier par montant.</li><li>Simuler un versement sur un objectif.</li></ul></div>
+    <div class="card card-flat"><h2 style="font-size:1.1rem">Ce que le simulateur n’est pas</h2><p class="muted">Ni l’application, ni une préversion téléchargeable. Il ne lit aucun relevé et ne se connecte à aucune banque.</p></div>
+    <div class="card card-flat"><h2 style="font-size:1.1rem">Pour aller plus loin</h2><p class="muted">Pour des calculs détaillés (crédit, épargne, trésorerie…), utilisez le <a href="{{href:laboratoire}}">laboratoire de simulations</a>.</p></div>
+  </div>
+</div></section>

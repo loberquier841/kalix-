@@ -1,0 +1,97 @@
+<!--meta {"description":"Confidentialité et sécurité de KALIX : ce qui est en place sur le site, et le statut réel des principes visés pour l’application — stockage local, chiffrement, sauvegardes, IA, synchronisation.","crumbs":[]} -->
+<section class="page-hero">
+  <div class="container">
+    <!--crumbs-->
+    <span class="eyebrow">Confidentialité et sécurité</span>
+    <h1>Des principes clairs, des statuts honnêtes</h1>
+    <p class="lead">Aucun logiciel n’est invulnérable. Plutôt qu’une promesse absolue, voici ce qui est réellement en place sur ce site, et ce qui est visé pour l’application, avec l’état de chaque point.</p>
+    <div class="card card-flat" style="margin-top:20px;max-width:900px"><h2 style="font-size:1rem;margin-bottom:10px">Comment lire les statuts</h2>{{status:legend}}<p class="small muted" style="margin:10px 0 0">Un principe n’est « disponible » que s’il est implémenté <strong>et</strong> vérifié. Un objectif de sécurité n’est pas une garantie.</p></div>
+  </div>
+</section>
+
+<section class="section-tight" aria-labelledby="site">
+  <div class="container">
+    <div class="section-head"><span class="eyebrow">Sur ce site — en place et vérifié</span><h2 id="site">Ce que fait le site, et ce qu’il ne fait pas</h2></div>
+    <div class="grid grid-2">
+      <div class="card"><span class="feature-icon">{{icon:sliders}}</span><h3>Calculs dans votre navigateur {{status:available}}</h3><p class="muted">Le simulateur et le laboratoire n’envoient aucune donnée saisie à un serveur. Aucun formulaire du site ne transmet d’information.</p></div>
+      <div class="card"><span class="feature-icon">{{icon:eye}}</span><h3>Aucun traceur {{status:available}}</h3><p class="muted">Pas de publicité, pas de mesure d’audience, pas de cookie déposé par le site, pas de police ni de script hébergé par un tiers.</p></div>
+      <div class="card"><span class="feature-icon">{{icon:database}}</span><h3>Stockage local maîtrisé {{status:available}}</h3><p class="muted">Seules vos préférences et vos données fictives peuvent être conservées dans ce navigateur, et seulement si vous utilisez la fonction correspondante.</p>
+        <p class="small"><button type="button" class="btn btn-sm" data-clear-local>Effacer les données KALIX de ce navigateur</button></p>
+        <p class="small muted">Actuellement enregistré : <span id="local-keys">—</span></p></div>
+      <div class="card"><span class="feature-icon">{{icon:lock}}</span><h3>Protections techniques du site {{status:available}}</h3><p class="muted">Connexion chiffrée (HTTPS) fournie par l’hébergeur, politique de sécurité du contenu n’autorisant que les scripts du site, échappement systématique des textes saisis, en-têtes de sécurité.</p></div>
+    </div>
+    <div class="callout callout-danger" style="margin-top:20px">{{icon:alert}}<p><strong>Le site ne vous demandera jamais d’identifiant ou de mot de passe bancaire, de numéro de carte, de RIB ou de document personnel.</strong> Si une page le fait, ce n’est pas le site officiel.</p></div>
+  </div>
+</section>
+
+<section class="section-tight section-alt" aria-labelledby="schemas">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Schémas de principe</span>
+      <h2 id="schemas">Où vont les données ?</h2>
+      <p class="lead">Ces schémas décrivent les principes visés pour l’application. Ils seront ajustés pour correspondre exactement à l’architecture vérifiée.</p>
+    </div>
+    <div class="grid grid-2">
+      <figure class="card schema">
+        <figcaption><h3>Stockage et protection {{status:dev}}</h3></figcaption>
+        <div class="flow" role="group" aria-label="Schéma : vos saisies sont enregistrées sur l’appareil, protégées au repos, sans serveur KALIX">
+          <div class="flow-step"><span class="feature-icon">{{icon:list}}</span><strong>Vos saisies</strong></div>
+          <span class="flow-arrow" aria-hidden="true">{{icon:arrow}}</span>
+          <div class="flow-step"><span class="feature-icon">{{icon:lock}}</span><strong>Protection au repos</strong><span class="small muted">À documenter</span></div>
+          <span class="flow-arrow" aria-hidden="true">{{icon:arrow}}</span>
+          <div class="flow-step"><span class="feature-icon">{{icon:database}}</span><strong>Votre appareil</strong></div>
+        </div>
+        <p class="small muted">Principe visé : aucune donnée financière n’est envoyée à un serveur KALIX.</p>
+      </figure>
+      <figure class="card schema">
+        <figcaption><h3>Sauvegarde et restauration {{status:dev}}</h3></figcaption>
+        <div class="flow" role="group" aria-label="Schéma : une copie de sauvegarde est créée par l’utilisateur et rangée où il le décide, puis restaurable">
+          <div class="flow-step"><span class="feature-icon">{{icon:database}}</span><strong>Vos données</strong></div>
+          <span class="flow-arrow" aria-hidden="true">{{icon:arrow}}</span>
+          <div class="flow-step"><span class="feature-icon">{{icon:download}}</span><strong>Copie</strong><span class="small muted">Vous décidez où</span></div>
+          <span class="flow-arrow" aria-hidden="true">{{icon:arrow}}</span>
+          <div class="flow-step"><span class="feature-icon">{{icon:upload}}</span><strong>Restauration</strong></div>
+        </div>
+        <p class="small muted">Principe visé : la sauvegarde reste sous le contrôle de l’utilisateur.</p>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="section-tight" aria-labelledby="app">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Pour l’application — principes visés</span>
+      <h2 id="app">Statut réel de chaque principe</h2>
+      <p class="lead">L’application n’est pas publiée. Ces principes orientent son développement ; ils ne constituent pas une garantie tant qu’ils ne sont pas implémentés et vérifiés.</p>
+    </div>
+    <div class="table-wrap"><table class="table">
+      <caption class="visually-hidden">Principes de confidentialité et de sécurité de l’application et statut</caption>
+      <thead><tr><th scope="col">Domaine</th><th scope="col">Ce que cela signifie</th><th scope="col">Statut</th></tr></thead>
+      <tbody>
+        <tr><td data-label="Domaine">Stockage</td><td data-label="Sens">Données financières conservées sur l’appareil de l’utilisateur.</td><td data-label="Statut">{{fstatus:stockage-local}}</td></tr>
+        <tr><td data-label="Domaine">Traitement local</td><td data-label="Sens">Les calculs se font sur l’appareil ; aucune connexion bancaire n’est imposée.</td><td data-label="Statut">{{status:dev}}</td></tr>
+        <tr><td data-label="Domaine">Chiffrement</td><td data-label="Sens">Protection des données au repos. L’algorithme sera documenté une fois vérifié.</td><td data-label="Statut">{{fstatus:chiffrement}}</td></tr>
+        <tr><td data-label="Domaine">Gestion des clés</td><td data-label="Sens">Comment les clés sont créées, stockées et récupérées : à documenter à l’implémentation.</td><td data-label="Statut">{{status:planned}}</td></tr>
+        <tr><td data-label="Domaine">Verrouillage</td><td data-label="Sens">Protéger l’accès à l’application sur l’appareil.</td><td data-label="Statut">{{fstatus:verrouillage}}</td></tr>
+        <tr><td data-label="Domaine">Sauvegardes</td><td data-label="Sens">Copies de sécurité sous le contrôle de l’utilisateur.</td><td data-label="Statut">{{fstatus:sauvegardes}}</td></tr>
+        <tr><td data-label="Domaine">Restauration</td><td data-label="Sens">Retrouver ses données, sans écrasement silencieux.</td><td data-label="Statut">{{fstatus:restauration}}</td></tr>
+        <tr><td data-label="Domaine">Import et export</td><td data-label="Sens">Import de fichiers fournis par l’utilisateur ; export dans un format ouvert, à tout moment.</td><td data-label="Statut">{{fstatus:export}}</td></tr>
+        <tr><td data-label="Domaine">IA</td><td data-label="Sens">Traitement et données concernés à documenter avant toute mise à disposition.</td><td data-label="Statut">{{fstatus:ia}}</td></tr>
+        <tr><td data-label="Domaine">Synchronisation</td><td data-label="Sens">Aucune synchronisation entre appareils n’est annoncée.</td><td data-label="Statut">{{status:na}}</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="section-tight section-alt" aria-labelledby="limites">
+  <div class="container container-narrow">
+    <div class="section-head"><span class="eyebrow">Limites et informations juridiques</span><h2 id="limites">Ce que nous ne promettons pas</h2></div>
+    <ul class="check-list">
+      <li>Aucune sécurité absolue n’est promise : un appareil perdu, volé ou compromis expose ses données.</li>
+      <li>Aucune certification ni audit n’est revendiqué à ce jour.</li>
+      <li>Les affirmations de cette page seront mises à jour uniquement après vérification.</li>
+    </ul>
+    <p>Le détail des traitements liés au site figure dans la <a href="{{href:confidentialite}}">politique de confidentialité</a> et les <a href="{{href:mentions}}">mentions légales</a>.</p>
+  </div>
+</section>

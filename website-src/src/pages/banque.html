@@ -1,0 +1,76 @@
+<!--meta {"description":"Banque KALIX : l’état réel des intégrations bancaires de KALIX. Aucune connexion bancaire n’est disponible ; import manuel, import de fichiers et principes de sécurité expliqués.","crumbs":[]} -->
+<section class="page-hero">
+  <div class="container">
+    <!--crumbs-->
+    <span class="eyebrow">Banque KALIX</span>
+    <h1>Votre banque, sans vous demander vos accès</h1>
+    <p class="lead">KALIX ne devrait jamais exiger de confier vos identifiants bancaires. Cette page indique, sans rien embellir, ce qui est disponible, ce qui est envisagé et ce qui ne l’est pas.</p>
+    <div class="callout callout-warn" style="max-width:820px;margin-top:20px">{{icon:alert}}<p><strong>État réel : aucune intégration bancaire n’est disponible ni annoncée.</strong> Aucune banque, aucun prestataire et aucun partenariat ne sont affichés, parce qu’aucun n’est confirmé.</p></div>
+  </div>
+</section>
+
+<section class="section-tight" aria-labelledby="vision">
+  <div class="container split-2">
+    <div>
+      <span class="eyebrow">Présentation</span>
+      <h2 id="vision">Trois façons d’alimenter KALIX, dont une seule est de principe</h2>
+      <p class="lead">La saisie manuelle est le principe de base. L’import de fichiers est prévu. Une connexion via un prestataire n’est ni disponible ni annoncée, et ne serait jamais imposée.</p>
+    </div>
+    <div class="flow" role="group" aria-label="Trois façons d’obtenir ses opérations et leur statut">
+      <div class="flow-step"><span class="feature-icon">{{icon:list}}</span><strong>Saisie manuelle</strong><span class="small muted">Principe de base</span></div>
+      <div class="flow-step"><span class="feature-icon">{{icon:upload}}</span><strong>Import de fichiers</strong><span class="small muted">{{fstatus:import}}</span></div>
+      <div class="flow-step flow-step-dashed"><span class="feature-icon">{{icon:bank}}</span><strong>Connexion bancaire</strong><span class="small muted">{{status:na}}</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section-tight section-alt" aria-labelledby="sections">
+  <div class="container">
+    <div class="section-head"><span class="eyebrow">Le détail</span><h2 id="sections">État de chaque brique</h2></div>
+    <div class="table-wrap"><table class="table">
+      <caption class="visually-hidden">Briques bancaires de KALIX et statut</caption>
+      <thead><tr><th scope="col">Brique</th><th scope="col">Ce que cela signifie</th><th scope="col">Statut</th></tr></thead>
+      <tbody>
+        <tr><td data-label="Brique">Saisie manuelle</td><td data-label="Sens">Ajouter ses opérations soi-même, dans l’application.</td><td data-label="Statut">{{fstatus:transactions}}</td></tr>
+        <tr><td data-label="Brique">Import de fichiers</td><td data-label="Sens">Charger un relevé fourni par sa banque. Formats à confirmer.</td><td data-label="Statut">{{fstatus:import}}</td></tr>
+        <tr><td data-label="Brique">Connexion via un prestataire</td><td data-label="Sens">Récupération automatique des opérations. Aucun prestataire n’est annoncé.</td><td data-label="Statut">{{status:na}}</td></tr>
+        <tr><td data-label="Brique">Synchronisation</td><td data-label="Sens">Mise à jour automatique des comptes. Dépend d’une connexion bancaire : non disponible.</td><td data-label="Statut">{{status:na}}</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="section-tight" aria-labelledby="securite-b">
+  <div class="container">
+    <div class="section-head"><span class="eyebrow">Sécurité et autorisations</span><h2 id="securite-b">Ce qui ne changera pas</h2></div>
+    <div class="grid grid-3">
+      <div class="card"><span class="feature-icon">{{icon:key}}</span><h3>Jamais d’identifiants sur ce site</h3><p class="muted">Le site ne vous demandera jamais d’identifiant ou de mot de passe bancaire, de numéro de carte, de RIB ou de document personnel.</p></div>
+      <div class="card"><span class="feature-icon">{{icon:check}}</span><h3>Rien d’imposé</h3><p class="muted">Aucune connexion bancaire obligatoire : KALIX doit rester utilisable en saisie manuelle ou par import de fichiers.</p></div>
+      <div class="card"><span class="feature-icon">{{icon:eye}}</span><h3>Autorisations explicites</h3><p class="muted">Si une connexion via un prestataire voyait le jour, son rôle, les données concernées et les autorisations seraient expliqués avant, sans partenariat inventé.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section-tight section-alt" aria-labelledby="limites">
+  <div class="container container-narrow">
+    <div class="section-head"><span class="eyebrow">Limites</span><h2 id="limites">À savoir</h2></div>
+    <ul class="check-list">
+      <li>Aucune liste d’établissements compatibles n’est publiée : aucune n’est confirmée.</li>
+      <li>Le simulateur du site est fictif : il ne se connecte à aucune banque et ne lit aucun relevé.</li>
+      <li>Les logos d’établissements ou de prestataires ne sont pas utilisés, afin de ne laisser supposer aucun partenariat.</li>
+      <li>Cette page sera mise à jour uniquement lorsqu’une intégration sera réellement disponible et vérifiée.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="section-tight" aria-labelledby="faq-b">
+  <div class="container container-narrow">
+    <div class="section-head"><span class="eyebrow">Questions</span><h2 id="faq-b">Sur la banque</h2></div>
+    <div class="accordion">
+      <details><summary>Peut-on connecter sa banque à KALIX ?</summary><div class="acc-body"><p>Non, pas aujourd’hui : aucune connexion bancaire n’est disponible ni annoncée.</p></div></details>
+      <details><summary>Comment importer ses opérations ?</summary><div class="acc-body"><p>L’import de relevés est prévu (formats à confirmer) et n’est pas encore disponible. D’ici là, la saisie manuelle est le principe de base.</p></div></details>
+      <details><summary>KALIX a-t-il des partenariats bancaires ?</summary><div class="acc-body"><p>Aucun n’est annoncé. Cette page n’affiche ni banque ni prestataire tant qu’un partenariat n’est pas confirmé.</p></div></details>
+    </div>
+    <p style="margin-top:22px"><a class="btn" href="{{href:securite}}">Confidentialité et sécurité</a> <a class="btn btn-ghost" href="{{href:faq}}">Toute la FAQ</a></p>
+  </div>
+</section>

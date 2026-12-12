@@ -1,0 +1,17 @@
+{
+ "Laboratoire de simulations — KALIX": "Laboratorio de simulaciones — KALIX",
+ "Plus de 70 simulateurs financiers pédagogiques et gratuits : budget, trésorerie, épargne, crédit, dettes, logement, transport, énergie, inflation, stress tests. Sans compte, calculs dans le navigateur.": "Más de 70 simuladores financieros educativos y gratuitos: presupuesto, tesorería, ahorro, crédito, deudas, vivienda, transporte, energía, inflación, pruebas de estrés. Sin cuenta, cálculos en el navegador.",
+ "Testez vos hypothèses, comprenez leurs conséquences": "Pon a prueba tus hipótesis, entiende sus consecuencias",
+ "simulateurs pédagogiques en 25 catégories. Modifiez un paramètre et le résultat change instantanément, avec graphiques, tableaux, formules et comparaison de scénarios.": "simuladores educativos en 25 categorías. Cambia un parámetro y el resultado se actualiza al instante, con gráficos, tablas, fórmulas y comparación de escenarios.",
+ "<strong>Outil éducatif.</strong> Le laboratoire ne se connecte à aucune banque, ne réalise aucune opération et ne fournit pas de conseil financier personnalisé. Les taux, prix et tarifs sont des hypothèses que vous choisissez ; aucun résultat futur n’est garanti.": "<strong>Herramienta educativa.</strong> El laboratorio no se conecta a ningún banco, no realiza ninguna operación y no da asesoramiento financiero personalizado. Los tipos, precios y tarifas son hipótesis que tú eliges; ningún resultado futuro está garantizado.",
+ "Le laboratoire nécessite JavaScript, exécuté localement dans votre navigateur. Les <a1>formules de chaque simulateur</a1> restent consultables sans JavaScript.": "El laboratorio necesita JavaScript, ejecutado localmente en tu navegador. Las <a1>fórmulas de cada simulador</a1> siguen siendo consultables sin JavaScript.",
+ "Rechercher un simulateur": "Buscar un simulador",
+ "ex. crédit, vacances, inflation, colocation…": "p. ej. crédito, vacaciones, inflación, piso compartido…",
+ "Toutes les catégories": "Todas las categorías",
+ "Mémoriser sur cet appareil": "Recordar en este dispositivo",
+ "Filtres rapides": "Filtros rápidos",
+ "Populaires": "Populares",
+ "★ Favoris": "★ Favoritos",
+ "Récemment ouverts": "Abiertos recientemente",
+ "« Mémoriser sur cet appareil » conserve vos favoris, vos simulateurs récents et vos scénarios dans ce navigateur uniquement (désactivé par défaut). Décocher la case efface ces données. <a1>Consulter toutes les formules</a1> · <a2>Tutoriel du laboratoire</a2>": "«Recordar en este dispositivo» guarda tus favoritos, simuladores recientes y escenarios solo en este navegador (desactivado por defecto). Desmarcar la casilla borra estos datos. <a1>Ver todas las fórmulas</a1> · <a2>Tutorial del laboratorio</a2>"
+}

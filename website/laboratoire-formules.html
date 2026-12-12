@@ -1,0 +1,782 @@
+<!doctype html>
+<html lang="fr" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Formules du laboratoire — KALIX</title>
+  <meta name="description" content="Formules, hypothèses, règles d’arrondi et limites des 80 simulateurs financiers pédagogiques du laboratoire KALIX.">
+  
+  <link rel="canonical" href="https://kalix-site-presentation.pages.dev/laboratoire-formules.html">
+  
+  <meta name="theme-color" content="#0B0C0F">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:site_name" content="KALIX">
+  <meta property="og:title" content="Formules du laboratoire — KALIX">
+  <meta property="og:description" content="Formules, hypothèses, règles d’arrondi et limites des 80 simulateurs financiers pédagogiques du laboratoire KALIX.">
+  <meta property="og:url" content="https://kalix-site-presentation.pages.dev/laboratoire-formules.html">
+  <meta property="og:image" content="https://kalix-site-presentation.pages.dev/assets/img/og-kalix.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="KALIX — Vos finances, plus claires.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/img/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.json">
+  <script src="assets/js/theme.js"></script>
+  <link rel="stylesheet" href="assets/css/kalix.css?v=20261212mxkju4x1">
+  <link rel="stylesheet" href="assets/css/kalix-v2.css?v=20261212mxkju4x1">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"KALIX","inLanguage":"fr-FR","description":"KALIX est une application de gestion financière personnelle pensée pour être privée, locale et lisible. Découvrez le projet, ses fonctionnalités et essayez la démonstration interactive.","url":"https://kalix-site-presentation.pages.dev"}</script>
+</head>
+<body data-page="formules" data-root="">
+<div class="ambient" aria-hidden="true"></div><div class="grain" aria-hidden="true"></div><div id="cursor-glow" aria-hidden="true"></div>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+<header class="site-header">
+  <div class="container nav">
+    <a href="index.html" class="brand" aria-label="KALIX — accueil"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" width="36" height="36" focusable="false"><path d="M32 3 56 17 32 32z" fill="#E8D09A"/><path d="M56 17v28L32 32z" fill="#A98A4E"/><path d="M56 45 32 61 32 32z" fill="#C9A45C"/><path d="M32 61 8 45 32 32z" fill="#3A3B44"/><path d="M8 45V17l24 15z" fill="#23242A"/><path d="M8 17 32 3v29z" fill="#5A5C66"/><path d="M24 20v24M25 32l13-12M28 30l11 14" fill="none" stroke="#0B0C0F" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/></svg></span><span class="brand-word">KALIX</span></a>
+    <nav aria-label="Navigation principale" class="nav-wrap">
+      <div class="nav-panel" id="nav-panel">
+        <ul class="nav-menu">
+          <li><a href="decouvrir.html">Découvrir</a></li>
+          <li><a href="fonctionnalites.html">Fonctionnalités</a></li>
+          <li><a href="ia-kalix.html">IA KALIX</a></li>
+          <li><a href="banque-kalix.html">Banque KALIX</a></li>
+          <li><a href="confidentialite-securite.html">Confidentialité</a></li>
+          <li><a href="compatibilite.html">Compatibilité</a></li>
+          <li><a href="aide.html">Aide</a></li>
+        </ul>
+        <div class="nav-cta-mobile"><a class="btn btn-primary" href="simulateur.html">Essayer le simulateur</a></div>
+      </div>
+    </nav>
+    <div class="nav-actions">
+      <details class="lang-switch"><summary><span class="visually-hidden">Langue :</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg><span aria-hidden="true">FR</span></summary><ul><li><a href="index.html" lang="fr" hreflang="fr" aria-current="true">Français</a></li><li><a href="en/index.html" lang="en" hreflang="en">English</a></li><li><a href="de/index.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="nl/index.html" lang="nl" hreflang="nl">Nederlands</a></li><li><a href="es/index.html" lang="es" hreflang="es">Español</a></li><li><a href="pt/index.html" lang="pt" hreflang="pt">Português</a></li><li><a href="it/index.html" lang="it" hreflang="it">Italiano</a></li></ul></details>
+      <a class="btn btn-primary btn-sm nav-cta" href="simulateur.html">Essayer le simulateur</a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-panel" aria-label="Ouvrir le menu"><span></span></button>
+    </div>
+  </div>
+</header>
+<main id="contenu" class="page" tabindex="-1">
+<section class="page-hero"><div class="container">
+  <nav class="breadcrumb" aria-label="Fil d’Ariane"><ol><li><a href="index.html">Accueil</a></li><li><a href="laboratoire.html">Laboratoire</a></li><li aria-current="page">Formules</li></ol></nav>
+  <span class="eyebrow">Transparence des calculs</span>
+  <h1>Formules et hypothèses des 80 simulateurs</h1>
+  <p class="lead">Chaque résultat du laboratoire repose sur les règles ci-dessous. Les montants sont calculés en centimes entiers, arrondis au centime à chaque étape, et les répartitions ne perdent jamais un centime.</p>
+</div></section>
+<section class="section-tight"><div class="container">
+  <div class="callout callout-info" style="margin-bottom:24px"><p><strong>Règles communes.</strong> Taux de crédit : taux nominal annuel ÷ nombre d’échéances par an. Taux de placement : taux mensuel équivalent <code>(1 + t)^(1/12) − 1</code>. Arrondi au centime le plus proche (demi-centime arrondi en s’éloignant de zéro). Fin de mois : un 31 devient le dernier jour du mois ; les années bissextiles sont prises en compte.</p></div>
+  <div class="lab-toolbar" style="grid-template-columns:1fr 280px"><div class="field search"><label for="f-q">Rechercher une formule ou un simulateur</label><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" style="top:auto;bottom:12px;transform:none"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input class="input" type="search" id="f-q" data-filter-input="#f-list" data-filter-count="#f-count" placeholder="ex. amortissement, inflation…"></div>
+  <p id="f-count" class="muted" aria-live="polite" style="margin:0 0 12px"></p></div>
+  <div class="lab-filters" role="group" aria-label="Filtrer par catégorie"><button type="button" class="chip" data-filter-cat="all" aria-pressed="true">Toutes</button><button type="button" class="chip" data-filter-cat="budget" aria-pressed="false">Budget personnel</button><button type="button" class="chip" data-filter-cat="revenus" aria-pressed="false">Revenus</button><button type="button" class="chip" data-filter-cat="depenses" aria-pressed="false">Dépenses</button><button type="button" class="chip" data-filter-cat="epargne" aria-pressed="false">Épargne</button><button type="button" class="chip" data-filter-cat="objectifs" aria-pressed="false">Objectifs</button><button type="button" class="chip" data-filter-cat="achats" aria-pressed="false">Achats</button><button type="button" class="chip" data-filter-cat="logement" aria-pressed="false">Logement</button><button type="button" class="chip" data-filter-cat="transport" aria-pressed="false">Transport</button><button type="button" class="chip" data-filter-cat="etudes" aria-pressed="false">Études</button><button type="button" class="chip" data-filter-cat="famille" aria-pressed="false">Famille</button><button type="button" class="chip" data-filter-cat="voyages" aria-pressed="false">Voyages</button><button type="button" class="chip" data-filter-cat="abonnements" aria-pressed="false">Abonnements</button><button type="button" class="chip" data-filter-cat="dettes" aria-pressed="false">Dettes</button><button type="button" class="chip" data-filter-cat="credit" aria-pressed="false">Crédit</button><button type="button" class="chip" data-filter-cat="inflation" aria-pressed="false">Inflation</button><button type="button" class="chip" data-filter-cat="pouvoir-achat" aria-pressed="false">Pouvoir d’achat</button><button type="button" class="chip" data-filter-cat="patrimoine" aria-pressed="false">Patrimoine</button><button type="button" class="chip" data-filter-cat="energie" aria-pressed="false">Énergie</button><button type="button" class="chip" data-filter-cat="impots" aria-pressed="false">Impôts (pédagogique)</button><button type="button" class="chip" data-filter-cat="independant" aria-pressed="false">Activité indépendante</button><button type="button" class="chip" data-filter-cat="projets" aria-pressed="false">Projets</button><button type="button" class="chip" data-filter-cat="imprevus" aria-pressed="false">Événements imprévus</button><button type="button" class="chip" data-filter-cat="resilience" aria-pressed="false">Résilience financière</button><button type="button" class="chip" data-filter-cat="scenarios" aria-pressed="false">Comparaison de scénarios</button><button type="button" class="chip" data-filter-cat="avance" aria-pressed="false">Simulations avancées</button></div>
+  <div id="f-list" class="grid grid-2"><article class="card card-flat" id="budget-mensuel" data-filter-item data-cat="budget">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Budget mensuel</h2>
+  <p class="muted">Revenus, dépenses fixes, variables et occasionnelles : votre reste disponible et votre taux d’épargne.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Dépenses = fixes + variables + occasionnelles/12 + remboursements + autres</code></li><li><code>Reste disponible = revenus − dépenses − épargne programmée</code></li><li><code>Capacité d’épargne = revenus − dépenses</code></li><li><code>Taux d’épargne = capacité d’épargne ÷ revenus × 100</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Les montants sont constants chaque mois.</li><li>Les dépenses occasionnelles sont lissées : montant annuel ÷ 12, arrondi au centime.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Ne tient pas compte des variations d’un mois à l’autre (voir « Budget annuel »).</li></ul>
+  <p class="small"><strong>Exemple :</strong> Avec 2 400 € de revenus et 1 750 € de dépenses lissées, la capacité d’épargne est de 650 € (27,1 %).</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/budget-mensuel">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="budget-annuel" data-filter-item data-cat="budget">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Budget annuel (12 mois)</h2>
+  <p class="muted">Un budget de base et des variations saisonnières : vacances, rentrée, impôts, assurances…</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Résultat du mois = revenu − dépenses + Σ variations du mois</code></li><li><code>Solde fin de mois = solde précédent + résultat du mois</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Le revenu et les dépenses de base sont identiques chaque mois.</li><li>Chaque variation s’applique au mois indiqué (1 = premier mois de la période).</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Les montants d’impôt ou d’assurance sont ceux que vous saisissez : aucun barème officiel n’est appliqué.</li></ul>
+  <p class="small"><strong>Exemple :</strong> Un mois d’août avec 1 100 € de vacances fait passer le résultat de +450 € à −650 €.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/budget-annuel">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="budget-hebdo" data-filter-item data-cat="budget">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Budget hebdomadaire</h2>
+  <p class="muted">Répartit un budget mensuel sur les semaines réelles du mois (fin de mois et années bissextiles comprises).</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Budget de la semaine = budget × jours de la semaine ÷ jours du mois (méthode du plus fort reste pour ne perdre aucun centime)</code></li><li><code>Moyenne quotidienne = budget ÷ jours du mois</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Les semaines vont du lundi au dimanche ; la première et la dernière peuvent être incomplètes.</li><li>Le budget est réparti au prorata du nombre de jours de chaque semaine, au centime près.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Ne tient pas compte des dépenses concentrées sur un jour précis (loyer…) : saisissez uniquement les dépenses courantes.</li></ul>
+  <p class="small"><strong>Exemple :</strong> En février 2028 (29 jours), 600 € donnent 20,69 € par jour.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/budget-hebdo">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="budget-quotidien" data-filter-item data-cat="budget">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Budget quotidien</h2>
+  <p class="muted">Combien dépenser par jour jusqu’à une date donnée, en gardant une réserve.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Jours = fin − début + 1</code></li><li><code>Montant libre = disponible − dépenses prévues − réserve</code></li><li><code>Budget quotidien = montant libre ÷ jours (arrondi au centime inférieur pour ne jamais dépasser)</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Le jour de début et le jour de fin sont tous deux comptés.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Si le montant libre est négatif, aucun budget quotidien n’est possible sans entamer la réserve.</li></ul>
+  <p class="small"><strong>Exemple :</strong> 640 € − 180 € − 100 € = 360 € sur 20 jours, soit 18,00 € par jour.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/budget-quotidien">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="enveloppes" data-filter-item data-cat="budget depenses">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Budget par enveloppes</h2>
+  <p class="muted">Répartissez vos revenus en enveloppes et déplacez des montants de l’une à l’autre.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Reste d’une enveloppe = alloué ± transferts − dépensé</code></li><li><code>Non alloué = montant à répartir − Σ alloué</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Les transferts sont appliqués dans l’ordre saisi.</li><li>Le nom de l’enveloppe doit être identique (majuscules ignorées).</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Les transferts vers une enveloppe inconnue sont ignorés et signalés.</li></ul>
+  <p class="small"><strong>Exemple :</strong> Déplacer 25 € de « Santé » vers « Loisirs » ramène le dépassement des loisirs de 20 € à 0 €.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/enveloppes">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="revenus-variables" data-filter-item data-cat="budget revenus">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Budget à revenus variables</h2>
+  <p class="muted">Comparez un mois faible, moyen et fort, avec une saisonnalité simple.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Résultat d’un mois = revenu du mois − charges fixes − dépenses variables</code></li><li><code>Revenu annuel = faible × n₁ + fort × n₂ + moyen × (12 − n₁ − n₂)</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Les mois faibles sont placés en début d’année, les mois forts en fin d’année (cas le plus défavorable pour la trésorerie).</li><li>Les autres mois sont des mois moyens.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>La répartition réelle des mois faibles et forts peut être différente : testez plusieurs hypothèses avec les scénarios.</li></ul>
+  <p class="small"><strong>Exemple :</strong> Avec 3 mois faibles en début d’année, la réserve de 800 € descend à 50 € avant de remonter.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/revenus-variables">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="tresorerie" data-filter-item data-cat="budget">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Trésorerie prévisionnelle</h2>
+  <p class="muted">Projection jour par jour, semaine par semaine ou mois par mois de vos entrées et sorties.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Solde du jour = solde de la veille + Σ flux du jour</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Mensuel : le flux tombe ce jour du mois (borné au dernier jour, ex. 31 → 28 février).</li><li>Hebdomadaire : premier flux au n° de jour indiqué (1 = date de départ), puis tous les 7 jours.</li><li>Unique : le flux tombe au n° de jour indiqué depuis la date de départ.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Les dates bancaires réelles (week-ends, jours fériés) ne sont pas simulées.</li></ul>
+  <p class="small"><strong>Exemple :</strong> Un loyer prélevé le 3 avant un salaire versé le 28 crée une tension en début de mois.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/tresorerie">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="reste-a-vivre" data-filter-item data-cat="budget famille">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Reste à vivre</h2>
+  <p class="muted">Ce qui reste après les dépenses essentielles, par personne et par jour.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Reste à vivre = revenus − essentiel fixe − essentiel variable − exceptionnel annuel ÷ 12</code></li><li><code>Par personne = reste ÷ personnes</code></li><li><code>Par jour = reste ÷ 30,4375</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Le mois compte 30,4 jours en moyenne (365,25 ÷ 12).</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>La définition des dépenses « essentielles » vous appartient : aucun seuil officiel n’est appliqué.</li></ul>
+  <p class="small"><strong>Exemple :</strong> 2 900 € − 1 350 € − 720 € − 75 € = 755 € de reste à vivre.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/reste-a-vivre">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="comparateur-budgets" data-filter-item data-cat="budget scenarios">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Comparateur de budgets</h2>
+  <p class="muted">Deux répartitions côte à côte : l’écart par catégorie et l’impact global.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Écart = B − A pour chaque catégorie</code></li><li><code>Non affecté = revenus − Σ catégories</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Les deux budgets portent sur les mêmes revenus.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>La comparaison ne dit pas quel budget est « meilleur » : elle montre les différences.</li></ul>
+  <p class="small"><strong>Exemple :</strong> Réduire alimentation, transport, loisirs et abonnements de 250 € permet de doubler l’épargne.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/comparateur-budgets">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="reduction-depenses" data-filter-item data-cat="depenses budget">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Réduction des dépenses</h2>
+  <p class="muted">Testez des réductions en euros ou en %, temporaires ou permanentes, et voyez les économies.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Économie sur N mois = Σ réduction mensuelle × min(N, durée)</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Réduction totale d’un poste = montant × % + réduction en euros, plafonnée au montant du poste.</li><li>Une réduction temporaire s’arrête après sa durée.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Les économies sont théoriques : elles supposent que la dépense ne se reporte pas ailleurs.</li></ul>
+  <p class="small"><strong>Exemple :</strong> 25 % de restaurants en moins sur 160 € = 40 € par mois, soit 480 € par an.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/reduction-depenses">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="evolution-revenus" data-filter-item data-cat="revenus">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Évolution de revenus</h2>
+  <p class="muted">Hausse annuelle, revenu complémentaire et interruption temporaire sur plusieurs années.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Revenu principal année k = revenu × (1 + hausse)^(k−1)</code></li><li><code>Revenu du mois = principal (× part conservée si interruption) + complément (si actif)</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>La hausse s’applique au revenu principal au début de chaque nouvelle année (mois 13, 25…).</li><li>Pendant l’interruption, seule la part conservée du revenu principal est perçue ; le complément continue.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Les montants sont nets et saisis par vous ; aucune règle d’indemnisation officielle n’est appliquée.</li></ul>
+  <p class="small"><strong>Exemple :</strong> +2 % par an sur 2 000 € donne 2 164,86 € au début de la 5e année.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/evolution-revenus">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="sources-revenus" data-filter-item data-cat="revenus">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Plusieurs sources de revenus</h2>
+  <p class="muted">Additionnez des revenus de fréquences différentes et voyez leur part.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Total annuel = Σ montant × occurrences</code></li><li><code>Équivalent mensuel = total annuel ÷ 12</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Équivalent mensuel = montant × occurrences par an ÷ 12 (hebdomadaire : 52 par an).</li><li>Un revenu ponctuel compte une fois dans l’année.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Les montants sont supposés nets.</li></ul>
+  <p class="small"><strong>Exemple :</strong> 60 € par semaine = 3 120 € par an, soit 260 € par mois.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/sources-revenus">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="changement-situation" data-filter-item data-cat="revenus imprevus">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Changement de situation</h2>
+  <p class="muted">Changement d’emploi, période sans revenu, reprise, temps partiel : l’effet sur votre épargne.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Épargne fin de mois = épargne précédente + revenu du mois − dépenses</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Avant le changement : revenu actuel. Pendant la transition : revenu de transition. Ensuite : nouveau revenu.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Les dépenses sont supposées constantes pendant la transition.</li></ul>
+  <p class="small"><strong>Exemple :</strong> Deux mois à 600 € avec 1 800 € de dépenses consomment 2 400 € d’épargne.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/changement-situation">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="revenu-disponible" data-filter-item data-cat="revenus impots">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Du brut au disponible</h2>
+  <p class="muted">Passez du brut au net puis au disponible avec des taux que vous saisissez vous-même.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Net avant impôt = brut × (1 − cotisations)</code></li><li><code>Net après impôt = net avant impôt × (1 − taux de prélèvement)</code></li><li><code>Disponible = net après impôt − charges fixes</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Les taux sont des hypothèses fournies par vous et appliqués tels quels.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Les vrais calculs de cotisations dépendent du statut, de la convention et de plafonds : utilisez votre bulletin de paie pour un montant exact.</li></ul>
+  <p class="small"><strong>Exemple :</strong> Avec 22 % de cotisations saisies, 2 800 € brut donnent 2 184 € net avant impôt.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/revenu-disponible">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="calendrier-revenus" data-filter-item data-cat="revenus imprevus">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Calendrier des revenus et retard de paiement</h2>
+  <p class="muted">Décalez la date d’un revenu et observez l’effet sur le solde au fil du mois.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Solde du jour = solde de la veille + entrées − sorties du jour</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Un jour au-delà de la fin du mois est ramené au dernier jour.</li><li>Un retard qui fait sortir le revenu du mois le retire du mois simulé.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Les frais bancaires éventuels d’un découvert ne sont pas simulés.</li></ul>
+  <p class="small"><strong>Exemple :</strong> Un salaire décalé du 1er au 11 laisse passer le loyer et le crédit avant son arrivée.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/calendrier-revenus">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="depenses-recurrentes" data-filter-item data-cat="depenses">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Dépenses récurrentes</h2>
+  <p class="muted">Ramenez toutes vos dépenses répétées à la semaine, au mois, au trimestre et à l’année.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Annuel = montant × occurrences par an</code></li><li><code>Hebdomadaire = annuel ÷ 52 ; mensuel = annuel ÷ 12 ; trimestriel = annuel ÷ 4</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Quotidien : 365 jours ; hebdomadaire : 52 semaines.</li></ul>
+  
+  <p class="small"><strong>Exemple :</strong> 2,20 € par jour représentent 803 € par an.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/depenses-recurrentes">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="abonnements" data-filter-item data-cat="abonnements depenses">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Abonnements</h2>
+  <p class="muted">Total mensuel et annuel, coût par catégorie, hausses hypothétiques et économies en cas de résiliation.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Mensuel = prix × occurrences par an ÷ 12</code></li><li><code>Après hausse = mensuel × (1 + hausse)</code></li><li><code>Économie = Σ mensuel des abonnements à résilier</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Les hausses sont des hypothèses de votre choix, appliquées une fois.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Les noms proposés sont génériques et fictifs.</li></ul>
+  <p class="small"><strong>Exemple :</strong> Résilier un abonnement de 29,90 € fait économiser 358,80 € par an.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/abonnements">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="hausse-abonnement" data-filter-item data-cat="abonnements">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Hausse d’un abonnement</h2>
+  <p class="muted">L’effet d’une augmentation en euros ou en pourcentage sur un ou plusieurs années.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Nouveau prix = prix × (1 + %) ou prix + €</code></li><li><code>Surcoût sur N ans = (nouveau − actuel) × occurrences par an × N</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>La hausse s’applique immédiatement et une seule fois.</li></ul>
+  
+  <p class="small"><strong>Exemple :</strong> +15 % sur 11,99 € par mois = 1,80 € de plus, soit 64,80 € sur 3 ans.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/hausse-abonnement">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="objectif-epargne" data-filter-item data-cat="epargne objectifs">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Objectif d’épargne</h2>
+  <p class="muted">Montant visé, versements réguliers et date cible : durée, date d’atteinte et effort nécessaire.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Mois nécessaires : plus petit n tel que solde(n) ≥ objectif, avec solde(n) = solde(n−1) × (1 + r) + versement</code></li><li><code>Versement pour la date cible : (objectif − départ × (1+r)^n) × r ÷ ((1+r)^n − 1) ; si r = 0 : (objectif − départ) ÷ n</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Les versements hebdomadaires et trimestriels sont convertis en équivalent mensuel (× 52 ÷ 12, × 4 ÷ 12).</li><li>Les intérêts éventuels sont calculés chaque mois au taux mensuel équivalent.</li><li>Le taux est une hypothèse que vous choisissez ; ce n’est ni une promesse ni une prévision de rendement.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Au-delà de 100 ans, l’objectif est considéré comme non atteint.</li></ul>
+  <p class="small"><strong>Exemple :</strong> 5 100 € restants à 250 € par mois : 21 mois.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/objectif-epargne">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="epargne-comparaison" data-filter-item data-cat="epargne">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Comparer des versements mensuels</h2>
+  <p class="muted">Trois montants de versement, la même durée : l’écart final.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>solde(n) = solde(n−1) × (1 + r) + versement, r = (1 + taux)^(1/12) − 1</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Le taux est une hypothèse que vous choisissez ; ce n’est ni une promesse ni une prévision de rendement.</li><li>Versement en fin de mois, intérêts mensuels au taux équivalent.</li></ul>
+  
+  <p class="small"><strong>Exemple :</strong> Sur 10 ans à 2 %, passer de 100 € à 200 € par mois ajoute environ 13 300 €.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/epargne-comparaison">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="versement-unique" data-filter-item data-cat="epargne">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Épargne ponctuelle (versement unique)</h2>
+  <p class="muted">Un seul versement placé à un taux hypothétique pendant une durée choisie.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Valeur finale = montant × (1 + taux)^années</code></li><li><code>Valeur en euros d’aujourd’hui = valeur finale ÷ (1 + inflation)^années</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Le taux est une hypothèse que vous choisissez ; ce n’est ni une promesse ni une prévision de rendement.</li><li>Capitalisation mensuelle au taux équivalent (équivaut à une capitalisation annuelle au taux saisi).</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Fiscalité et frais éventuels non inclus.</li></ul>
+  <p class="small"><strong>Exemple :</strong> 5 000 € à 3 % pendant 8 ans ≈ 6 333,85 €.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/versement-unique">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="versements-variables" data-filter-item data-cat="epargne">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Épargne avec versements variables</h2>
+  <p class="muted">Des versements différents selon les périodes (études, premier emploi, enfant…).</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Versement du mois m = Σ versements des périodes contenant m</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Le taux est une hypothèse que vous choisissez ; ce n’est ni une promesse ni une prévision de rendement.</li><li>Si des périodes se chevauchent, les versements s’additionnent.</li></ul>
+  
+  <p class="small"><strong>Exemple :</strong> 50 € la 1re année, 150 € les deux suivantes, 300 € ensuite.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/versements-variables">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="interets-composes" data-filter-item data-cat="epargne patrimoine">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Épargne avec rendement paramétrable</h2>
+  <p class="muted">Versements réguliers, taux hypothétique, inflation : versements et intérêts affichés séparément.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>solde(m) = solde(m−1) × (1 + r) + versement, r = (1 + taux)^(1/12) − 1</code></li><li><code>Valeur réelle = solde ÷ (1 + inflation)^(m/12)</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Le taux est une hypothèse que vous choisissez ; ce n’est ni une promesse ni une prévision de rendement.</li><li>Rendement constant, sans frais ni fiscalité.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Un rendement réel varie d’une année à l’autre ; voir la simulation « Épargne et incertitude » pour une approche statistique.</li></ul>
+  <p class="small"><strong>Exemple :</strong> 150 € par mois à 3 % pendant 15 ans : 28 000 € versés.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/interets-composes">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="repartition-objectifs" data-filter-item data-cat="objectifs epargne">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Plusieurs objectifs : répartition et priorités</h2>
+  <p class="muted">Répartissez une capacité d’épargne entre plusieurs objectifs selon la règle que vous choisissez.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Chaque mois, le budget est réparti entre les objectifs non atteints selon la règle, au centime près (plus fort reste).</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Quand un objectif est atteint, sa part est redistribuée selon la même règle.</li><li>Pondérée : poids = 10 − priorité.</li><li>Aucun rendement.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Le simulateur ne choisit pas vos priorités : il montre les conséquences de la règle retenue.</li></ul>
+  <p class="small"><strong>Exemple :</strong> Par priorité, la réserve est complétée en 7 mois avant de financer l’ordinateur.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/repartition-objectifs">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="fonds-urgence" data-filter-item data-cat="epargne resilience">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Fonds d’urgence</h2>
+  <p class="muted">Réserve cible en mois de dépenses essentielles, couverture actuelle et délai pour la constituer.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Cible = dépenses essentielles × mois</code></li><li><code>Couverture actuelle = disponible ÷ dépenses essentielles</code></li><li><code>Délai = ⌈(cible − disponible) ÷ versement⌉</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Le nombre de mois est un choix personnel ; il n’existe pas de valeur universelle.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Sans rendement.</li></ul>
+  <p class="small"><strong>Exemple :</strong> 3 mois × 1 500 € = 4 500 € ; avec 1 200 € et 200 € par mois : 17 mois.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/fonds-urgence">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="date-trois-scenarios" data-filter-item data-cat="objectifs scenarios">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Date d’atteinte : prudent, intermédiaire, ambitieux</h2>
+  <p class="muted">Trois jeux d’hypothèses explicites (versement et rendement) pour un même objectif.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Même calcul que « Objectif d’épargne », pour chaque jeu d’hypothèses.</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Les noms des scénarios ne désignent que les hypothèses que vous saisissez.</li><li>Le taux est une hypothèse que vous choisissez ; ce n’est ni une promesse ni une prévision de rendement.</li></ul>
+  
+  <p class="small"><strong>Exemple :</strong> Prudent 150 € à 0 %, intermédiaire 250 € à 1,5 %, ambitieux 400 € à 3 %.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/date-trois-scenarios">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="credit" data-filter-item data-cat="credit">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Crédit à échéances constantes</h2>
+  <p class="muted">Mensualité, coût total, intérêts, assurance et tableau d’amortissement complet.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Échéance = C × r ÷ (1 − (1 + r)^−n) ; si r = 0 : C ÷ n</code></li><li><code>Intérêt k = capital restant × r</code></li><li><code>Capital remboursé k = échéance − intérêt k</code></li><li><code>Coût total = Σ intérêts + Σ assurance + frais</code></li><li><code>Taux effectif estimé : taux actuariel annuel égalisant capital net reçu et échéances (assurance incluse)</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Taux périodique = taux nominal ÷ nombre d’échéances par an (taux proportionnel).</li><li>Assurance calculée sur le capital initial, constante.</li><li>Intérêts arrondis au centime à chaque échéance ; la dernière échéance solde le capital restant.</li><li>Résultat pédagogique : il ne remplace pas une offre de prêt, qui comporte ses propres conditions, frais et garanties.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Résultat pédagogique : il ne remplace pas une offre de prêt, qui comporte ses propres conditions, frais et garanties.</li><li>Le taux effectif affiché est une estimation pédagogique, pas un TAEG réglementaire.</li></ul>
+  <p class="small"><strong>Exemple :</strong> 15 000 € à 4,5 % sur 60 mois : environ 279,65 € par mois hors assurance.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/credit">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="comparateur-credits" data-filter-item data-cat="credit scenarios">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Comparateur de crédits</h2>
+  <p class="muted">Plusieurs hypothèses de taux, de durée, de frais et d’assurance pour un même montant.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Voir « Crédit à échéances constantes ».</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Échéances mensuelles constantes, assurance sur capital initial.</li><li>Résultat pédagogique : il ne remplace pas une offre de prêt, qui comporte ses propres conditions, frais et garanties.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Résultat pédagogique : il ne remplace pas une offre de prêt, qui comporte ses propres conditions, frais et garanties.</li></ul>
+  <p class="small"><strong>Exemple :</strong> Allonger la durée baisse la mensualité mais augmente les intérêts.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/comparateur-credits">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="remboursement-anticipe" data-filter-item data-cat="credit">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Remboursement anticipé</h2>
+  <p class="muted">Un versement supplémentaire : réduire la durée ou réduire la mensualité ?</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Nouvelle échéance (option mensualité) = capital restant × r ÷ (1 − (1 + r)^−(n − k))</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Option « réduire la durée » : la mensualité reste identique.</li><li>Option « réduire la mensualité » : la durée reste identique, l’échéance est recalculée.</li><li>Le taux d’indemnité est saisi par vous.</li><li>Résultat pédagogique : il ne remplace pas une offre de prêt, qui comporte ses propres conditions, frais et garanties.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Résultat pédagogique : il ne remplace pas une offre de prêt, qui comporte ses propres conditions, frais et garanties.</li></ul>
+  <p class="small"><strong>Exemple :</strong> 15 000 € remboursés après 5 ans d’un prêt de 20 ans.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/remboursement-anticipe">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="remboursement-dettes" data-filter-item data-cat="dettes">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Remboursement de plusieurs dettes</h2>
+  <p class="muted">Comparez les ordres de remboursement : taux élevé d’abord, petit solde d’abord, au prorata, prioritaire, accéléré.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Surplus = budget + versement accéléré − Σ minimums payés</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Intérêts mensuels = restant dû × taux ÷ 12, arrondis au centime.</li><li>Chaque mois : mensualités minimales, puis le surplus du budget selon la stratégie.</li><li>Une mensualité libérée reste dans le budget (effet « report »), sauf stratégie « minimums ».</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Les pénalités, frais et conditions contractuelles ne sont pas simulés.</li></ul>
+  <p class="small"><strong>Exemple :</strong> Taux le plus élevé d’abord minimise en général les intérêts ; plus petit solde d’abord libère plus vite une mensualité.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/remboursement-dettes">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="difficulte-remboursement" data-filter-item data-cat="dettes imprevus">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Difficulté de remboursement</h2>
+  <p class="muted">Une baisse de revenu ou une dépense imprévue : l’effet sur le reste disponible avec des mensualités en cours.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Reste du mois = revenu (éventuellement réduit) − charges − mensualités − imprévu</code></li><li><code>Épargne = épargne précédente + reste</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Les mensualités restent dues pendant la baisse.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Ne simule pas de renégociation ni de report d’échéance.</li></ul>
+  <p class="small"><strong>Exemple :</strong> −30 % de revenu pendant 4 mois avec 520 € de mensualités.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/difficulte-remboursement">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="capacite-emprunt" data-filter-item data-cat="credit logement">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Capacité d’emprunt (pédagogique)</h2>
+  <p class="muted">À partir d’une mensualité maximale que vous fixez, le montant empruntable selon taux et durée.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Capital = mensualité × (1 − (1 + r)^−n) ÷ (r + a), a = assurance mensuelle en proportion du capital</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Mensualité disponible = revenus × part − mensualités en cours.</li><li>Résultat pédagogique : il ne remplace pas une offre de prêt, qui comporte ses propres conditions, frais et garanties.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Résultat pédagogique : il ne remplace pas une offre de prêt, qui comporte ses propres conditions, frais et garanties.</li></ul>
+  <p class="small"><strong>Exemple :</strong> 33 % de 3 200 € = 1 056 € par mois.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/capacite-emprunt">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="budget-logement" data-filter-item data-cat="logement">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Budget logement</h2>
+  <p class="muted">Loyer, charges, énergie, assurance, internet, entretien : coût mensuel, annuel et part des revenus.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Coût mensuel = loyer + charges + énergie + internet + annexes + (assurance + entretien) ÷ 12</code></li><li><code>Part des revenus = coût mensuel ÷ revenus</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Les montants annuels sont lissés ÷ 12.</li></ul>
+  
+  <p class="small"><strong>Exemple :</strong> 720 € de loyer représentent en réalité 942,50 € par mois tout compris.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/budget-logement">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="achat-immobilier" data-filter-item data-cat="logement credit">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Achat immobilier (pédagogique)</h2>
+  <p class="muted">Prix, apport, frais, taux, assurance et charges : mensualité, coût total et budget mensuel du propriétaire.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Emprunt = prix + frais − apport</code></li><li><code>Coût mensuel propriétaire = mensualité + assurance + (charges + entretien) ÷ 12</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Les frais d’acquisition sont financés par l’apport en priorité ; le reste du prix est emprunté.</li><li>Résultat pédagogique : il ne remplace pas une offre de prêt, qui comporte ses propres conditions, frais et garanties.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Résultat pédagogique : il ne remplace pas une offre de prêt, qui comporte ses propres conditions, frais et garanties.</li><li>Les frais réels dépendent du bien et de la réglementation : saisissez votre propre estimation.</li></ul>
+  <p class="small"><strong>Exemple :</strong> Avec 7,5 % de frais, 220 000 € coûtent 236 500 € avant financement.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/achat-immobilier">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="louer-ou-acheter" data-filter-item data-cat="logement scenarios patrimoine">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Louer ou acheter</h2>
+  <p class="muted">Deux trajectoires de patrimoine net sur plusieurs années, avec toutes les hypothèses visibles.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Coût propriétaire mensuel = mensualité + assurance + charges ÷ 12</code></li><li><code>Écart mensuel = coût propriétaire − loyer ; investi par celui qui paie le moins</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Le locataire place l’apport et les frais évités, puis chaque mois la différence si le coût propriétaire est plus élevé que le loyer (et inversement pour le propriétaire).</li><li>Patrimoine net propriétaire = valeur du bien − frais de revente − capital restant dû + placement éventuel.</li><li>Toutes les évolutions sont des hypothèses constantes.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Ne tient pas compte de la fiscalité, des travaux importants, ni des frais de déménagement.</li><li>Ce résultat n’est pas une recommandation.</li></ul>
+  <p class="small"><strong>Exemple :</strong> Changer l’évolution du prix du bien de 1 % à 0 % peut inverser la comparaison.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/louer-ou-acheter">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="demenagement" data-filter-item data-cat="logement famille">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Déménagement et premier logement</h2>
+  <p class="muted">Coût initial (dépôt, transport, mobilier, installation) et nouveau budget mensuel.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Coût initial = Σ frais ponctuels</code></li><li><code>Écart mensuel = nouveau − ancien</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Le dépôt de garantie est compté dans le coût initial (il est en principe restitué à la sortie).</li></ul>
+  
+  <p class="small"><strong>Exemple :</strong> Une première installation peut demander plus de 2 600 € avant le premier loyer.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/demenagement">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="colocation" data-filter-item data-cat="logement famille">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Colocation : partage des dépenses</h2>
+  <p class="muted">Parts égales, personnalisées, selon les revenus ou selon l’usage.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Part = total × poids ÷ Σ poids (poids = 1, revenu, ou usage)</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Répartition au centime près sans perte (plus fort reste).</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>En mode personnalisé, l’écart avec le total est signalé.</li></ul>
+  <p class="small"><strong>Exemple :</strong> Au prorata des revenus, la personne A paie 690,70 €.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/colocation">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="cout-voiture" data-filter-item data-cat="transport">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Coût réel d’une voiture</h2>
+  <p class="muted">Achat, revente, carburant, assurance, entretien, stationnement, péages : coût annuel, mensuel et au kilomètre.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Énergie annuelle = km × conso ÷ 100 × prix</code></li><li><code>Coût annuel = (achat − revente + intérêts) ÷ années + énergie + assurance + entretien + réparations + stationnement × 12 + péages + frais</code></li><li><code>Coût au km = coût annuel ÷ km</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>La perte de valeur est répartie uniformément sur la durée.</li><li>Les prix et tarifs sont des hypothèses à saisir : ils ne représentent pas des tarifs actuels.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Les amendes, accidents et franchises ne sont pas inclus.</li></ul>
+  <p class="small"><strong>Exemple :</strong> 12 000 km à 6 L/100 et 1,85 € le litre = 1 332 € de carburant par an.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/cout-voiture">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="comparaison-vehicules" data-filter-item data-cat="transport achats">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Comparer des véhicules (neuf, occasion…)</h2>
+  <p class="muted">Plusieurs véhicules, mêmes kilomètres et même durée : le coût total estimé de chacun.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Coût total = prix − revente + années × (km × conso ÷ 100 × prix énergie + entretien + assurance)</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Les prix et tarifs sont des hypothèses à saisir : ils ne représentent pas des tarifs actuels.</li><li>La consommation peut être en litres ou en kWh, avec le prix unitaire correspondant.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Aides éventuelles non intégrées : déduisez-les du prix si elles sont confirmées.</li></ul>
+  <p class="small"><strong>Exemple :</strong> Un prix plus élevé peut être compensé par une consommation et un entretien plus faibles.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/comparaison-vehicules">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="voiture-ou-transports" data-filter-item data-cat="transport scenarios">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Voiture ou transports en commun</h2>
+  <p class="muted">Le coût cumulé des deux options sur une période définie.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Coût sans voiture / an = abonnement × 12 + locations + vélo</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Les prix et tarifs sont des hypothèses à saisir : ils ne représentent pas des tarifs actuels.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Le temps de trajet et le confort ne sont pas chiffrés.</li></ul>
+  <p class="small"><strong>Exemple :</strong> 4 200 € par an contre 1 650 € sans voiture : 2 550 € d’écart annuel.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/voiture-ou-transports">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="mobilite-multimodale" data-filter-item data-cat="transport">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Mobilité multimodale</h2>
+  <p class="muted">Combinez transports en commun, vélo, voiture, marche et covoiturage selon les jours.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Coût annuel d’un mode = jours × semaines × coût du trajet + fixe × 12</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Les coûts fixes mensuels sont payés 12 mois par an.</li><li>Les prix et tarifs sont des hypothèses à saisir : ils ne représentent pas des tarifs actuels.</li></ul>
+  
+  <p class="small"><strong>Exemple :</strong> 1 jour de covoiturage à 6 € pendant 45 semaines = 270 € par an.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/mobilite-multimodale">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="achat-important" data-filter-item data-cat="achats">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Achat important</h2>
+  <p class="muted">Prix, frais annexes, entretien, financement et durée d’utilisation : coût réel et effet sur le budget.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Coût réel = prix + annexes + entretien × durée + intérêts éventuels</code></li><li><code>Coût par mois d’usage = coût réel ÷ (durée × 12)</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Si le budget ne suffit pas, la différence est financée au taux et sur la durée indiqués.</li><li>Crédit pédagogique à échéances constantes.</li></ul>
+  
+  <p class="small"><strong>Exemple :</strong> Un achat de 1 800 € utilisé 4 ans coûte environ 43 € par mois d’usage.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/achat-important">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="comptant-credit-epargne" data-filter-item data-cat="achats credit scenarios">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Comptant, crédit ou épargner d’abord</h2>
+  <p class="muted">Trois façons de financer le même achat : coût, délai et effet sur votre épargne.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Coût du crédit = Σ intérêts</code></li><li><code>Délai d’attente = mois pour atteindre le prix avec la capacité d’épargne</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Comptant : l’épargne baisse du prix immédiatement.</li><li>Crédit : l’épargne reste placée, la mensualité est prise sur la capacité d’épargne.</li><li>Épargner d’abord : achat quand une épargne dédiée atteint le prix (l’épargne actuelle n’est pas utilisée).</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Pédagogique : ne tient pas compte d’une éventuelle hausse de prix pendant l’attente.</li></ul>
+  <p class="small"><strong>Exemple :</strong> Payer comptant évite les intérêts mais réduit la réserve disponible.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/comptant-credit-epargne">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="reparer-ou-remplacer" data-filter-item data-cat="achats transport">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Réparer, remplacer, neuf ou occasion</h2>
+  <p class="muted">Comparez plusieurs options sur leur coût par année d’utilisation.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Coût annuel équivalent = (coût immédiat − valeur résiduelle) ÷ durée + entretien annuel</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Les durées d’usage sont vos estimations.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Ne prend pas en compte l’actualisation ni le risque de panne.</li></ul>
+  <p class="small"><strong>Exemple :</strong> Réparer pour 280 € et 2 ans revient à 200 € par an, contre 130 € pour le neuf sur 8 ans.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/reparer-ou-remplacer">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="cout-possession" data-filter-item data-cat="achats">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Coût réel de possession</h2>
+  <p class="muted">Achat, consommation, entretien, réparations, accessoires et revente : coût par an, par mois, par jour.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Coût total = achat + accessoires + réparations − revente + (consommation + entretien) × années</code></li><li><code>Par jour = coût total ÷ (années × 365)</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Durée d’utilisation et valeur de revente sont vos estimations ; coûts annuels constants.</li></ul>
+  
+  <p class="small"><strong>Exemple :</strong> Un téléphone à 1 100 € gardé 4 ans coûte environ 0,88 € par jour.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/cout-possession">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="prix-unitaire" data-filter-item data-cat="achats famille">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Comparateur de prix unitaires</h2>
+  <p class="muted">Plusieurs formats, plusieurs prix : lequel revient le moins cher au kilo, au litre ou à l’unité ?</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Prix unitaire = prix ÷ quantité (arrondi au centime)</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Saisissez les quantités dans la même unité (0,5 pour 500 g si l’unité est le kg).</li></ul>
+  
+  <p class="small"><strong>Exemple :</strong> 2,39 € les 500 g = 4,78 € le kg.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/prix-unitaire">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="budget-familial" data-filter-item data-cat="famille budget">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Budget familial</h2>
+  <p class="muted">Plusieurs revenus, plusieurs postes, et le reste par personne.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Reste = Σ revenus − Σ dépenses</code></li><li><code>Par personne = reste ÷ (adultes + enfants)</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Montants mensuels constants ; aucune unité de consommation officielle n’est appliquée.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Aucune unité de consommation officielle n’est appliquée.</li></ul>
+  <p class="small"><strong>Exemple :</strong> 3 750 € de revenus pour 3 285 € de dépenses : 465 € de reste.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/budget-familial">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="depenses-partagees" data-filter-item data-cat="famille voyages">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Dépenses partagées : qui doit combien ?</h2>
+  <p class="muted">Chacun a payé des dépenses communes : les remboursements minimaux pour équilibrer.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Solde d’une personne = payé − total × parts ÷ Σ parts</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Chaque participant doit une fraction du total proportionnelle à ses parts.</li><li>Les remboursements sont calculés par appariement du plus gros débiteur avec le plus gros créancier.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Un payeur absent de la liste des participants est signalé.</li></ul>
+  <p class="small"><strong>Exemple :</strong> Sur 956,40 € à quatre, chacun doit 239,10 €.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/depenses-partagees">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="courses" data-filter-item data-cat="famille depenses">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Budget courses alimentaires</h2>
+  <p class="muted">Repas à la maison, coût moyen par repas et trois hypothèses de dépense.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Mensuel = personnes × (repas × coût + petit-déjeuner) × 52 ÷ 12 + entretien</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Un mois = 52 ÷ 12 semaines.</li><li>Les prix et tarifs sont des hypothèses à saisir : ils ne représentent pas des tarifs actuels.</li></ul>
+  
+  <p class="small"><strong>Exemple :</strong> 3 personnes, 16 repas à 3,20 € : environ 900 € par mois.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/courses">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="budget-etudiant" data-filter-item data-cat="etudes budget">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Budget étudiant sur une année</h2>
+  <p class="muted">Logement, alimentation, transport, fournitures, loisirs, rentrée et revenus éventuels sur 12 mois.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Solde du mois = revenus − dépenses du mois</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Hors mois de cours : seuls le logement (si coché) et les abonnements restent dus ; le job continue.</li><li>Les montants d’aides sont ceux que vous saisissez.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Aucun barème de bourse n’est appliqué.</li></ul>
+  <p class="small"><strong>Exemple :</strong> La rentrée concentre souvent plusieurs centaines d’euros sur un seul mois.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/budget-etudiant">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="cout-formation" data-filter-item data-cat="etudes">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Coût d’une formation</h2>
+  <p class="muted">Frais, matériel, vie courante et baisse de revenu pendant la formation.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Coût direct = frais + matériel + Σ dépenses mensuelles × durée</code></li><li><code>Manque à gagner = (revenu habituel − revenu pendant) × durée</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Renouvellement du matériel : le coût est amorti sur sa durée de vie si celle-ci est plus courte que la formation.</li></ul>
+  
+  <p class="small"><strong>Exemple :</strong> 800 € de revenu en moins pendant 10 mois = 8 000 € de manque à gagner.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/cout-formation">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="comparaison-formations" data-filter-item data-cat="etudes scenarios">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Comparer des formations</h2>
+  <p class="muted">Plusieurs budgets hypothétiques côte à côte.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Reste à financer = frais + (coût de vie − revenu) × durée</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Coût de vie et revenu constants pendant toute la formation.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Les débouchés et revenus futurs ne sont pas simulés.</li></ul>
+  <p class="small"><strong>Exemple :</strong> Une alternance peut s’autofinancer si le revenu couvre le coût de vie.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/comparaison-formations">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="vacances" data-filter-item data-cat="voyages famille">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Budget vacances</h2>
+  <p class="muted">Transport, hébergement, repas, activités : coût total, par personne et à épargner chaque mois.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Total = transport × personnes + hébergement × nuits + repas × (nuits + 1) × personnes + activités + annexes</code></li><li><code>À épargner / mois = (total − déjà) ÷ mois</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Jours de repas = nuits + 1.</li></ul>
+  
+  <p class="small"><strong>Exemple :</strong> 7 nuits à deux : environ 2 000 €.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/vacances">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="evenement" data-filter-item data-cat="famille projets">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Budget d’un événement</h2>
+  <p class="muted">Anniversaire, fête, équipement ou projet commun : total, par invité et écart au budget prévu.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Total = Σ (fixe + par personne × personnes)</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Chaque poste combine un montant fixe et un montant par personne, tous deux saisis par vous.</li></ul>
+  
+  <p class="small"><strong>Exemple :</strong> 20 invités à 14 € + 255 € de frais fixes = 535 €.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/evenement">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="electricite" data-filter-item data-cat="energie logement">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Facture d’électricité</h2>
+  <p class="muted">Consommation, prix du kWh et abonnement saisis par vous : coût mensuel, annuel et niveaux de consommation.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Annuel = (kWh × prix + abonnement × 12) × (1 + taxes)</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Les prix et tarifs sont des hypothèses à saisir : ils ne représentent pas des tarifs actuels.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Les tarifs à plusieurs périodes (heures pleines/creuses) ne sont pas détaillés.</li></ul>
+  <p class="small"><strong>Exemple :</strong> 3 200 kWh à 0,25 € + 14 € par mois = 968 € par an.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/electricite">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="gaz-energies" data-filter-item data-cat="energie">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Gaz, fioul, bois et autres énergies</h2>
+  <p class="muted">Quantité, coefficient de conversion, prix unitaire et abonnement saisis par vous.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>kWh = quantité × coefficient</code></li><li><code>Annuel = kWh × prix + abonnement × 12</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Les prix et tarifs sont des hypothèses à saisir : ils ne représentent pas des tarifs actuels.</li><li>Le coefficient de conversion figure en général sur la facture : saisissez le vôtre.</li></ul>
+  
+  <p class="small"><strong>Exemple :</strong> 1 100 m³ × 11 kWh/m³ = 12 100 kWh.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/gaz-energies">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="appareils" data-filter-item data-cat="energie">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Consommation des appareils</h2>
+  <p class="muted">Puissance, durée d’utilisation et veille : kWh et coût annuel de chaque appareil.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>kWh/an = W × heures × jours ÷ 1000 + veille × (24 − heures) × 365 ÷ 1000</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>La veille court pendant les heures où l’appareil n’est pas utilisé, tous les jours de l’année.</li><li>Les prix et tarifs sont des hypothèses à saisir : ils ne représentent pas des tarifs actuels.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>La puissance réelle varie selon les cycles : c’est un ordre de grandeur.</li></ul>
+  <p class="small"><strong>Exemple :</strong> 90 W pendant 3 h par jour = 98,6 kWh par an.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/appareils">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="economie-energie" data-filter-item data-cat="energie projets">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Économie d’énergie hypothétique</h2>
+  <p class="muted">Situation initiale contre situation modifiée : économie annuelle et temps de retour d’un investissement.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Économie année k = (avant − après) × prix × (1 + évolution)^(k−1)</code></li><li><code>Retour = première année où Σ économies ≥ investissement</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Les prix et tarifs sont des hypothèses à saisir : ils ne représentent pas des tarifs actuels.</li></ul>
+  
+  <p class="small"><strong>Exemple :</strong> 600 kWh évités à 0,25 € = 150 € par an : un achat de 450 € est remboursé en 3 ans.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/economie-energie">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="factures-recurrentes" data-filter-item data-cat="energie depenses">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Factures récurrentes projetées</h2>
+  <p class="muted">Projection mois par mois de plusieurs factures avec leur fréquence et une évolution hypothétique.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Une facture tombe au premier mois puis tous les 12 ÷ fréquence mois.</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>L’évolution s’applique à partir du 13e mois, puis chaque année.</li></ul>
+  
+  <p class="small"><strong>Exemple :</strong> Septembre et octobre cumulent assurance et taxe.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/factures-recurrentes">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="inflation" data-filter-item data-cat="inflation pouvoir-achat">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Inflation : évolution d’un montant</h2>
+  <p class="muted">Ce que coûtera demain un montant d’aujourd’hui, et ce que vaudra une somme qui ne bouge pas.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Coût futur = montant × (1 + taux)^années</code></li><li><code>Pouvoir d’achat d’une somme figée = montant ÷ (1 + taux)^années</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Taux constants et hypothétiques.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Ne reflète pas l’inflation réelle passée ou future.</li></ul>
+  <p class="small"><strong>Exemple :</strong> À 3 % par an, 1 000 € d’achats coûtent 1 343,92 € dans 10 ans.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/inflation">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="pouvoir-achat" data-filter-item data-cat="pouvoir-achat inflation revenus">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Pouvoir d’achat : revenu et panier</h2>
+  <p class="muted">Votre revenu évolue d’un côté, votre panier de dépenses de l’autre : l’écart en euros et en %.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Marge année k = revenu × (1 + g)^k − panier × (1 + i)^k</code></li><li><code>Évolution du pouvoir d’achat = (1 + g)^k ÷ (1 + i)^k − 1</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Taux constants.</li></ul>
+  
+  <p class="small"><strong>Exemple :</strong> +1,5 % de revenu contre +3 % de prix : −7 % de pouvoir d’achat en 5 ans.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/pouvoir-achat">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="inflation-differenciee" data-filter-item data-cat="inflation pouvoir-achat depenses">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Inflation différenciée par poste</h2>
+  <p class="muted">Un taux distinct pour l’alimentation, le logement, le transport, l’énergie, les loisirs…</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Poste futur = montant × (1 + taux)^années</code></li><li><code>Inflation moyenne pondérée = (Σ futurs ÷ Σ actuels)^(1/années) − 1</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Taux hypothétiques constants par poste.</li></ul>
+  
+  <p class="small"><strong>Exemple :</strong> L’énergie à +6 % pèse plus que les loisirs à +1,5 %.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/inflation-differenciee">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="patrimoine" data-filter-item data-cat="patrimoine">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Projection d’un patrimoine fictif</h2>
+  <p class="muted">Épargne, biens et dettes avec leur propre hypothèse d’évolution, en trois scénarios.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Actif(k) = actif(k−1) × (1 + taux)</code></li><li><code>Dette(k) = max(0, dette(k−1) × (1 + taux) − remboursement)</code></li><li><code>Patrimoine net = Σ actifs − Σ dettes</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>L’épargne ajoutée est versée sur le premier actif de la liste.</li><li>Une dette diminue du remboursement annuel net de ses intérêts éventuels (taux de la ligne).</li><li>Scénario prudent = taux des actifs − écart ; ambitieux = + écart.</li><li>Projection non garantie.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Ce n’est pas une prévision : changez les hypothèses pour voir leur poids.</li></ul>
+  <p class="small"><strong>Exemple :</strong> Un véhicule perd de la valeur chaque année, un prêt diminue avec ses remboursements.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/patrimoine">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="projet-personnel" data-filter-item data-cat="projets objectifs">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Projet personnel</h2>
+  <p class="muted">Coût, échéance, versements et marge pour imprévus : êtes-vous dans les temps ?</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Besoin = coût × (1 + marge)</code></li><li><code>Projection à l’échéance = déjà + versement × mois</code></li><li><code>Versement nécessaire = (besoin − déjà) ÷ mois</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Sans rendement.</li></ul>
+  
+  <p class="small"><strong>Exemple :</strong> 8 000 € + 10 % = 8 800 € à réunir en 18 mois.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/projet-personnel">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="comparaison-projets" data-filter-item data-cat="projets scenarios">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Comparer des projets</h2>
+  <p class="muted">Coût, durée, marge et versement possible : effort mensuel et délai de chaque projet.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Effort = coût × (1 + marge) ÷ durée</code></li><li><code>Délai réel = ⌈coût × (1 + marge) ÷ versement possible⌉</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Versements constants, sans rendement ; la marge couvre les imprévus éventuels.</li></ul>
+  
+  <p class="small"><strong>Exemple :</strong> Un projet peut tenir dans les délais seulement si le versement couvre l’effort.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/comparaison-projets">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="rentabilite-projet" data-filter-item data-cat="projets independant">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Rentabilité et trésorerie d’un projet</h2>
+  <p class="muted">Investissement initial, recettes et coûts mensuels : résultat cumulé et mois de retour.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Résultat du mois = recettes − coûts</code></li><li><code>Trésorerie cumulée = −investissement + Σ résultats</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Croissance composée des recettes chaque mois.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Fiscalité et cotisations non incluses.</li></ul>
+  <p class="small"><strong>Exemple :</strong> Le point de retour est le premier mois où la trésorerie cumulée redevient positive.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/rentabilite-projet">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="seuil-rentabilite" data-filter-item data-cat="independant projets">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Seuil de rentabilité</h2>
+  <p class="muted">Coûts fixes, coût variable et prix unitaire : le volume minimal à vendre.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Marge unitaire = prix − coût variable</code></li><li><code>Seuil = ⌈coûts fixes ÷ marge unitaire⌉</code></li><li><code>Résultat = volume × marge − coûts fixes</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Prix et coût variable constants.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Si la marge unitaire est nulle ou négative, aucun seuil n’existe.</li></ul>
+  <p class="small"><strong>Exemple :</strong> 1 200 € ÷ 9 € de marge = 134 unités.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/seuil-rentabilite">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="independant" data-filter-item data-cat="independant revenus">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Activité indépendante (pédagogique)</h2>
+  <p class="muted">Chiffre d’affaires, frais, taux de cotisations et d’impôt saisis par vous : revenu net estimé.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Cotisations = base × taux</code></li><li><code>Impôt = CA × taux d’impôt</code></li><li><code>Net = CA − frais − cotisations − impôt</code></li><li><code>CA nécessaire pour la cible : résolu à partir des mêmes taux</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Tous les taux sont saisis par vous : ce simulateur ne calcule aucune obligation fiscale ou sociale réelle.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Les régimes réels comportent des plafonds, abattements et seuils non simulés ici.</li></ul>
+  <p class="small"><strong>Exemple :</strong> 3 000 € de CA avec 22 % + 2 % saisis donnent 1 980 € net.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/independant">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="impot-progressif" data-filter-item data-cat="impots">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Comprendre un impôt progressif</h2>
+  <p class="muted">Un barème par tranches que vous saisissez : impôt, taux moyen et taux marginal.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Impôt = Σ (part du revenu dans la tranche × taux de la tranche)</code></li><li><code>Taux moyen = impôt ÷ revenu</code></li><li><code>Taux marginal = taux de la dernière tranche atteinte</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Le barème proposé est FICTIF et arrondi pour l’exemple. Pour un calcul réel, saisissez le barème officiel en vigueur.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Aucune décote, réduction, crédit d’impôt ni plafonnement n’est appliqué.</li></ul>
+  <p class="small"><strong>Exemple :</strong> Avec le barème fictif, 32 000 € donnent 3 250 € d’impôt : taux moyen 10,2 %, marginal 25 %.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/impot-progressif">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="depense-imprevue" data-filter-item data-cat="imprevus famille">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Dépense imprévue</h2>
+  <p class="muted">Une réparation, une panne, un frais médical : son impact sur les mois suivants, payé d’un coup ou étalé.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Épargne(m) = épargne(m−1) + revenu − dépenses − part de l’imprévu</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Un paiement en plusieurs fois est simulé sans frais.</li></ul>
+  
+  <p class="small"><strong>Exemple :</strong> 1 300 € en une fois avec 900 € d’épargne et 250 € de marge mensuelle.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/depense-imprevue">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="baisse-revenus" data-filter-item data-cat="imprevus revenus resilience">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Baisse de revenus</h2>
+  <p class="muted">Une baisse temporaire ou durable : combien de temps la réserve tient-elle ?</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Revenu réduit = revenu × (1 − baisse)</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>La réduction de dépenses s’applique pendant la baisse.</li></ul>
+  
+  <p class="small"><strong>Exemple :</strong> −25 % sur 2 400 € = 600 € de moins par mois.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/baisse-revenus">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="augmentation-charges" data-filter-item data-cat="imprevus depenses inflation">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Augmentation de plusieurs charges</h2>
+  <p class="muted">Plusieurs dépenses augmentent en même temps : l’effet sur la marge mensuelle.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Nouvelle charge = montant × (1 + hausse)</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Chaque hausse s’applique une fois, immédiatement, au montant mensuel du poste.</li></ul>
+  
+  <p class="small"><strong>Exemple :</strong> Cinq hausses modérées peuvent représenter plus de 60 € par mois.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/augmentation-charges">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="resistance-budgetaire" data-filter-item data-cat="resilience">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Résistance budgétaire</h2>
+  <p class="muted">Combien de temps une trésorerie hypothétique couvre-t-elle vos dépenses essentielles ?</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Besoin mensuel net = essentiel − réductions − revenus résiduels</code></li><li><code>Durée de couverture = trésorerie ÷ besoin mensuel net</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Dépenses, réductions et revenus résiduels supposés constants pendant toute la période.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Indicateur descriptif, sans jugement : il dépend uniquement de vos hypothèses.</li></ul>
+  <p class="small"><strong>Exemple :</strong> 6 000 € ÷ 1 050 € de besoin net = 5,7 mois.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/resistance-budgetaire">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="stress-test" data-filter-item data-cat="resilience imprevus scenarios">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Stress test budgétaire</h2>
+  <p class="muted">Situation normale, dégradée et améliorée : solde minimal, déficit, couverture, récupération.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Solde(m) = solde(m−1) + revenu(m) − dépenses(m) − imprévu(m)</code></li><li><code>Montant à reconstituer = épargne de départ − solde minimal</code></li><li><code>Récupération = premier mois après le choc où le solde retrouve son niveau de départ</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Les chocs s’appliquent ensemble pendant la durée indiquée ; l’imprévu tombe au premier mois du choc.</li><li>Scénario amélioré : revenus + x % et dépenses − x % sur toute la période.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Indicateurs descriptifs, non culpabilisants : ils décrivent seulement les hypothèses saisies.</li></ul>
+  <p class="small"><strong>Exemple :</strong> Un choc de 4 mois peut demander plus d’un an pour être compensé.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/stress-test">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="scenarios-combines" data-filter-item data-cat="scenarios avance imprevus">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Scénarios combinés</h2>
+  <p class="muted">Changement de logement, hausse de dépenses, baisse de revenu et nouvel objectif d’épargne en même temps.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Épargne disponible(m) = précédente + revenu(m) − dépenses(m) − coûts ponctuels − versement objectif</code></li><li><code>Épargne objectif(m) = précédente + versement</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Chaque événement coché s’ajoute aux autres ; l’épargne dédiée à l’objectif est comptée à part.</li></ul>
+  
+  <p class="small"><strong>Exemple :</strong> Un déménagement suivi d’une hausse de dépenses réduit durablement la marge.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/scenarios-combines">Ouvrir le simulateur</a></p>
+</article>
+<article class="card card-flat" id="epargne-incertitude" data-filter-item data-cat="avance epargne patrimoine">
+  <h2 style="font-family:var(--font-sans);font-size:1.15rem">Épargne et incertitude (simulation statistique)</h2>
+  <p class="muted">Des milliers de trajectoires avec un rendement variable : fourchette de résultats possibles.</p>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Formules</h3><ul><li><code>Chaque année : solde × (1 + rendement tiré) + 12 versements</code></li><li><code>P10 / P50 / P90 = 10e, 50e et 90e centiles des soldes simulés</code></li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Hypothèses</h3><ul><li>Rendements annuels indépendants suivant une loi normale (moyenne, volatilité saisies) — modèle volontairement simple.</li><li>La même graine redonne exactement les mêmes résultats.</li></ul>
+  <h3 class="small" style="text-transform:uppercase;letter-spacing:.08em">Limites</h3><ul><li>Un modèle statistique ne prédit pas l’avenir : il illustre une incertitude sous des hypothèses choisies.</li><li>Les marchés réels ne suivent pas une loi normale.</li></ul>
+  <p class="small"><strong>Exemple :</strong> Avec 10 % de volatilité, l’écart entre P10 et P90 peut dépasser le total versé.</p>
+  <p><a class="btn btn-sm" href="laboratoire.html#/epargne-incertitude">Ouvrir le simulateur</a></p>
+</article><p class="empty" data-filter-empty hidden>Aucun résultat.</p></div>
+</div></section>
+
+</main>
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a href="index.html" class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" width="36" height="36" focusable="false"><path d="M32 3 56 17 32 32z" fill="#E8D09A"/><path d="M56 17v28L32 32z" fill="#A98A4E"/><path d="M56 45 32 61 32 32z" fill="#C9A45C"/><path d="M32 61 8 45 32 32z" fill="#3A3B44"/><path d="M8 45V17l24 15z" fill="#23242A"/><path d="M8 17 32 3v29z" fill="#5A5C66"/><path d="M24 20v24M25 32l13-12M28 30l11 14" fill="none" stroke="#0B0C0F" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/></svg></span><span class="brand-word">KALIX</span></a>
+        <p>Application de gestion financière personnelle, privée et locale. <strong>Elle est en développement : aucune version n’est publiée.</strong></p>
+      </div>
+      <div><h2>Découvrir</h2><ul><li><a href="decouvrir.html">Découvrir</a></li><li><a href="fonctionnalites.html">Fonctionnalités</a></li><li><a href="ia-kalix.html">IA KALIX</a></li><li><a href="banque-kalix.html">Banque KALIX</a></li><li><a href="compatibilite.html">Compatibilité</a></li></ul></div>
+      <div><h2>Essayer</h2><ul><li><a href="simulateur.html">Simulateur</a></li><li><a href="laboratoire.html">Laboratoire</a></li><li><a href="laboratoire-formules.html">Formules</a></li><li><a href="telechargement.html">Téléchargements</a></li></ul></div>
+      <div><h2>Aide</h2><ul><li><a href="aide.html">Aide</a></li><li><a href="faq.html">FAQ</a></li><li><a href="tutoriels.html">Tutoriels</a></li><li><a href="documentation.html">Documentation</a></li><li><a href="journal.html">Journal</a></li></ul></div>
+      <div><h2>Confiance</h2><ul><li><a href="confidentialite-securite.html">Confidentialité</a></li><li><a href="politique-confidentialite.html">Politique de confidentialité</a></li><li><a href="mentions-legales.html">Mentions légales</a></li></ul></div>
+      <div><!--kalix-v2-mods--><h2>Modules</h2><ul><li><a href="planificateur.html">Planificateur d’épargne</a></li><li><a href="glossaire.html">Glossaire financier</a></li><li><a href="comptes-transactions.html">Comptes et transactions</a></li><li><a href="budgets.html">Budgets</a></li><li><a href="epargne.html">Épargne et objectifs</a></li><li><a href="statistiques.html">Statistiques</a></li><li><a href="a-propos.html">À propos de KALIX</a></li></ul></div>
+    </div>
+    <div class="footer-bottom">
+      <span>© <span data-year>2026</span> KALIX — site officiel · Mis à jour le 2026-12-06. Simulations pédagogiques, sans conseil financier.</span>
+      <span><button type="button" class="btn btn-sm btn-ghost" data-motion-toggle style="min-height:32px">Réduire les animations</button></span>
+    </div>
+  </div>
+</footer>
+<script src="assets/js/site.js?v=20261212mxkju4x1" defer></script>
+<script src="assets/js/kalix-v2.js?v=20261212mxkju4x1" defer></script>
+<script src="assets/js/effects.js?v=20261212mxkju4x1" defer></script>
+<script src="assets/js/transitions.js?v=20261212mxkju4x1" defer></script>
+<script src="assets/js/text-lite.js?v=20261212mxkju4x1" defer></script>
+<script src="assets/js/pwa.js?v=20261212mxkju4x1" defer></script>
+<script src="assets/js/wow.js?v=20261212mxkju4x1" defer></script>
+</body>
+</html>

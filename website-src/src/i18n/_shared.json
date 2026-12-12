@@ -1,0 +1,7 @@
+{
+ "KALIX": "KALIX", "FR": "FR", "EN": "EN", "DE": "DE", "NL": "NL", "ES": "ES", "PT": "PT", "IT": "IT",
+ "Français": "Français", "English": "English", "Deutsch": "Deutsch", "Nederlands": "Nederlands",
+ "Español": "Español", "Português": "Português", "Italiano": "Italiano",
+ "macOS": "macOS", "Android": "Android", "Windows": "Windows", "Linux": "Linux", "iPhone": "iPhone", "iPad": "iPad",
+ "SQLite": "SQLite", "Flutter": "Flutter", "SHA-256": "SHA-256", "EUR": "EUR"
+}

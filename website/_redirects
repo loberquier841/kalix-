@@ -1,0 +1,13 @@
+# Anciennes adresses → nouvelles pages (Cloudflare Pages)
+/presentation /decouvrir 301
+/presentation.html /decouvrir 301
+/applications /compatibilite 301
+/applications.html /compatibilite 301
+/securite /confidentialite-securite 301
+/securite.html /confidentialite-securite 301
+/demo /simulateur 301
+/demo.html /simulateur 301
+/mockups /simulateur 301
+/mockups.html /simulateur 301
+/confidentialite /politique-confidentialite 301
+/confidentialite.html /politique-confidentialite 301

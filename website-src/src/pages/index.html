@@ -1,0 +1,294 @@
+<!--meta {"description":"KALIX est une application de gestion financière personnelle, privée et locale : organiser ses comptes, suivre ses dépenses et comprendre sa situation. Essayez le simulateur interactif."} -->
+<section class="hero" aria-labelledby="hero-title">
+  <div class="container hero-grid">
+    <div>
+      <span class="eyebrow reveal">Prototype en développement · site officiel</span>
+      <h1 id="hero-title" class="reveal" data-delay="1">Vos finances, <em>plus claires</em>.</h1>
+      <p class="lead reveal" data-delay="2">KALIX vous aide à organiser vos comptes, suivre vos dépenses et mieux comprendre votre situation financière — avec des données qui restent chez vous.</p>
+      <div class="hero-actions reveal" data-delay="3">
+        <a class="btn btn-primary" href="{{href:decouvrir}}">Découvrir KALIX</a>
+        <a class="btn" href="{{href:simulateur}}">Essayer le simulateur</a>
+      </div>
+      <p class="hero-note reveal" data-delay="3">{{status:dev}} KALIX est un prototype : aucune version n’est encore publiée. <a href="{{href:telechargement}}">Voir la disponibilité</a></p>
+    </div>
+    <div class="hero-visual reveal" data-delay="2">
+      <div class="console float" data-tilt="3" role="img" aria-label="Aperçu illustratif d’un tableau de bord KALIX, avec des montants fictifs">
+        <div class="console-bar"><i></i><i></i><i></i><span style="margin-left:8px">Aperçu illustratif — données fictives</span><span class="badge badge-fict" style="margin-left:auto">Fictif</span></div>
+        <div class="console-body">
+          <div class="kpi main"><div class="kpi-label">Solde des comptes (exemple)</div><div class="kpi-value" data-count="428560">4 285,60 €</div><div class="kpi-hint">Mois en cours · scénario de démonstration</div></div>
+          <div class="console-kpis">
+            <div class="kpi pos"><div class="kpi-label">Revenus</div><div class="kpi-value">+ 2 450,00 €</div></div>
+            <div class="kpi neg"><div class="kpi-label">Dépenses</div><div class="kpi-value">− 1 712,40 €</div></div>
+            <div class="kpi"><div class="kpi-label">Reste</div><div class="kpi-value">737,60 €</div></div>
+          </div>
+          <div class="card card-flat" style="padding:14px">
+            <div class="row-between small"><strong>Alimentation</strong><span class="num">312 € / 420 €</span></div>
+            <div class="progress" style="margin:8px 0 12px"><span style="width:74%"></span></div>
+            <div class="row-between small"><strong>Loisirs</strong><span class="num">168 € / 150 €</span></div>
+            <div class="progress over" style="margin-top:8px"><span style="width:100%"></span></div>
+            <p class="small muted" style="margin:8px 0 0">Dépassement signalé par la barre hachurée et le texte, pas seulement par la couleur.</p>
+          </div>
+        </div>
+      </div>
+      <div class="float-card float-card-a" aria-hidden="true"><span class="feature-icon">{{icon:target}}</span><div><strong>Vacances d’été</strong><div class="small muted">450 € / 1 200 €</div><div class="progress" style="margin-top:6px;width:130px"><span style="width:37%"></span></div></div></div>
+      <div class="float-card float-card-b" aria-hidden="true"><span class="feature-icon">{{icon:shield}}</span><div><strong>Données locales</strong><div class="small muted">Sur votre appareil</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section-tight" aria-labelledby="etat-title">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">État du projet</span>
+      <h2 id="etat-title">Où en est KALIX aujourd’hui ?</h2>
+      <p class="lead">Un prototype est en cours de construction. Voici, sans détour, ce qui existe et ce qui n’existe pas encore.</p>
+    </div>
+    <div class="grid grid-3">
+      <div class="card"><p style="margin:0 0 10px">{{status:available}}</p><h3>Sur ce site</h3><p class="muted">Un simulateur interactif et un laboratoire de calculs, avec des données fictives, utilisables dans votre navigateur.</p></div>
+      <div class="card"><p style="margin:0 0 10px">{{status:dev}}</p><h3>Dans l’application</h3><p class="muted">Un prototype Flutter en construction. Aucune version n’est publiée et aucune date n’est annoncée.</p></div>
+      <div class="card"><p style="margin:0 0 10px">{{status:planned}}</p><h3>Pas encore commencé</h3><p class="muted">IA KALIX et import bancaire : ce sont des orientations, pas des fonctions disponibles.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section-tight" aria-labelledby="intro-title">
+  <div class="container">
+    <div class="section-head center">
+      <span class="eyebrow">Pourquoi KALIX</span>
+      <h2 id="intro-title">Comprendre son argent, sans abandonner ses données</h2>
+      <p class="lead">Beaucoup d’outils de budget impressionnent par leurs graphiques mais laissent sans explication, ou exigent de confier ses accès bancaires à un tiers. KALIX prend le parti inverse.</p>
+    </div>
+    <div class="grid grid-3">
+      <div class="card"><h3>Le problème</h3><p class="muted">Savoir ce qui entre, ce qui sort et ce qui reste demande souvent plusieurs applications, des tableurs, ou un accès à ses banques.</p></div>
+      <div class="card"><h3>L’approche</h3><p class="muted">Un seul endroit pour vos comptes, vos opérations, vos budgets et vos objectifs, avec des chiffres toujours cohérents entre eux.</p></div>
+      <div class="card"><h3>Le bénéfice</h3><p class="muted">Voir clairement sa situation, préparer les mois difficiles avant qu’ils n’arrivent et suivre des objectifs d’épargne réalistes.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="concept-title">
+  <div class="container">
+    <div class="section-head center">
+      <span class="eyebrow">Concept d’interface</span>
+      <h2 id="concept-title">Une même expérience sur ordinateur et sur mobile</h2>
+      <p class="lead">Maquettes conceptuelles, avec des montants inventés : l’interface définitive peut différer. Elles montrent l’intention, pas un produit publié.</p>
+    </div>
+    <div class="concept-wrap">
+      <figure class="concept-fig" role="img" aria-label="Maquette conceptuelle d’un ordinateur affichant un tableau de bord avec des montants fictifs">
+        <div class="frame-laptop">
+          <div class="screen screen-side">
+            <div class="screen-nav">
+              <span class="screen-logo">{{brandmark}}KALIX</span>
+              <span class="on">Tableau de bord</span><span>Comptes</span><span>Budgets</span><span>Objectifs</span><span>Statistiques</span>
+            </div>
+            <div class="screen-main">
+              <div class="row-between"><strong class="screen-title">Tableau de bord</strong><span class="badge badge-fict">Concept</span></div>
+              <div class="console-kpis">
+                <div class="kpi main"><div class="kpi-label">Solde total</div><div class="kpi-value">4 285,60 €</div></div>
+                <div class="kpi pos"><div class="kpi-label">Revenus</div><div class="kpi-value">+ 2 450 €</div></div>
+                <div class="kpi neg"><div class="kpi-label">Dépenses</div><div class="kpi-value">− 1 712 €</div></div>
+              </div>
+              <div class="screen-cols">
+                <div class="card card-flat"><div class="row-between small"><strong>Alimentation</strong><span class="num">312 / 420 €</span></div><div class="progress" style="margin:7px 0 10px"><span style="width:74%"></span></div><div class="row-between small"><strong>Transport</strong><span class="num">75 / 90 €</span></div><div class="progress" style="margin-top:7px"><span style="width:83%"></span></div></div>
+                <div class="card card-flat"><div class="row-between small"><strong>Vacances d’été</strong><span class="num">450 / 1 200 €</span></div><div class="progress" style="margin-top:7px"><span style="width:37%"></span></div><p class="small muted" style="margin:8px 0 0">Objectif d’épargne (exemple)</p></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="frame-laptop-base" aria-hidden="true"></div>
+      </figure>
+      <figure class="concept-fig" role="img" aria-label="Maquette conceptuelle d’un téléphone affichant un résumé du mois avec des montants fictifs">
+        <div class="frame-phone">
+          <div class="screen">
+            <div class="row-between"><strong class="screen-title">Ce mois-ci</strong><span class="badge badge-fict">Concept</span></div>
+            <div class="kpi main"><div class="kpi-label">Reste à dépenser</div><div class="kpi-value">737,60 €</div><div class="kpi-hint">sur 2 450 € de revenus</div></div>
+            <ul class="screen-list">
+              <li><span>Supermarché</span><span class="num neg-text">− 54,20 €</span></li>
+              <li><span>Salaire</span><span class="num pos-text">+ 2 450,00 €</span></li>
+              <li><span>Abonnement musique</span><span class="num neg-text">− 9,99 €</span></li>
+            </ul>
+          </div>
+        </div>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt" aria-labelledby="apercu-title">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Aperçu de l’application</span>
+      <h2 id="apercu-title">Une interface claire, pensée pour l’essentiel</h2>
+      <p class="lead">Illustrations inspirées de l’interface visée, avec des valeurs inventées. Pour les manipuler vous-même, ouvrez le <a href="{{href:simulateur}}">simulateur</a>.</p>
+    </div>
+    <div data-tabs class="preview">
+      <div class="tabs" role="tablist" aria-label="Aperçus de l’application">
+        <button type="button" class="tab" role="tab" id="pv-t1" aria-controls="pv-p1" aria-selected="true">Tableau de bord</button>
+        <button type="button" class="tab" role="tab" id="pv-t2" aria-controls="pv-p2" aria-selected="false" tabindex="-1">Budgets</button>
+        <button type="button" class="tab" role="tab" id="pv-t3" aria-controls="pv-p3" aria-selected="false" tabindex="-1">Comptes</button>
+      </div>
+      <div class="tabpanel card" role="tabpanel" id="pv-p1" aria-labelledby="pv-t1">
+        <div class="preview-grid">
+          <div>
+            <div class="kpi main"><div class="kpi-label">Solde total (exemple)</div><div class="kpi-value">4 285,60 €</div><div class="kpi-hint">3 comptes fictifs</div></div>
+            <div class="console-kpis" style="margin-top:10px"><div class="kpi pos"><div class="kpi-label">Revenus</div><div class="kpi-value">+ 2 450 €</div></div><div class="kpi neg"><div class="kpi-label">Dépenses</div><div class="kpi-value">− 1 712 €</div></div><div class="kpi"><div class="kpi-label">Épargne</div><div class="kpi-value">30 %</div></div></div>
+          </div>
+          <figure class="mini-chart" aria-label="Évolution fictive du solde sur six mois : de 3 120 € à 4 286 €">
+            <svg viewBox="0 0 320 150" role="img" aria-label="Courbe fictive du solde sur six mois, en hausse"><title>Solde sur six mois (fictif)</title><defs><linearGradient id="mc1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5278F6" stop-opacity=".28"/><stop offset="1" stop-color="#5278F6" stop-opacity="0"/></linearGradient></defs><path d="M10 120 L70 104 L130 110 L190 78 L250 62 L310 34 V140 H10Z" fill="url(#mc1)"/><path d="M10 120 L70 104 L130 110 L190 78 L250 62 L310 34" fill="none" stroke="#3158CF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><g fill="#fff" stroke="#3158CF" stroke-width="2.5"><circle cx="10" cy="120" r="4"/><circle cx="70" cy="104" r="4"/><circle cx="130" cy="110" r="4"/><circle cx="190" cy="78" r="4"/><circle cx="250" cy="62" r="4"/><circle cx="310" cy="34" r="4"/></g></svg>
+            <figcaption class="small muted">Solde en fin de mois, sur six mois — valeurs fictives : 3 120 €, 3 410 €, 3 290 €, 3 770 €, 4 020 €, 4 286 €.</figcaption>
+          </figure>
+        </div>
+      </div>
+      <div class="tabpanel card" role="tabpanel" id="pv-p2" aria-labelledby="pv-t2" hidden>
+        <div class="grid grid-2">
+          <div><div class="row-between small"><strong>Logement</strong><span class="num">780 € / 780 €</span></div><div class="progress" style="margin:8px 0 16px"><span style="width:100%"></span></div>
+            <div class="row-between small"><strong>Alimentation</strong><span class="num">312 € / 420 €</span></div><div class="progress" style="margin:8px 0 16px"><span style="width:74%"></span></div></div>
+          <div><div class="row-between small"><strong>Transport</strong><span class="num">75 € / 90 €</span></div><div class="progress" style="margin:8px 0 16px"><span style="width:83%"></span></div>
+            <div class="row-between small"><strong>Loisirs</strong><span class="num">168 € / 150 €</span></div><div class="progress over" style="margin:8px 0 6px"><span style="width:100%"></span></div><p class="small muted" style="margin:0">Dépassement de 18 € — signalé par un motif hachuré et par du texte.</p></div>
+        </div>
+      </div>
+      <div class="tabpanel card" role="tabpanel" id="pv-p3" aria-labelledby="pv-t3" hidden>
+        <div class="grid grid-3">
+          <div class="kpi"><div class="kpi-label">Compte courant</div><div class="kpi-value">1 842,10 €</div><div class="kpi-hint">EUR · exemple fictif</div></div>
+          <div class="kpi"><div class="kpi-label">Livret</div><div class="kpi-value">2 150,00 €</div><div class="kpi-hint">EUR · exemple fictif</div></div>
+          <div class="kpi"><div class="kpi-label">Espèces</div><div class="kpi-value">293,50 €</div><div class="kpi-hint">EUR · exemple fictif</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="avantages-title">
+  <div class="container">
+    <div class="section-head center">
+      <span class="eyebrow">Les avantages</span>
+      <h2 id="avantages-title">Six raisons de s’y retrouver</h2>
+    </div>
+    <div class="grid grid-3">
+      <a class="card card-link card-hover" href="{{href:fonctionnalites}}#gestion"><span class="feature-icon">{{icon:layers}}</span><h3>Vision globale</h3><p class="muted">Tous vos comptes et leur solde total au même endroit.</p></a>
+      <a class="card card-link card-hover" href="{{href:fonctionnalites}}#organisation"><span class="feature-icon">{{icon:tag}}</span><h3>Organisation</h3><p class="muted">Catégories, recherche, historique : retrouver chaque opération.</p></a>
+      <a class="card card-link card-hover" href="{{href:fonctionnalites}}#f-budgets"><span class="feature-icon">{{icon:pie}}</span><h3>Budgets</h3><p class="muted">Un plafond par catégorie et des dépassements signalés clairement.</p></a>
+      <a class="card card-link card-hover" href="{{href:fonctionnalites}}#f-objectifs"><span class="feature-icon">{{icon:target}}</span><h3>Objectifs</h3><p class="muted">Donner un but à son épargne et en voir la progression.</p></a>
+      <a class="card card-link card-hover" href="{{href:fonctionnalites}}#analyse"><span class="feature-icon">{{icon:line}}</span><h3>Analyse</h3><p class="muted">Statistiques et graphiques lisibles, avec leurs valeurs en texte.</p></a>
+      <a class="card card-link card-hover" href="{{href:securite}}"><span class="feature-icon">{{icon:shield}}</span><h3>Confidentialité</h3><p class="muted">Des données conservées sur l’appareil, sans connexion bancaire imposée.</p></a>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt" aria-labelledby="fonctions-title">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Fonctionnalités</span>
+      <h2 id="fonctions-title">Huit familles de fonctions, chacune avec son statut réel</h2>
+      <p class="lead">Rien n’est présenté comme disponible tant que ce n’est pas le cas. Chaque carte mène à sa fiche détaillée.</p>
+    </div>
+    <div class="grid grid-4 feature-grid">
+      <a class="card card-link card-hover" href="{{href:fonctionnalites}}#f-comptes"><span class="feature-icon">{{icon:wallet}}</span><h3>Comptes</h3>{{fstatus:comptes}}</a>
+      <a class="card card-link card-hover" href="{{href:fonctionnalites}}#f-transactions"><span class="feature-icon">{{icon:list}}</span><h3>Transactions</h3>{{fstatus:transactions}}</a>
+      <a class="card card-link card-hover" href="{{href:fonctionnalites}}#f-budgets"><span class="feature-icon">{{icon:pie}}</span><h3>Budgets</h3>{{fstatus:budgets}}</a>
+      <a class="card card-link card-hover" href="{{href:fonctionnalites}}#f-objectifs"><span class="feature-icon">{{icon:target}}</span><h3>Objectifs</h3>{{fstatus:objectifs}}</a>
+      <a class="card card-link card-hover" href="{{href:fonctionnalites}}#f-statistiques"><span class="feature-icon">{{icon:line}}</span><h3>Statistiques</h3>{{fstatus:statistiques}}</a>
+      <a class="card card-link card-hover" href="{{href:ia}}"><span class="feature-icon">{{icon:sparkle}}</span><h3>IA KALIX</h3>{{fstatus:ia}}</a>
+      <a class="card card-link card-hover" href="{{href:banque}}"><span class="feature-icon">{{icon:bank}}</span><h3>Banque KALIX</h3>{{fstatus:import}}</a>
+      <a class="card card-link card-hover" href="{{href:fonctionnalites}}#f-sauvegardes"><span class="feature-icon">{{icon:download}}</span><h3>Sauvegardes</h3>{{fstatus:sauvegardes}}</a>
+    </div>
+    <p style="margin-top:28px"><a class="btn" href="{{href:fonctionnalites}}">Explorer toutes les fonctionnalités</a></p>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="ia-title">
+  <div class="container split-2">
+    <div>
+      <span class="eyebrow">IA KALIX</span>
+      <h2 id="ia-title">Une aide pour comprendre, pas pour décider à votre place</h2>
+      <p class="lead">L’IA KALIX est une orientation du projet : expliquer une évolution, résumer des dépenses, repérer une tendance. {{status:planned}} <strong>Elle n’est pas disponible aujourd’hui.</strong></p>
+      <p class="muted">Les calculs financiers restent déterministes : ce sont toujours les mêmes opérations qui produisent les mêmes chiffres. L’IA n’aurait qu’un rôle d’explication, et elle peut se tromper.</p>
+      <p><a class="btn" href="{{href:ia}}">Comprendre l’approche</a></p>
+    </div>
+    <div class="flow" role="group" aria-label="Schéma de principe : vos données, calcul déterministe, explication par l’IA">
+      <div class="flow-step"><span class="feature-icon">{{icon:database}}</span><strong>Vos données</strong><span class="small muted">Opérations, budgets</span></div>
+      <span class="flow-arrow" aria-hidden="true">{{icon:arrow}}</span>
+      <div class="flow-step"><span class="feature-icon">{{icon:sliders}}</span><strong>Calcul déterministe</strong><span class="small muted">Mêmes données, mêmes résultats</span></div>
+      <span class="flow-arrow" aria-hidden="true">{{icon:arrow}}</span>
+      <div class="flow-step flow-step-soft"><span class="feature-icon">{{icon:sparkle}}</span><strong>Explication</strong><span class="small muted">Rôle visé de l’IA</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt" aria-labelledby="banque-title">
+  <div class="container split-2 split-2-rev">
+    <div class="flow" role="group" aria-label="Schéma de principe : trois façons d’obtenir ses données, dont aucune connexion bancaire imposée">
+      <div class="flow-step"><span class="feature-icon">{{icon:list}}</span><strong>Saisie manuelle</strong><span class="small muted">Principe de base</span></div>
+      <div class="flow-step"><span class="feature-icon">{{icon:upload}}</span><strong>Import de fichiers</strong><span class="small muted">{{status:planned}}</span></div>
+      <div class="flow-step flow-step-dashed"><span class="feature-icon">{{icon:bank}}</span><strong>Connexion bancaire</strong><span class="small muted">Non disponible · jamais imposée</span></div>
+    </div>
+    <div>
+      <span class="eyebrow">Banque KALIX</span>
+      <h2 id="banque-title">Votre banque, sans vous demander vos accès</h2>
+      <p class="lead">Aucune connexion bancaire n’est disponible ni annoncée, et aucun établissement compatible n’est listé. Le site ne vous demandera jamais d’identifiant bancaire.</p>
+      <p><a class="btn" href="{{href:banque}}">Voir l’état des intégrations</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="conf-title">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Confidentialité</span>
+      <h2 id="conf-title">Des principes clairs, des statuts honnêtes</h2>
+      <p class="lead">Aucun logiciel n’est invulnérable : KALIX ne promet pas une sécurité absolue. Voici ce qui est visé, et son état réel.</p>
+    </div>
+    <div class="grid grid-3">
+      <div class="card"><span class="feature-icon">{{icon:database}}</span><h3>Stockage local</h3><p class="muted">Les données financières restent sur votre appareil.</p>{{fstatus:stockage-local}}</div>
+      <div class="card"><span class="feature-icon">{{icon:lock}}</span><h3>Chiffrement</h3><p class="muted">Protection des données au repos, documentée une fois vérifiée.</p>{{fstatus:chiffrement}}</div>
+      <div class="card"><span class="feature-icon">{{icon:download}}</span><h3>Sauvegardes</h3><p class="muted">Des copies de sécurité que vous contrôlez.</p>{{fstatus:sauvegardes}}</div>
+    </div>
+    <p style="margin-top:28px"><a class="btn" href="{{href:securite}}">Lire les principes et leur statut</a></p>
+  </div>
+</section>
+
+<section class="section section-alt" aria-labelledby="compat-title">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Compatibilité</span>
+      <h2 id="compat-title">Sept catégories d’appareils, un statut pour chacune</h2>
+      <p class="lead">Aucune date de sortie n’est annoncée : un statut ne change que lorsqu’une étape est réellement franchie.</p>
+    </div>
+    {{platforms:summary}}
+    <p style="margin-top:28px"><a class="btn" href="{{href:compatibilite}}">Détail par appareil</a></p>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="sim-title">
+  <div class="container">
+    <div class="card card-dark sim-cta">
+      <div>
+        <span class="eyebrow" style="color:#E3E9FF">Disponible maintenant sur le site</span>
+        <h2 id="sim-title" style="color:#fff">Essayez KALIX dans votre navigateur</h2>
+        <p class="lead" style="color:#EEF2FF">Le simulateur reproduit l’expérience visée avec des données 100 % fictives : comptes, opérations, budgets, statistiques et objectifs, sans inscription. Le laboratoire propose en plus 80 outils de calcul pédagogiques.</p>
+        <div class="hero-actions"><a class="btn btn-light" href="{{href:simulateur}}">Ouvrir le simulateur</a><a class="btn btn-outline-light" href="{{href:laboratoire}}">Ouvrir le laboratoire</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-tight" aria-labelledby="faq-title">
+  <div class="container container-narrow">
+    <div class="section-head">
+      <span class="eyebrow">Questions fréquentes</span>
+      <h2 id="faq-title">En bref</h2>
+    </div>
+    {{faq:home}}
+    <p style="margin-top:24px"><a class="btn" href="{{href:faq}}">Toutes les questions</a> <a class="btn btn-ghost" href="{{href:aide}}">Centre d’aide</a></p>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="final-title">
+  <div class="container">
+    <div class="final-cta">
+      <h2 id="final-title">Voyez vos finances plus clairement.</h2>
+      <p class="lead">Découvrez le projet, ses principes et son état d’avancement réel.</p>
+      <div class="hero-actions" style="justify-content:center"><a class="btn btn-light" href="{{href:decouvrir}}">Découvrir KALIX</a><a class="btn btn-outline-light" href="{{href:telechargement}}">Voir la disponibilité</a></div>
+    </div>
+  </div>
+</section>

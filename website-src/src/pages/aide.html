@@ -1,0 +1,28 @@
+<!--meta {"description":"Centre d’aide KALIX : articles par thème — découverte, fonctionnalités, IA, banque, sécurité, compatibilité, installation, simulateur et dépannage — avec recherche.","crumbs":[]} -->
+<section class="page-hero">
+  <div class="container">
+    <!--crumbs-->
+    <span class="eyebrow">Centre d’aide</span>
+    <h1>Comment pouvons-nous aider ?</h1>
+    <p class="lead">Des articles courts, organisés par thème. Mise à jour : {{updated}}.</p>
+    <div class="field search" style="max-width:640px;margin-top:20px">
+      <label for="help-q">Rechercher un article</label>
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" style="top:auto;bottom:12px;transform:none"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4-4"/></svg>
+      <input class="input" type="search" id="help-q" data-filter-input="#help-list" data-filter-count="#help-count" autocomplete="off" placeholder="ex. exporter, statuts, empreinte…">
+      <button type="button" class="search-clear" data-filter-clear="#help-q" aria-label="Effacer la recherche" hidden>{{icon:close}}</button>
+    </div>
+  </div>
+</section>
+<section class="section-tight">
+  <div class="container">
+    <div class="grid grid-4" style="margin-bottom:28px">
+      <a class="card card-link card-hover" href="{{href:faq}}"><h2 style="font-size:1.1rem">Questions fréquentes</h2><p class="muted small">Réponses rapides, avec recherche.</p></a>
+      <a class="card card-link card-hover" href="{{href:tutoriels}}"><h2 style="font-size:1.1rem">Tutoriels</h2><p class="muted small">Guides pas à pas.</p></a>
+      <a class="card card-link card-hover" href="{{href:documentation}}"><h2 style="font-size:1.1rem">Documentation</h2><p class="muted small">Ressources disponibles.</p></a>
+      <a class="card card-link card-hover" href="{{href:formules}}"><h2 style="font-size:1.1rem">Formules</h2><p class="muted small">Calculs de chaque simulateur.</p></a>
+    </div>
+    {{help:chips}}
+    <p id="help-count" class="small muted" aria-live="polite"></p>
+    {{help:list}}
+  </div>
+</section>

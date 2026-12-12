@@ -1,9 +1,10 @@
-# website/ — Site officiel KALIX
+# website/ — Site officiel KALIX (sortie générée, à publier sur Cloudflare Pages)
 
-**Statut : non commencé.** Ce dossier accueillera le site statique de présentation et de téléchargement, publié sur Cloudflare Pages (répertoire de sortie : `website`).
+**Ne pas éditer à la main : ce dossier est produit par `website-src/`.**
 
-- Contenu attendu : [../docs/WEBSITE_SPECIFICATIONS.md](../docs/WEBSITE_SPECIFICATIONS.md)
-- Choix techniques : [../docs/WEBSITE_ARCHITECTURE.md](../docs/WEBSITE_ARCHITECTURE.md)
-- Base de départ identifiée (hors dépôt) : `/Users/loisberquier/KALIX/apps/web/site web.zip` — site statique TENΛ Budget à rebaptiser, sans `app.html` / `app.js`.
-
-Aucune page ne doit être publiée sans accord de Loïs.
+- Source du générateur (récupérée de `~/Downloads/KALIX_SITE_COMPLET.zip`, 6 déc. 2026) : `../website-src/` — données dans `src/data/`, pages dans `src/pages/`, traductions dans `src/i18n/` (7 langues).
+- Surcouche v2 (thème sombre/clair, logo prismatique, recherche globale, feuille de route, 5 pages modules) : `../website-src/v2/`.
+- Reconstruire : `cd ../website-src && node build-all.mjs` (ajouter `SITE_URL=https://…` pour canonical + sitemap).
+- Cloudflare Pages : preset None, pas de commande de build, répertoire de sortie = ce dossier (`website`).
+- Suivi : [KALIX_AUDIT.md](KALIX_AUDIT.md). Aucune publication sans accord de Loïs.
+- `_build/` : ancienne copie de travail des scripts v2 (référence : `website-src/v2/`), exclue du zip.

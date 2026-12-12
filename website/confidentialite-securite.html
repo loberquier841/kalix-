@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="fr" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Confidentialité et sécurité — KALIX</title>
+  <meta name="description" content="Confidentialité et sécurité de KALIX : ce qui est en place sur le site, et le statut réel des principes visés pour l’application — stockage local, chiffrement, sauvegardes, IA, synchronisation.">
+  
+  <link rel="canonical" href="https://kalix-site-presentation.pages.dev/confidentialite-securite.html">
+  <link rel="alternate" hreflang="fr" href="https://kalix-site-presentation.pages.dev/confidentialite-securite.html">
+  <link rel="alternate" hreflang="en" href="https://kalix-site-presentation.pages.dev/en/confidentialite-securite.html">
+  <link rel="alternate" hreflang="de" href="https://kalix-site-presentation.pages.dev/de/confidentialite-securite.html">
+  <link rel="alternate" hreflang="nl" href="https://kalix-site-presentation.pages.dev/nl/confidentialite-securite.html">
+  <link rel="alternate" hreflang="es" href="https://kalix-site-presentation.pages.dev/es/confidentialite-securite.html">
+  <link rel="alternate" hreflang="pt" href="https://kalix-site-presentation.pages.dev/pt/confidentialite-securite.html">
+  <link rel="alternate" hreflang="it" href="https://kalix-site-presentation.pages.dev/it/confidentialite-securite.html">
+  <link rel="alternate" hreflang="x-default" href="https://kalix-site-presentation.pages.dev/confidentialite-securite.html">
+  <meta name="theme-color" content="#0B0C0F">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:site_name" content="KALIX">
+  <meta property="og:title" content="Confidentialité et sécurité — KALIX">
+  <meta property="og:description" content="Confidentialité et sécurité de KALIX : ce qui est en place sur le site, et le statut réel des principes visés pour l’application — stockage local, chiffrement, sauvegardes, IA, synchronisation.">
+  <meta property="og:url" content="https://kalix-site-presentation.pages.dev/confidentialite-securite.html">
+  <meta property="og:image" content="https://kalix-site-presentation.pages.dev/assets/img/og-kalix.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="KALIX — Vos finances, plus claires.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/img/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.json">
+  <script src="assets/js/theme.js"></script>
+  <link rel="stylesheet" href="assets/css/kalix.css?v=20261212mxkju4x1">
+  <link rel="stylesheet" href="assets/css/kalix-v2.css?v=20261212mxkju4x1">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"KALIX","inLanguage":"fr-FR","description":"KALIX est une application de gestion financière personnelle pensée pour être privée, locale et lisible. Découvrez le projet, ses fonctionnalités et essayez la démonstration interactive.","url":"https://kalix-site-presentation.pages.dev"}</script>
+</head>
+<body data-page="securite" data-root="">
+<div class="ambient" aria-hidden="true"></div><div class="grain" aria-hidden="true"></div><div id="cursor-glow" aria-hidden="true"></div>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+<header class="site-header">
+  <div class="container nav">
+    <a href="index.html" class="brand" aria-label="KALIX — accueil"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" width="36" height="36" focusable="false"><path d="M32 3 56 17 32 32z" fill="#E8D09A"/><path d="M56 17v28L32 32z" fill="#A98A4E"/><path d="M56 45 32 61 32 32z" fill="#C9A45C"/><path d="M32 61 8 45 32 32z" fill="#3A3B44"/><path d="M8 45V17l24 15z" fill="#23242A"/><path d="M8 17 32 3v29z" fill="#5A5C66"/><path d="M24 20v24M25 32l13-12M28 30l11 14" fill="none" stroke="#0B0C0F" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/></svg></span><span class="brand-word">KALIX</span></a>
+    <nav aria-label="Navigation principale" class="nav-wrap">
+      <div class="nav-panel" id="nav-panel">
+        <ul class="nav-menu">
+          <li><a href="decouvrir.html">Découvrir</a></li>
+          <li><a href="fonctionnalites.html">Fonctionnalités</a></li>
+          <li><a href="ia-kalix.html">IA KALIX</a></li>
+          <li><a href="banque-kalix.html">Banque KALIX</a></li>
+          <li><a href="confidentialite-securite.html" aria-current="page">Confidentialité</a></li>
+          <li><a href="compatibilite.html">Compatibilité</a></li>
+          <li><a href="aide.html">Aide</a></li>
+        </ul>
+        <div class="nav-cta-mobile"><a class="btn btn-primary" href="simulateur.html">Essayer le simulateur</a></div>
+      </div>
+    </nav>
+    <div class="nav-actions">
+      <details class="lang-switch"><summary><span class="visually-hidden">Langue :</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg><span aria-hidden="true">FR</span></summary><ul><li><a href="confidentialite-securite.html" lang="fr" hreflang="fr" aria-current="true">Français</a></li><li><a href="en/confidentialite-securite.html" lang="en" hreflang="en">English</a></li><li><a href="de/confidentialite-securite.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="nl/confidentialite-securite.html" lang="nl" hreflang="nl">Nederlands</a></li><li><a href="es/confidentialite-securite.html" lang="es" hreflang="es">Español</a></li><li><a href="pt/confidentialite-securite.html" lang="pt" hreflang="pt">Português</a></li><li><a href="it/confidentialite-securite.html" lang="it" hreflang="it">Italiano</a></li></ul></details>
+      <a class="btn btn-primary btn-sm nav-cta" href="simulateur.html">Essayer le simulateur</a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-panel" aria-label="Ouvrir le menu"><span></span></button>
+    </div>
+  </div>
+</header>
+<main id="contenu" class="page" tabindex="-1">
+<section class="page-hero">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Fil d’Ariane"><ol><li><a href="index.html">Accueil</a></li><li aria-current="page">Confidentialité</li></ol></nav>
+    <span class="eyebrow">Confidentialité et sécurité</span>
+    <h1>Des principes clairs, des statuts honnêtes</h1>
+    <p class="lead">Aucun logiciel n’est invulnérable. Plutôt qu’une promesse absolue, voici ce qui est réellement en place sur ce site, et ce qui est visé pour l’application, avec l’état de chaque point.</p>
+    <div class="card card-flat" style="margin-top:20px;max-width:900px"><h2 style="font-size:1rem;margin-bottom:10px">Comment lire les statuts</h2><ul class="legend-status"><li><span class="badge badge-ok">Disponible</span> <span class="small muted">Utilisable aujourd’hui.</span></li><li><span class="badge badge-dev">En développement</span> <span class="small muted">En cours de réalisation, non publié.</span></li><li><span class="badge badge-exp">En préparation</span> <span class="small muted">Étape de préparation en cours (par exemple une première publication).</span></li><li><span class="badge badge-plan">Prévu</span> <span class="small muted">Envisagé, pas encore commencé ou pas encore documenté.</span></li><li><span class="badge badge-na">Non disponible</span> <span class="small muted">Pas disponible aujourd’hui, sans calendrier annoncé.</span></li></ul><p class="small muted" style="margin:10px 0 0">Un principe n’est « disponible » que s’il est implémenté <strong>et</strong> vérifié. Un objectif de sécurité n’est pas une garantie.</p></div>
+  </div>
+</section>
+
+<section class="section-tight" aria-labelledby="site">
+  <div class="container">
+    <div class="section-head"><span class="eyebrow">Sur ce site — en place et vérifié</span><h2 id="site">Ce que fait le site, et ce qu’il ne fait pas</h2></div>
+    <div class="grid grid-2">
+      <div class="card"><span class="feature-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></span><h3>Calculs dans votre navigateur <span class="badge badge-ok">Disponible</span></h3><p class="muted">Le simulateur et le laboratoire n’envoient aucune donnée saisie à un serveur. Aucun formulaire du site ne transmet d’information.</p></div>
+      <div class="card"><span class="feature-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><h3>Aucun traceur <span class="badge badge-ok">Disponible</span></h3><p class="muted">Pas de publicité, pas de mesure d’audience, pas de cookie déposé par le site, pas de police ni de script hébergé par un tiers.</p></div>
+      <div class="card"><span class="feature-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg></span><h3>Stockage local maîtrisé <span class="badge badge-ok">Disponible</span></h3><p class="muted">Seules vos préférences et vos données fictives peuvent être conservées dans ce navigateur, et seulement si vous utilisez la fonction correspondante.</p>
+        <p class="small"><button type="button" class="btn btn-sm" data-clear-local>Effacer les données KALIX de ce navigateur</button></p>
+        <p class="small muted">Actuellement enregistré : <span id="local-keys">—</span></p></div>
+      <div class="card"><span class="feature-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><h3>Protections techniques du site <span class="badge badge-ok">Disponible</span></h3><p class="muted">Connexion chiffrée (HTTPS) fournie par l’hébergeur, politique de sécurité du contenu n’autorisant que les scripts du site, échappement systématique des textes saisis, en-têtes de sécurité.</p></div>
+    </div>
+    <div class="callout callout-danger" style="margin-top:20px"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2h.01"/></svg><p><strong>Le site ne vous demandera jamais d’identifiant ou de mot de passe bancaire, de numéro de carte, de RIB ou de document personnel.</strong> Si une page le fait, ce n’est pas le site officiel.</p></div>
+  </div>
+</section>
+
+<section class="section-tight section-alt" aria-labelledby="schemas">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Schémas de principe</span>
+      <h2 id="schemas">Où vont les données ?</h2>
+      <p class="lead">Ces schémas décrivent les principes visés pour l’application. Ils seront ajustés pour correspondre exactement à l’architecture vérifiée.</p>
+    </div>
+    <div class="grid grid-2">
+      <figure class="card schema">
+        <figcaption><h3>Stockage et protection <span class="badge badge-dev">En développement</span></h3></figcaption>
+        <div class="flow" role="group" aria-label="Schéma : vos saisies sont enregistrées sur l’appareil, protégées au repos, sans serveur KALIX">
+          <div class="flow-step"><span class="feature-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></span><strong>Vos saisies</strong></div>
+          <span class="flow-arrow" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+          <div class="flow-step"><span class="feature-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><strong>Protection au repos</strong><span class="small muted">À documenter</span></div>
+          <span class="flow-arrow" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+          <div class="flow-step"><span class="feature-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg></span><strong>Votre appareil</strong></div>
+        </div>
+        <p class="small muted">Principe visé : aucune donnée financière n’est envoyée à un serveur KALIX.</p>
+      </figure>
+      <figure class="card schema">
+        <figcaption><h3>Sauvegarde et restauration <span class="badge badge-dev">En développement</span></h3></figcaption>
+        <div class="flow" role="group" aria-label="Schéma : une copie de sauvegarde est créée par l’utilisateur et rangée où il le décide, puis restaurable">
+          <div class="flow-step"><span class="feature-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg></span><strong>Vos données</strong></div>
+          <span class="flow-arrow" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+          <div class="flow-step"><span class="feature-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11m0 0-4-4m4 4 4-4M4 20h16"/></svg></span><strong>Copie</strong><span class="small muted">Vous décidez où</span></div>
+          <span class="flow-arrow" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+          <div class="flow-step"><span class="feature-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 16V5m0 0-4 4m4-4 4 4M4 20h16"/></svg></span><strong>Restauration</strong></div>
+        </div>
+        <p class="small muted">Principe visé : la sauvegarde reste sous le contrôle de l’utilisateur.</p>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="section-tight" aria-labelledby="app">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Pour l’application — principes visés</span>
+      <h2 id="app">Statut réel de chaque principe</h2>
+      <p class="lead">L’application n’est pas publiée. Ces principes orientent son développement ; ils ne constituent pas une garantie tant qu’ils ne sont pas implémentés et vérifiés.</p>
+    </div>
+    <div class="table-wrap"><table class="table">
+      <caption class="visually-hidden">Principes de confidentialité et de sécurité de l’application et statut</caption>
+      <thead><tr><th scope="col">Domaine</th><th scope="col">Ce que cela signifie</th><th scope="col">Statut</th></tr></thead>
+      <tbody>
+        <tr><td data-label="Domaine">Stockage</td><td data-label="Sens">Données financières conservées sur l’appareil de l’utilisateur.</td><td data-label="Statut"><span class="badge badge-dev">En développement</span></td></tr>
+        <tr><td data-label="Domaine">Traitement local</td><td data-label="Sens">Les calculs se font sur l’appareil ; aucune connexion bancaire n’est imposée.</td><td data-label="Statut"><span class="badge badge-dev">En développement</span></td></tr>
+        <tr><td data-label="Domaine">Chiffrement</td><td data-label="Sens">Protection des données au repos. L’algorithme sera documenté une fois vérifié.</td><td data-label="Statut"><span class="badge badge-dev">En développement</span></td></tr>
+        <tr><td data-label="Domaine">Gestion des clés</td><td data-label="Sens">Comment les clés sont créées, stockées et récupérées : à documenter à l’implémentation.</td><td data-label="Statut"><span class="badge badge-plan">Prévu</span></td></tr>
+        <tr><td data-label="Domaine">Verrouillage</td><td data-label="Sens">Protéger l’accès à l’application sur l’appareil.</td><td data-label="Statut"><span class="badge badge-plan">Prévu</span></td></tr>
+        <tr><td data-label="Domaine">Sauvegardes</td><td data-label="Sens">Copies de sécurité sous le contrôle de l’utilisateur.</td><td data-label="Statut"><span class="badge badge-dev">En développement</span></td></tr>
+        <tr><td data-label="Domaine">Restauration</td><td data-label="Sens">Retrouver ses données, sans écrasement silencieux.</td><td data-label="Statut"><span class="badge badge-dev">En développement</span></td></tr>
+        <tr><td data-label="Domaine">Import et export</td><td data-label="Sens">Import de fichiers fournis par l’utilisateur ; export dans un format ouvert, à tout moment.</td><td data-label="Statut"><span class="badge badge-plan">Prévu</span></td></tr>
+        <tr><td data-label="Domaine">IA</td><td data-label="Sens">Traitement et données concernés à documenter avant toute mise à disposition.</td><td data-label="Statut"><span class="badge badge-plan">Prévu</span></td></tr>
+        <tr><td data-label="Domaine">Synchronisation</td><td data-label="Sens">Aucune synchronisation entre appareils n’est annoncée.</td><td data-label="Statut"><span class="badge badge-na">Non disponible</span></td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="section-tight section-alt" aria-labelledby="limites">
+  <div class="container container-narrow">
+    <div class="section-head"><span class="eyebrow">Limites et informations juridiques</span><h2 id="limites">Ce que nous ne promettons pas</h2></div>
+    <ul class="check-list">
+      <li>Aucune sécurité absolue n’est promise : un appareil perdu, volé ou compromis expose ses données.</li>
+      <li>Aucune certification ni audit n’est revendiqué à ce jour.</li>
+      <li>Les affirmations de cette page seront mises à jour uniquement après vérification.</li>
+    </ul>
+    <p>Le détail des traitements liés au site figure dans la <a href="politique-confidentialite.html">politique de confidentialité</a> et les <a href="mentions-legales.html">mentions légales</a>.</p>
+  </div>
+</section>
+
+</main>
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a href="index.html" class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" width="36" height="36" focusable="false"><path d="M32 3 56 17 32 32z" fill="#E8D09A"/><path d="M56 17v28L32 32z" fill="#A98A4E"/><path d="M56 45 32 61 32 32z" fill="#C9A45C"/><path d="M32 61 8 45 32 32z" fill="#3A3B44"/><path d="M8 45V17l24 15z" fill="#23242A"/><path d="M8 17 32 3v29z" fill="#5A5C66"/><path d="M24 20v24M25 32l13-12M28 30l11 14" fill="none" stroke="#0B0C0F" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/></svg></span><span class="brand-word">KALIX</span></a>
+        <p>Application de gestion financière personnelle, privée et locale. <strong>Elle est en développement : aucune version n’est publiée.</strong></p>
+      </div>
+      <div><h2>Découvrir</h2><ul><li><a href="decouvrir.html">Découvrir</a></li><li><a href="fonctionnalites.html">Fonctionnalités</a></li><li><a href="ia-kalix.html">IA KALIX</a></li><li><a href="banque-kalix.html">Banque KALIX</a></li><li><a href="compatibilite.html">Compatibilité</a></li></ul></div>
+      <div><h2>Essayer</h2><ul><li><a href="simulateur.html">Simulateur</a></li><li><a href="laboratoire.html">Laboratoire</a></li><li><a href="laboratoire-formules.html">Formules</a></li><li><a href="telechargement.html">Téléchargements</a></li></ul></div>
+      <div><h2>Aide</h2><ul><li><a href="aide.html">Aide</a></li><li><a href="faq.html">FAQ</a></li><li><a href="tutoriels.html">Tutoriels</a></li><li><a href="documentation.html">Documentation</a></li><li><a href="journal.html">Journal</a></li></ul></div>
+      <div><h2>Confiance</h2><ul><li><a href="confidentialite-securite.html">Confidentialité</a></li><li><a href="politique-confidentialite.html">Politique de confidentialité</a></li><li><a href="mentions-legales.html">Mentions légales</a></li></ul></div>
+      <div><!--kalix-v2-mods--><h2>Modules</h2><ul><li><a href="planificateur.html">Planificateur d’épargne</a></li><li><a href="glossaire.html">Glossaire financier</a></li><li><a href="comptes-transactions.html">Comptes et transactions</a></li><li><a href="budgets.html">Budgets</a></li><li><a href="epargne.html">Épargne et objectifs</a></li><li><a href="statistiques.html">Statistiques</a></li><li><a href="a-propos.html">À propos de KALIX</a></li></ul></div>
+    </div>
+    <div class="footer-bottom">
+      <span>© <span data-year>2026</span> KALIX — site officiel · Mis à jour le 2026-12-06. Simulations pédagogiques, sans conseil financier.</span>
+      <span><button type="button" class="btn btn-sm btn-ghost" data-motion-toggle style="min-height:32px">Réduire les animations</button></span>
+    </div>
+  </div>
+</footer>
+<script src="assets/js/site.js?v=20261212mxkju4x1" defer></script>
+<script src="assets/js/kalix-v2.js?v=20261212mxkju4x1" defer></script>
+<script src="assets/js/effects.js?v=20261212mxkju4x1" defer></script>
+<script src="assets/js/transitions.js?v=20261212mxkju4x1" defer></script>
+<script src="assets/js/text-lite.js?v=20261212mxkju4x1" defer></script>
+<script src="assets/js/pwa.js?v=20261212mxkju4x1" defer></script>
+<script src="assets/js/wow.js?v=20261212mxkju4x1" defer></script>
+</body>
+</html>

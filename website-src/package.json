@@ -1,0 +1,13 @@
+{
+  "name": "kalix-site",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Site officiel de présentation de KALIX (statique, sans dépendance).",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && node tests/verify.mjs",
+    "serve": "node tests/serve.mjs"
+  },
+  "engines": { "node": ">=18" }
+}

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'kalix_motion.dart';
 import 'tena_theme.dart';
 
 /// Couleurs sémantiques de TENΛ Budget, adaptées à chaque thème.
@@ -272,6 +273,14 @@ ThemeData _applyComponents(ThemeData base, ColorScheme scheme,
       scrolledUnderElevation: 0,
       centerTitle: false,
     ),
+    pageTransitionsTheme: const PageTransitionsTheme(builders: {
+      TargetPlatform.android: KalixPageTransitions(),
+      TargetPlatform.iOS: KalixPageTransitions(),
+      TargetPlatform.macOS: KalixPageTransitions(),
+      TargetPlatform.windows: KalixPageTransitions(),
+      TargetPlatform.linux: KalixPageTransitions(),
+      TargetPlatform.fuchsia: KalixPageTransitions(),
+    }),
     cardTheme: CardThemeData(
       color: cardColor,
       elevation: 0,

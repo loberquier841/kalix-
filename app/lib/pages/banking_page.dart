@@ -90,6 +90,13 @@ class _BankingPageState extends State<BankingPage> {
       _bankConfigured = true;
       _connections = connections;
       _bankError = null;
+      if (connections.isNotEmpty && _institutions.isEmpty) {
+        // Chargement silencieux : seul le nom de la banque en profite, une
+        // erreur ici ne doit pas gêner l'affichage des connexions.
+        next.listInstitutions().then((list) {
+          if (mounted) setState(() => _institutions = list);
+        }).catchError((_) {});
+      }
     } on RemoteBankServiceException catch (error) {
       next?.dispose();
       if (!mounted || !context.mounted) return;
@@ -310,7 +317,7 @@ class _BankingPageState extends State<BankingPage> {
     }
   }
 
-  Future<void> _syncConnection(BankConnection connection) async {
+  Future<void> _syncConnection(BankConnection connection, {bool pickAccount = false}) async {
     final service = _bankService;
     if (service == null) return;
     if (_balances.isEmpty) {
@@ -321,16 +328,26 @@ class _BankingPageState extends State<BankingPage> {
       );
       return;
     }
-    final account = await showDialog<AccountBalance>(
-      context: context,
-      builder: (_) => _AccountPickerDialog(accounts: _balances),
-    );
-    if (account == null) return;
+    String? accountId = connection.linkedAccountId;
+    final stillExists = accountId != null &&
+        _balances.any((b) => b.account.id == accountId);
+    if (pickAccount || !stillExists) {
+      final account = await showDialog<AccountBalance>(
+        context: context,
+        builder: (_) => _AccountPickerDialog(accounts: _balances),
+      );
+      if (account == null) return;
+      accountId = account.account.id;
+      connection = await service.linkAccount(
+        connectionId: connection.id,
+        accountId: accountId,
+      );
+    }
     setState(() => _bankBusy = true);
     try {
       final result = await service.importTransactions(
         connectionId: connection.id,
-        localAccountId: account.account.id,
+        localAccountId: accountId!,
       );
       if (!mounted || !context.mounted) return;
       await _load();
@@ -723,6 +740,22 @@ class _BankingPageState extends State<BankingPage> {
     );
   }
 
+  String _institutionName(String institutionId) {
+    for (final info in _institutions) {
+      if (info.id == institutionId) return info.name;
+    }
+    return institutionId;
+  }
+
+  String? _linkedAccountName(BankConnection connection) {
+    final accountId = connection.linkedAccountId;
+    if (accountId == null) return null;
+    for (final balance in _balances) {
+      if (balance.account.id == accountId) return balance.account.name;
+    }
+    return null;
+  }
+
   Widget _connectionTile(BankConnection connection) {
     final linked = connection.status == BankConnectionStatus.connected;
     final color = linked
@@ -730,6 +763,7 @@ class _BankingPageState extends State<BankingPage> {
         : connection.status == BankConnectionStatus.error
             ? TenaColors.danger
             : TenaColors.warning;
+    final linkedAccountName = _linkedAccountName(connection);
     return Container(
       padding: const EdgeInsets.all(TenaSpacing.sm),
       decoration: BoxDecoration(
@@ -744,7 +778,7 @@ class _BankingPageState extends State<BankingPage> {
             children: [
               Expanded(
                 child: Text(
-                  connection.institutionId,
+                  _institutionName(connection.institutionId),
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -764,6 +798,16 @@ class _BankingPageState extends State<BankingPage> {
                 ? 'Aucune synchronisation'
                 : 'Dernière synchronisation : ${connection.lastSyncAt!.toLocal()}',
             style: TenaLabels.body.copyWith(fontSize: 10.5),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            linkedAccountName == null
+                ? 'Aucun compte local lié pour le moment.'
+                : 'Lié au compte « $linkedAccountName ».',
+            style: TenaLabels.body.copyWith(
+              fontSize: 10.5,
+              fontStyle: linkedAccountName == null ? FontStyle.italic : FontStyle.normal,
+            ),
           ),
           if (connection.lastError != null)
             Padding(
@@ -792,6 +836,13 @@ class _BankingPageState extends State<BankingPage> {
                 icon: const Icon(Icons.sync, size: 20),
                 onPressed: linked && !_bankBusy
                     ? () => _syncConnection(connection)
+                    : null,
+              ),
+              IconButton(
+                tooltip: 'Changer le compte local lié',
+                icon: const Icon(Icons.swap_horiz, size: 20),
+                onPressed: linked && !_bankBusy
+                    ? () => _syncConnection(connection, pickAccount: true)
                     : null,
               ),
               IconButton(

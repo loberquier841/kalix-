@@ -192,6 +192,21 @@ class RemoteBankService {
 
   Future<List<BankConnection>> getConnections() => _db.getBankConnections();
 
+  /// Mémorise durablement le compte local associé à cette connexion, pour ne
+  /// plus redemander le choix à chaque synchronisation.
+  Future<BankConnection> linkAccount({
+    required String connectionId,
+    required String accountId,
+  }) async {
+    final connection = await _findConnection(connectionId);
+    final updated = connection.copyWith(
+      settings: {...connection.settings, 'linkedAccountId': accountId},
+      updatedAt: DateTime.now().toUtc(),
+    );
+    await _db.updateBankConnection(updated);
+    return updated;
+  }
+
   static BankConnectionStatus _mapStatus(String raw) {
     switch (raw) {
       case 'LN':

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/kalix_motion.dart';
 import '../theme/tena_theme.dart';
 
 /// Barre de progression de budget, avec code couleur sémantique.
@@ -233,17 +234,20 @@ class TenaCard extends StatelessWidget {
       ),
     );
 
-    if (onTap == null) return content;
+    if (onTap == null) return KalixReveal(child: content);
 
     // Léger enfoncement tactile, sans animation lourde.
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: TenaRadius.lg,
-        splashColor: TenaColors.gold.withValues(alpha: 0.06),
-        highlightColor: TenaColors.gold.withValues(alpha: 0.04),
-        child: content,
+    return KalixReveal(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: TenaRadius.lg,
+          splashColor: TenaColors.gold.withValues(alpha: 0.10),
+          highlightColor: TenaColors.gold.withValues(alpha: 0.05),
+          hoverColor: TenaColors.gold.withValues(alpha: 0.05),
+          child: content,
+        ),
       ),
     );
   }

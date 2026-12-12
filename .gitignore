@@ -73,3 +73,8 @@ app/web/sqflite_sw.js
 
 # --- Web : sortie du build copiée pour le Worker ---
 deploy/web-worker/public/
+
+# --- Cloudflare Workers : cache local de wrangler (contient des métadonnées
+# de requête personnelles — ville, FAI, empreinte TLS — jamais à publier) ---
+deploy/web-worker/.wrangler/
+**/.wrangler/

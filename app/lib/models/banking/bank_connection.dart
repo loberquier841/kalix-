@@ -64,6 +64,10 @@ class BankConnection {
 
   bool get isConnected => status == BankConnectionStatus.connected;
 
+  /// Compte local associé de façon durable à cette connexion : mémorisé après
+  /// le premier choix pour éviter de le redemander à chaque synchronisation.
+  String? get linkedAccountId => settings['linkedAccountId'] as String?;
+
   BankConnection copyWith({
     BankConnectionStatus? status,
     Map<String, dynamic>? settings,

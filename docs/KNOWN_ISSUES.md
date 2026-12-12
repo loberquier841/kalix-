@@ -2,6 +2,12 @@
 
 Chaque entrée indique comment elle a été constatée. Priorité : P0 bloquant, P1 important, P2 dette.
 
+## P0 — Données personnelles commitées dans l'historique Git public (constaté le 2026-12-12, revue `/security-review`)
+
+`deploy/web-worker/.wrangler/cache/cf.json` (cache local de `wrangler`, commit `52b039c`) contient des métadonnées réelles d'une requête Cloudflare : ville, code postal, latitude/longitude, FAI (Orange S.A.), aléa TLS et une empreinte JA3/JA4. Le dépôt `github.com/loberquier841/kalix-` est **public** : ce fichier y est lisible par tout le monde.
+
+Fait le 2026-12-12 : `.wrangler/` ajouté à `.gitignore` (évite toute nouvelle fuite). **Pas fait, en attente d'autorisation de Loïs** : le fichier est encore présent dans l'historique du dépôt public ; il faut soit (a) `git rm --cached` + commit (le retire du futur mais reste lisible dans les anciens commits), soit (b) une réécriture d'historique (`git filter-repo`) puis `push --force` pour l'effacer réellement — opération destructive sur un dépôt déjà poussé, qui ne doit être lancée qu'avec l'accord explicite de Loïs pour cette opération précise (règle CLAUDE.md).
+
 ## ✅ RÉSOLU le 2026-12-06 (non commité) — compilation rétablie
 `flutter analyze` : 0 erreur, 0 avertissement (59 remarques « info ») ; `flutter test` : 391 réussis, 0 échec.
 Corrections : import `flutter/services.dart` dans `main.dart` ; `models/account.dart` et `services/account_service.dart` restaurés depuis `b8f688c` (la nouvelle version ouvrait une seconde base `kalix.db` non chiffrée et sans isolation `userId`, et dépendait d'`equatable` absent) ; accolade en trop dans `bank_provider_page.dart` ; constructeurs Powens/Enable Banking ; `UserPreferences` non-const ; imports de `secure_pairing_service.dart` et doublon `PeerInfo` ; validation de la clé publique Ed25519 dans `CryptoPairingService.registerPeer` (une clé malformée était acceptée) ; le registre bancaire refuse Powens/Enable Banking (`UnsupportedError`) faute d'intégration réelle.

@@ -73,6 +73,27 @@ class KalixCloudService {
   // ───────── primitives de chiffrement (publiques pour les tests) ─────────
   static Uint8List randomBytes(int n) => Uint8List.fromList(List<int>.generate(n, (_) => _rng.nextInt(256)));
 
+  /// Bornes acceptées pour le nombre d'itérations renvoyé par `/api/kdf`
+  /// (mêmes valeurs que `deploy/web-worker/src/api.js`). Sans ce plancher, un
+  /// serveur malveillant ou compromis pourrait renvoyer `iter: 1` et casser
+  /// le chiffrement de bout en bout en rendant le mot de passe cassable hors
+  /// ligne à grande vitesse (trouvé en revue de sécurité, 2026-12-12).
+  static const int _minIterations = 200000;
+  static const int _maxIterations = 5000000;
+
+  /// Valide et borne le nombre d'itérations reçu du serveur avant toute
+  /// dérivation de clé : ne jamais faire confiance au serveur pour ce paramètre.
+  static int _safeIterations(Object? raw) {
+    final value = raw is num ? raw.toInt() : -1;
+    if (value < _minIterations || value > _maxIterations) {
+      throw const CloudException(
+        'UNSAFE_KDF',
+        'Paramètres de chiffrement invalides reçus du serveur. Connexion refusée par sécurité.',
+      );
+    }
+    return value;
+  }
+
   static Future<SecretKey> _pbkdf2(String password, List<int> salt, int iter) =>
       Pbkdf2(macAlgorithm: Hmac.sha256(), iterations: iter, bits: 256).deriveKeyFromPassword(password: password, nonce: salt);
 
@@ -223,7 +244,7 @@ class KalixCloudService {
   Future<void> login(String email, String password) async {
     final e = email.trim().toLowerCase();
     final kdf = await _call('POST', '/api/kdf', body: {'email': e});
-    final (authKey, encKey) = await deriveFromPassword(password, base64.decode(base64.normalize(kdf['salt'] as String)), (kdf['iter'] as num).toInt());
+    final (authKey, encKey) = await deriveFromPassword(password, base64.decode(base64.normalize(kdf['salt'] as String)), _safeIterations(kdf['iter']));
     final r = await _call('POST', '/api/login', body: {'email': e, 'authKey': authKey, 'label': _label()});
     final dataKey = SecretKey(await open(encKey, r['wrappedKey'] as String));
     session = CloudSession(e, r['token'] as String, r['sessionId'] as String, dataKey);
@@ -256,7 +277,7 @@ class KalixCloudService {
     final s = session;
     if (s == null) throw const CloudException('NOT_LOGGED_IN', 'Non connecté.');
     final kdf = await _call('POST', '/api/kdf', body: {'email': s.email});
-    final (authKey, _) = await deriveFromPassword(password, base64.decode(base64.normalize(kdf['salt'] as String)), (kdf['iter'] as num).toInt());
+    final (authKey, _) = await deriveFromPassword(password, base64.decode(base64.normalize(kdf['salt'] as String)), _safeIterations(kdf['iter']));
     await _call('DELETE', '/api/account', body: {'authKey': authKey}, authed: true);
     session = null;
   }

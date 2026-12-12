@@ -4,18 +4,29 @@ import 'package:flutter/services.dart';
 import '../core/platform_info.dart';
 import '../models/backup_models.dart';
 import '../services/backup_service.dart';
+import '../services/cloud_server_settings.dart';
 import '../services/kalix_cloud_service.dart';
 import '../theme/tena_theme.dart';
 import '../widgets/tena_card.dart';
 
-/// Compte KALIX (version web) : connexion, création, clé de secours, sauvegarde chiffrée de bout en bout.
+/// Compte KALIX : connexion, création, clé de secours, sauvegarde chiffrée de bout en bout.
 /// Peu de texte, grandes zones tactiles, états explicites. Le serveur ne voit jamais les données en clair.
+///
+/// Sur le web, l'app et l'API partagent la même origine. Sur Mac/Linux/
+/// Windows, il n'y a pas d'origine web : sans [CloudServerSettings], le
+/// compte était injoignable sur ces plateformes et le même compte ne
+/// pouvait donc pas être retrouvé entre portable et PC.
 class CloudAccountPage extends StatefulWidget {
   const CloudAccountPage({super.key});
 
   /// Service partagé pendant la durée de vie de l'onglet (la session reste en mémoire seulement).
   static KalixCloudService? _shared;
-  static KalixCloudService get service => _shared ??= KalixCloudService(baseUrl: Uri.base.origin);
+  static KalixCloudService get service =>
+      _shared ??= KalixCloudService(baseUrl: CloudServerSettings.resolvedUrl(Uri.base.origin));
+
+  /// Réinitialise le service après un changement d'adresse de serveur.
+  static void resetService() => _shared = null;
+
   static int? _knownVersion; // dernière version distante vue par cet appareil
 
   @override
@@ -42,7 +53,7 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
   void initState() {
     super.initState();
     if (_in) _loadDevices();
-    if (PlatformInfo.isWeb) _checkStatus();
+    _checkStatus();
   }
 
   Future<void> _checkStatus() async {
@@ -217,12 +228,23 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Compte KALIX')),
+      appBar: AppBar(
+        title: const Text('Compte KALIX'),
+        actions: [
+          if (!PlatformInfo.isWeb)
+            IconButton(
+              tooltip: 'Adresse du serveur',
+              icon: const Icon(Icons.dns_outlined),
+              onPressed: _busy ? null : _editServerUrl,
+            ),
+        ],
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(TenaSpacing.lg),
           children: [
-            if (!PlatformInfo.isWeb) _native() else if (_in) ..._account() else ..._form(),
+            if (!PlatformInfo.isWeb) _serverBanner(),
+            if (_in) ..._account() else ..._form(),
             if (_msg != null)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
@@ -241,13 +263,62 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
     );
   }
 
-  Widget _native() => const TenaCard(
-        child: ListTile(
-          leading: Icon(Icons.public_rounded),
-          title: Text('Compte : version web'),
-          subtitle: Text('Sur cette application, vos données restent sur l’appareil.'),
+  Widget _serverBanner() => Padding(
+        padding: const EdgeInsets.only(bottom: TenaSpacing.md),
+        child: TenaCard(
+          padding: const EdgeInsets.symmetric(horizontal: TenaSpacing.md, vertical: TenaSpacing.sm),
+          child: Row(children: [
+            const Icon(Icons.dns_outlined, size: 18, color: TenaColors.textSecondary),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                CloudServerSettings.resolvedUrl(''),
+                style: const TextStyle(fontSize: 11, color: TenaColors.textSecondary),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ]),
         ),
       );
+
+  Future<void> _editServerUrl() async {
+    final controller = TextEditingController(text: CloudServerSettings.customUrl ?? '');
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Adresse du serveur KALIX'),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Laissez vide pour utiliser l’adresse par défaut (${CloudServerSettings.defaultUrl}).',
+              style: const TextStyle(fontSize: 12, color: TenaColors.textSecondary)),
+          const SizedBox(height: 12),
+          TextField(
+            controller: controller,
+            keyboardType: TextInputType.url,
+            decoration: const InputDecoration(labelText: 'https://…', prefixIcon: Icon(Icons.link_rounded)),
+          ),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, controller.text), child: const Text('Enregistrer')),
+        ],
+      ),
+    );
+    if (result == null) return;
+    final error = CloudServerSettings.validate(result);
+    if (error != null) {
+      _say(error, error: true);
+      return;
+    }
+    await CloudServerSettings.setCustomUrl(result);
+    CloudAccountPage.resetService();
+    CloudAccountPage._knownVersion = null;
+    setState(() {
+      _status = null;
+      _devices = const [];
+    });
+    _checkStatus();
+    _say('Serveur mis à jour.');
+  }
 
   Widget _statusBanner() {
     final st = _status;

@@ -2,6 +2,29 @@
 
 Format : date — description. Les versions publiées seront ajoutées avec leur numéro.
 
+## 2026-12-12 — Compte KALIX utilisable sur Mac/Linux/Windows + sécurité renforcée
+- **Compte KALIX enfin accessible hors du web (ta demande : « connexion entre portable et PC du même compte ») :** sur Mac/Linux/Windows, la page affichait un simple message « vos données restent sur l'appareil » et le formulaire de connexion était invisible — le service utilisait `Uri.base.origin`, une notion propre au web, qui n'existe pas sur ces plateformes. Nouveau : `services/cloud_server_settings.dart` fixe une adresse de serveur par défaut (`kalix-app.loberquier.workers.dev`) utilisable sur toutes les plateformes, modifiable depuis l'app (icône serveur dans la page Compte KALIX) si l'adresse change un jour. **Pas testé en conditions réelles** : il faut que le serveur soit déployé pour de vrai (D1 créée) pour vérifier la connexion entre deux appareils.
+- **Sécurité renforcée (trouvé en revue `/security-review`) :** le client faisait confiance au nombre d'itérations PBKDF2 renvoyé par le serveur sans aucune borne. Un serveur malveillant ou compromis pouvait répondre « 1 itération » pour casser le mot de passe hors ligne à grande vitesse. `kalix_cloud_service.dart` refuse maintenant toute valeur hors de la fourchette 200 000–5 000 000 (mêmes bornes que le serveur) avant de dériver la moindre clé.
+- `flutter analyze` : aucune nouvelle erreur (63 problèmes pré-existants, aucun nouveau). `flutter test` : 401 tests, tous verts.
+- Reste en attente d'autorisation : purge de l'historique Git pour le fichier de cache Wrangler contenant des données personnelles (voir `docs/KNOWN_ISSUES.md`, P0).
+
+## 2026-12-12 — site : transitions de page natives (non publié)
+- `website-src/src/assets/css/kalix.css` : `@view-transition { navigation: auto; }` (sous `prefers-reduced-motion: no-preference`) pour un vrai fondu/glissement natif entre les pages du site statique (multi-pages, sans framework). En-tête et pied de page nommés (`view-transition-name`) pour rester stables pendant la transition plutôt que de re-clignoter.
+- `website-src/src/assets/js/site.js` : écoute `pageswap` qui annule la transition (`skipTransition`) si « Réduire les animations » est actif ou si le système le demande déjà — cohérent avec le reste de l'accessibilité du site.
+- Dégradation normale sur les navigateurs sans support (Safari/Firefox à ce jour) : navigation classique, sans erreur.
+- Vérifié : `npm run build` et `npm test` dans `website-src/` (0 erreur, 1056 entrées/langue, 0 segment non traduit) ; navigation testée au navigateur (Chrome). Un message console `InvalidStateError: … Page already revealed` apparaît sur Chrome même sur une page minimale sans aucun code du projet — artefact connu du moteur, pas un bug introduit ici.
+- Reste à faire (prochaine session, demandes de Loïs) : alléger/condenser le texte de présentation (accueil en priorité), revoir le simulateur pour réduire le nombre de questions perçues, envisager d'autres langues (chaque langue ajoutée doit reprendre la méthode `src/i18n/` existante et sera, comme les 6 actuelles, à relire par un locuteur natif avant publication).
+- Rien commité ni publié.
+
+## 2026-12-12 — app macOS native + connexion bancaire mémorisée
+- **macOS (vraie app, pas le web) :** le menu natif « Aller » et le menu du Dock pointaient vers les mauvais écrans depuis l'ajout de « Compte KALIX » (Cmd+1…0 décalés d'un cran pour Sauvegardes/Paramètres/Mon profil/Sécurité) — corrigé dans `AppDelegate.swift`. Les liens obsolètes « tena-budget.com » et « github.com/tena-budget » (Documentation, Signaler un problème) pointent maintenant vers le site et le dépôt réels.
+- **Connexion bancaire → compte local :** elle était à refaire à chaque synchronisation (`_AccountPickerDialog` redemandé à chaque fois). Le choix est maintenant mémorisé sur la connexion (`BankConnection.linkedAccountId`) ; la synchronisation suivante est automatique, avec un bouton dédié pour changer de compte lié. Le nom réel de la banque s'affiche à la place de son identifiant technique.
+- **Revue de sécurité (`/security-review`)** sur ces changements + le commit des comptes chiffrés (52b039c) : aucune vulnérabilité HIGH ; 1 MEDIUM confirmée (voir `docs/KNOWN_ISSUES.md`) — un fichier de cache Wrangler contenant des données personnelles (ville, FAI, empreinte TLS) a été commité par erreur dans `deploy/web-worker/.wrangler/cache/cf.json` (commit 52b039c, dépôt public). Ajouté à `.gitignore` ; la purge de l'historique Git doit être autorisée par Loïs avant toute nouvelle publication.
+- `flutter analyze` : aucune nouvelle erreur. `flutter test` : 401 tests, tous verts.
+
+## 2026-12-12 — mouvement de l'app
+- `kalix_motion.dart` : transitions de page (fondu + glissement + zoom léger) et apparition des cartes (`TenaCard`), coupées si « réduire les animations ». Vérifié au navigateur : onboarding 4 étapes → tableau de bord, pas de questionnaire après rechargement.
+
 ## 2026-12-12 — fin de session
 - Questionnaire en 4 étapes + bouton « J'ai déjà un compte KALIX » (web) ; logo prisme dans l'app/web ; `/api/status` + bandeau d'aide comptes ; section PWA/navigateurs sur la page Compatibilité du site ; `deploy/web-worker/make_pages_bundle.sh` (App + comptes pour Pages, `_worker.js`).
 

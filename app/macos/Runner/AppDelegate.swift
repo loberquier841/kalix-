@@ -284,33 +284,40 @@ class AppDelegate: FlutterAppDelegate {
     }
 
     goMenu.addItem(NSMenuItem.separator())
+    let accountItem = NSMenuItem(
+      title: "Compte KALIX",
+      action: #selector(navigateToModule(_:)),
+      keyEquivalent: ""
+    )
+    accountItem.tag = 16
+    goMenu.addItem(accountItem)
     let backupsItem = NSMenuItem(
       title: "Sauvegardes",
       action: #selector(navigateToModule(_:)),
       keyEquivalent: ""
     )
-    backupsItem.tag = 16
+    backupsItem.tag = 17
     goMenu.addItem(backupsItem)
     let settingsItem = NSMenuItem(
       title: "Paramètres",
       action: #selector(navigateToModule(_:)),
       keyEquivalent: ""
     )
-    settingsItem.tag = 17
+    settingsItem.tag = 18
     goMenu.addItem(settingsItem)
     let profileItem = NSMenuItem(
       title: "Mon profil",
       action: #selector(navigateToModule(_:)),
       keyEquivalent: ""
     )
-    profileItem.tag = 19
+    profileItem.tag = 20
     goMenu.addItem(profileItem)
     let securityItem = NSMenuItem(
       title: "Sécurité",
       action: #selector(navigateToModule(_:)),
       keyEquivalent: ""
     )
-    securityItem.tag = 20
+    securityItem.tag = 21
     goMenu.addItem(securityItem)
 
     goMenuItem.submenu = goMenu
@@ -596,13 +603,13 @@ class AppDelegate: FlutterAppDelegate {
   }
 
   @objc private func openDocumentation() {
-    if let url = URL(string: "https://tena-budget.com/docs") {
+    if let url = URL(string: "https://kalix-site-presentation.pages.dev/") {
       NSWorkspace.shared.open(url)
     }
   }
 
   @objc private func reportIssue() {
-    if let url = URL(string: "https://github.com/tena-budget/tena-budget/issues") {
+    if let url = URL(string: "https://github.com/loberquier841/kalix-/issues") {
       NSWorkspace.shared.open(url)
     }
   }

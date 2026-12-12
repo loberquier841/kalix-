@@ -63,6 +63,7 @@ import 'widgets/tena_future_section.dart';
 import 'widgets/tena_sidebar.dart';
 import 'widgets/transaction_quick_sheet.dart' hide tenaShowSnack;
 import 'core/platform_info.dart';
+import 'services/cloud_server_settings.dart';
 
 /// Raccourcis clavier macOS - Intents
 class _NewTransactionIntent extends Intent {
@@ -131,6 +132,7 @@ Future<void> main() async {
   // l'écran afficherait la page principale puis le paywall (flash).
   await PaymentService.instance.load();
   await AppearanceService.instance.load();
+  await CloudServerSettings.load();
   await AiConversationService.migrateLegacyIfNeeded();
 
   runApp(const TenaBudgetApp());

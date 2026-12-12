@@ -19,6 +19,10 @@
   /* Préférence « effets réduits » choisie sur le site */
   if (store.get('kalix_pref_motion_off', false)) { d.body.classList.add('motion-off'); reduce = true; }
 
+  /* Transitions de page natives (View Transitions, Chromium) : annulées si le site ou le système demande moins de mouvement.
+     L’écoute est posée ici (page de départ) donc toujours active avant qu’une navigation ne commence. */
+  d.addEventListener('pageswap', function (e) { if (e.viewTransition && reduce) e.viewTransition.skipTransition(); });
+
   /* ---------- Textes traduits (dictionnaire JSON injecté par le build pour les langues autres que le français) */
   var I18N = {};
   try { var i18nEl = d.getElementById('kalix-i18n'); if (i18nEl) I18N = JSON.parse(i18nEl.textContent) || {}; } catch (e) { I18N = {}; }

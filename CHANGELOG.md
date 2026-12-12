@@ -2,6 +2,14 @@
 
 Format : date — description. Les versions publiées seront ajoutées avec leur numéro.
 
+## 2026-12-12 — site : textes allégés (accueil, découvrir) + leurs 6 traductions (non publié)
+- Allégé le texte de l'accueil (hero, « État du projet », « Pourquoi KALIX », bloc IA) et de la page Découvrir (chapeau, « Pourquoi KALIX existe ») : phrases raccourcies, redites supprimées, sens inchangé — aucun statut ni avertissement retiré.
+- Les 12 phrases changées ont été traduites dans les 6 dictionnaires (`src/i18n/*/dictionnaire.json`) pour éviter tout texte français résiduel dans les pages traduites (même réserve que les traductions existantes : écrites par Claude, à faire relire par un locuteur natif avant publication).
+- Incident constaté en cours de session : une réécriture d'historique Git (`.git-rewrite/`, tous les hash de commit changés) exécutée ailleurs sur ce même dépôt a réinitialisé l'arbre de travail et effacé une première version de ces modifications de texte, pas encore commitée. Refaites à l'identique ensuite. **Aucune action Git n'a été prise ici** (conforme à l'interdiction d'utiliser reset/clean/checkout sans autorisation) ; signalé pour que Loïs sache qu'une session concurrente sur le même dossier peut faire perdre du travail non commité.
+- Vérifié : `npm run build` et `npm test` dans `website-src/` — 0 erreur, 0 avertissement, 1068 entrées/langue, 0 segment non traduit.
+- Pas fait (demandé par Loïs, pas commencé par prudence) : simulateur/laboratoire « plus réaliste » et allégé, effet 3D sur les transitions de page, langues supplémentaires au-delà des 7 actuelles — chacun touche soit à un moteur de calcul financier existant (2500 lignes), soit demande un vrai temps de traduction/relecture ; je préfère le faire posément plutôt que vite et mal.
+- Rien commité ni publié.
+
 ## 2026-12-12 — Observabilité de la synchronisation (cahier 300 pages, chapitre 21)
 - Nouveau cahier des charges archivé : `docs/history/cahiers/KALIX_Cahier_des_charges_300_pages.docx` (30 chapitres + 5 annexes). **Constat important :** le texte détaillé sous chaque titre de fiche (300 fiches) est un paragraphe générique identique recopié partout — seuls les titres sont spécifiques. Les titres restent une liste de sujets valable ; le contenu n'est pas un vrai cahier détaillé par fonctionnalité.
 - Chapitre 21 « Synchronisation et multi-appareils » : la version du compte connue par l'appareil n'existait qu'en mémoire (effacée à chaque redémarrage) et rien n'indiquait quand la dernière synchronisation avait eu lieu. `services/cloud_sync_state.dart` la persiste par e-mail (SharedPreferences) ; la page Compte KALIX affiche maintenant « Dernière synchronisation : date, version » ou « Aucune synchronisation effectuée ».

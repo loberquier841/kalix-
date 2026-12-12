@@ -22,6 +22,12 @@ Environnement : Flutter 3.47.7, Dart 3.13.5, macOS 27.2, M2.
 
 **Référence actuelle : 389 tests verts** (391 avant le retrait de `flutter_llama`). Ancienne référence : 391 tests verts, identique dans `KALIX/kalix` et dans `kalix-repo/app`. Les chiffres historiques (181, 331, 363, 212) proviennent d'états antérieurs et ne sont pas des références.
 
+## Mesure du 2026-12-12 (phase 1 sécurité, copie de travail non commitée)
+- `flutter analyze` (dans `app/`) : 0 erreur (58 avertissements/infos préexistants).
+- `flutter test` : **398 réussis, 0 échec** (389 avant + 9 de `security_fail_closed_test.dart`). Premier passage : 19 échecs `KEYSTORE_NOT_CONFIGURED` dans 4 fichiers qui dépendaient de l'ancienne clé éphémère (S2) ; corrigés en installant `MemoryKeyStore`.
+- Non testé : comportement réel sur appareil (Keychain/Keystore en panne), builds natifs.
+- Essai Flutter Web sur copie : `flutter build web --release` réussi (24 s) ; démarrage navigateur en échec (page blanche). Voir `docs/WEB_APP_STUDY.md` §10.
+
 ## Organisation
 57 fichiers dans `kalix/test/` : services (crypto, sécurité, sauvegarde, import CSV/XLSX/relevés, règles financières, budgets, objectifs, prévisions, IA, banque, synchro), migrations (v13, money, legacy), isolation des données, pages (sécurité, banque), packaging Windows.
 `local_ai_real_inference_test.dart` est sauté sans fichier GGUF.

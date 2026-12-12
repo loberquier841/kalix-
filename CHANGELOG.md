@@ -2,6 +2,13 @@
 
 Format : date — description. Les versions publiées seront ajoutées avec leur numéro.
 
+## 2026-12-12 — Sécurité : S1, S2, S5 (phase 1, non commité)
+- `security_service.dart` : stockage injectable (`SecurityStorageBackend`), échec fermé (`SecurityStorageException`), code de secours haché, migration de l'ancien code en clair.
+- `crypto_service.dart` : plus de clé éphémère silencieuse ; `KEYSTORE_NOT_CONFIGURED` si aucun trousseau.
+- `main.dart`, `lock_screen.dart`, `backups_page.dart` : en cas d'erreur du trousseau, l'app reste verrouillée (« Réessayer ») et les actions sensibles sont refusées.
+- Tests : `test/services/security_fail_closed_test.dart` (9), `test/helpers/memory_key_store.dart` ; 4 fichiers de tests existants installent désormais un trousseau en mémoire.
+- Étude KALIX Web : `docs/WEB_APP_STUDY.md` (phase 0 : compilation web réussie, démarrage en échec).
+
 ## 2026-12-06 — Revue du catalogue fonctionnel (documentation seule, non commité)
 - `docs/FUNCTIONAL_CATALOGUE.md` : les 160 domaines « NON VÉRIFIÉ » reçoivent un statut établi par lecture du code (`app/lib/`, `app/test/`, projets natifs, `installer/`), avec fichiers de preuve et note : **28 FAIT, 64 INCOMPLET, 7 CASSÉ, 61 ABSENT** ; synthèse chiffrée en tête du fichier.
 - Constats principaux : opérations GoCardless enregistrées dans `bank_transactions` mais affichées par aucun écran ; `accounts_page.dart` (modifier/archiver un compte) inaccessible ; menu « Aller » macOS aux index décalés ; biométrie Android incompatible avec `FlutterActivity` ; installeur Windows pointant vers `tena_app/` ; paquets RPM et Flatpak invalides ; « Synchroniser » (menu Dock) affiche un faux succès.

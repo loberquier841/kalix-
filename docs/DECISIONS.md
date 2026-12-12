@@ -56,3 +56,7 @@ Sur instruction de Loïs (« faire l'app »), `flutter_llama` 1.2.1 est retiré 
 | DEC-026 | Hébergement du modèle GGUF (491 Mo) | GitHub Releases / Hugging Face / fichier local | Fichier choisi par l'utilisateur + somme SHA-256 |
 | DEC-027 | Licence du dépôt | propriétaire / libre | À décider rapidement : le dépôt est public sans licence (tous droits réservés par défaut) |
 | DEC-029 | Paiement / Premium (`PaymentService`, `PaywallPage` non branchés) | conserver / archiver | Conserver sans l'activer ; aucune tarification |
+| DEC-030 | Application web KALIX (révise DEC-020) | rester site seul / app web locale / app web + compte | Voir [WEB_APP_STUDY.md](WEB_APP_STUDY.md) : app web **locale** en Flutter Web après phase 0 de faisabilité |
+| DEC-031 | Compte central et synchro distante (révise DEC-021/022) | jamais / optionnel plus tard / prioritaire | Optionnel, après le mode local ; relais chiffré de bout en bout, spécification cryptographique d'abord |
+| DEC-032 | Domaine de l'application web | choisir un domaine / `*.pages.dev` | `*.pages.dev` tant qu'aucun domaine n'est choisi (aucun domaine inventé) |
+| DEC-033 | KALIX Studio (espace privé de pilotage) et périmètre « Web léger » | pas de Studio / Studio = vue statique de `docs/` / application dédiée | Vue statique générée depuis `docs/` et protégée par accès restreint ; `docs/` reste l'unique source de vérité |

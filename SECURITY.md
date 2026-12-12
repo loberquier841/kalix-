@@ -18,11 +18,11 @@ Constats issus de la lecture du code le 2026-12-06 (commit `8b39e8d`).
 ## Faiblesses identifiées
 | # | Gravité | Problème |
 |---|---|---|
-| S1 | Haute | **Déverrouillage par défaut en cas d'erreur** : `hasPin()`/`hasLock()` renvoient `false` si le trousseau échoue → l'application s'ouvre sans PIN. |
-| S2 | Haute | **Clé éphémère silencieuse** : sans `SecretKeyStore` configuré, `CryptoService` chiffre avec une clé de session non persistée → données illisibles au redémarrage. |
+| S1 | Haute | **Déverrouillage par défaut en cas d'erreur** : `hasPin()`/`hasLock()` renvoient `false` si le trousseau échoue → l'application s'ouvre sans PIN. <br>**CORRIGÉ dans le code le 2026-12-12 (non commité, non essayé sur appareil) : `hasPin`/`hasLock`/`biometricsEnabled` lèvent `SecurityStorageException` ; `main.dart` reste verrouillé et `LockScreen` affiche « Réessayer » ; action sensible des sauvegardes refusée. Tests : `security_fail_closed_test.dart`.** |
+| S2 | Haute | **Clé éphémère silencieuse** : sans `SecretKeyStore` configuré, `CryptoService` chiffre avec une clé de session non persistée → données illisibles au redémarrage. <br>**CORRIGÉ dans le code le 2026-12-12 (non commité) : `CryptoService` lève `KEYSTORE_NOT_CONFIGURED` au lieu d'utiliser une clé de session. Les tests installent `MemoryKeyStore` (`test/helpers/`).** |
 | S3 | Moyenne | Base SQLite non chiffrée : structure, dates, catégories, identifiants et champs non sensibles lisibles. SQLCipher non intégré. |
 | S4 | Moyenne | PIN : SHA-256 itéré au lieu d'un KDF dédié ; un PIN à 4 chiffres reste cassable hors ligne si le condensat fuit (atténué par le stockage dans le trousseau). |
-| S5 | Moyenne | Code de secours stocké **en clair** dans le trousseau et comparé avec `==` (non constant). |
+| S5 | Moyenne | Code de secours stocké **en clair** dans le trousseau et comparé avec `==` (non constant). <br>**CORRIGÉ dans le code le 2026-12-12 (non commité) : code de secours stocké sous forme de condensat salé, comparaison à temps constant, ancien code en clair migré à la première vérification réussie. Tests : `security_fail_closed_test.dart`.** |
 | S6 | Moyenne | Release Android signée avec la clé debug. |
 | S7 | Info | `_FallbackKeyStore.read()` avale l'erreur du keystore principal ; si le repli est activé un jour, il bascule silencieusement en clair. |
 | S8 | Info | Synchronisation : aucune transmission chiffrée implémentée ; ne pas l'annoncer. |

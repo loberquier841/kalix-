@@ -74,3 +74,7 @@ Fournisseurs Powens / Enable Banking : code incomplet (ne compile pas). Aucun co
 - `pubspec.yaml` : `flutter_lints` placé sous `dependency_overrides` (donc lints non actifs), description « A new Flutter project. », `permission_handler` 10.x ancien.
 - `apps/web` : `typescript.ignoreBuildErrors: true` et pages dashboard/transactions signalées corrompues.
 - `PaywallPage` présent mais non utilisé.
+
+## 2026-12-12 — Sécurité S1, S2, S5 corrigées dans le code (non commité)
+Voir `SECURITY.md` et `CHANGELOG.md`. Reste à vérifier sur appareil réel : comportement quand le trousseau est réellement inaccessible (message « Réessayer »). S3 (SQLite non chiffrée), S4 (PIN : KDF), S6 (signature Android), S7, S8, S9 restent ouverts.
+Web : l'application Flutter compile pour le web mais **ne démarre pas** (`dart:io`/`Platform`, SQLite FFI). Voir `docs/WEB_APP_STUDY.md` §10.

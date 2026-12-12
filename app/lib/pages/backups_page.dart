@@ -123,12 +123,17 @@ class _BackupsPageState extends State<BackupsPage> {
 
   Future<bool> _authorizeSensitiveAction(String reason) async {
     final sec = SecurityService();
-    if (!await sec.hasLock()) return true;
-    if (await sec.biometricsEnabled() && await sec.canUseBiometrics()) {
-      final ok = await sec.authenticateBiometric();
-      if (ok) return true;
+    try {
+      if (!await sec.hasLock()) return true;
+      if (await sec.biometricsEnabled() && await sec.canUseBiometrics()) {
+        final ok = await sec.authenticateBiometric();
+        if (ok) return true;
+      }
+      if (!await sec.hasPin()) return true;
+    } on SecurityStorageException {
+      // Échec fermé : action sensible refusée si l'état de sécurité est illisible.
+      return false;
     }
-    if (!await sec.hasPin()) return true;
     final pin = await showDialog<String>(
       context: context,
       builder: (ctx) {

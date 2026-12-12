@@ -7,6 +7,7 @@ import '../services/app_scope.dart';
 import '../services/document_service.dart';
 import '../theme/tena_theme.dart';
 import '../widgets/tena_card.dart';
+import '../core/platform_info.dart';
 
 /// Gestion locale des justificatifs d'une transaction (LOT 8).
 /// Import natif (file_selector, Flutter team, 0€) avec repli chemin manuel.
@@ -85,7 +86,7 @@ class _TransactionDocumentsPageState extends State<TransactionDocumentsPage> {
     }
     final isImage = d.mimeType.startsWith('image/');
     final isPdf = d.mimeType == 'application/pdf';
-    final desktop = Platform.isWindows || Platform.isMacOS || Platform.isLinux;
+    final desktop = PlatformInfo.isWindows || PlatformInfo.isMacOS || PlatformInfo.isLinux;
     await showDialog<void>(context: context, builder: (c)=>AlertDialog(
       title: Text(d.fileName, maxLines: 1, overflow: TextOverflow.ellipsis),
       content: SizedBox(width: 520, child: isImage ? Image.file(f, fit: BoxFit.contain, errorBuilder: (_, _, _) => const Text('Aperçu image impossible (fichier invalide).'))

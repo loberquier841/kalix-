@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'crypto_service.dart';
+import '../core/platform_info.dart';
 
 /// Source de clé adossée au keystore du système.
 ///
@@ -66,7 +67,7 @@ class SecureStorageKeyStore implements SecretKeyStore {
       return legacyKey;
     } catch (e) {
       // Sur Linux, l'absence de libsecret est une erreur de configuration
-      if (Platform.isLinux) {
+      if (PlatformInfo.isLinux) {
         throw StateError(
           'libsecret indisponible : impossible de migrer la clé maître. '
           'Installez libsecret-1-0 et assurez-vous qu\'un Secret Service '
@@ -89,7 +90,7 @@ class SecureStorageKeyStore implements SecretKeyStore {
       // Sinon lecture normale (nouvelle installation)
       return await _storage.read(key: _keyName);
     } catch (e) {
-      if (Platform.isLinux) {
+      if (PlatformInfo.isLinux) {
         throw StateError(
           'libsecret indisponible : impossible de lire la clé maître. '
           'Installez libsecret-1-0 et assurez-vous qu\'un Secret Service '
@@ -106,7 +107,7 @@ class SecureStorageKeyStore implements SecretKeyStore {
     try {
       await _storage.write(key: _keyName, value: keyBase64);
     } catch (e) {
-      if (Platform.isLinux) {
+      if (PlatformInfo.isLinux) {
         throw StateError(
           'libsecret indisponible : impossible d\'écrire la clé maître. '
           'Installez libsecret-1-0 et assurez-vous qu\'un Secret Service '
@@ -125,7 +126,7 @@ class SecureStorageKeyStore implements SecretKeyStore {
       // Nettoie aussi l'ancienne au cas où
       await _storage.delete(key: _legacyKeyName);
     } catch (e) {
-      if (Platform.isLinux) {
+      if (PlatformInfo.isLinux) {
         throw StateError(
           'libsecret indisponible : impossible de supprimer la clé maître. '
           'Erreur originale: $e',

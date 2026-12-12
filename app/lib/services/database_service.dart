@@ -24,6 +24,8 @@ import '../models/recurring_transaction.dart';
 import '../models/money.dart';
 import 'crypto_service.dart';
 import 'import_service.dart';
+import '../core/platform_info.dart';
+import 'db_factory.dart';
 
 /// Modèle léger pour un budget de catégorie (lu/écrit via [DatabaseService]).
 class BudgetEntry {
@@ -150,10 +152,7 @@ class DatabaseService {
   static String? _migrationMessage;
 
   Future<Database> _initDatabase() async {
-    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
-      sqfliteFfiInit();
-      databaseFactory = databaseFactoryFfi;
-    }
+    await initDatabaseFactory();
     final path = testDatabasePath ?? await _resolveProductionDatabasePath();
     return openDatabase(
       path,
@@ -192,7 +191,7 @@ class DatabaseService {
   }
 
   Future<String> _resolveProductionDatabasePath() async {
-    if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
+    if (PlatformInfo.isWindows || PlatformInfo.isMacOS || PlatformInfo.isLinux) {
       final dir = await getApplicationSupportDirectory();
       await dir.create(recursive: true);
       final newPath = join(dir.path, 'kalix.db');
@@ -224,6 +223,8 @@ class DatabaseService {
       }
       return newPath;
     }
+    // Web : nom logique dans IndexedDB (aucun système de fichiers).
+    if (PlatformInfo.isWeb) return 'kalix.db';
     final dir = await getDatabasesPath();
     return join(dir, 'kalix.db');
   }

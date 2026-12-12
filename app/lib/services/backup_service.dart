@@ -46,6 +46,7 @@ import 'goal_service.dart';
 import 'document_service.dart';
 import 'app_scope.dart';
 import 'user_profile_service.dart';
+import '../core/platform_info.dart';
 
 /// Aperçu de restauration : ce qui existe déjà et ce qui sera remplacé.
 ///
@@ -87,10 +88,10 @@ class BackupService {
 
   /// Répertoire par défaut (suggestion locale). L'utilisateur peut choisir ailleurs.
   static Future<String> get defaultDirectory async {
-    if (Platform.isIOS || Platform.isAndroid) {
+    if (PlatformInfo.isIOS || PlatformInfo.isAndroid) {
       return getDatabasesPath();
     }
-    if (Platform.isLinux) {
+    if (PlatformInfo.isLinux) {
       // XDG Documents directory (~/.local/share/kalix/Backups or ~/Documents/Backups)
       final envDocs = Platform.environment['XDG_DOCUMENTS_DIR'];
       final envHome = Platform.environment['HOME'];

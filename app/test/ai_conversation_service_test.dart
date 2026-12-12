@@ -2,6 +2,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'helpers/memory_key_store.dart';
 import 'package:path/path.dart' as p;
 import 'package:kalix/models/ai_conversation.dart';
 import 'package:kalix/services/ai_conversation_service.dart';
@@ -12,6 +13,7 @@ void main() {
     final dbPath = p.join(Directory.systemTemp.path, 'test_kalix.db');
 
     setUpAll(() async {
+    useMemoryKeyStore();
       // Ensure a clean test db
       final oldDatabase = File(dbPath);
       if (await oldDatabase.exists()) await oldDatabase.delete();

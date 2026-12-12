@@ -100,13 +100,6 @@ class CryptoService {
   static String? _cachedKeyBase64;
   static Future<String>? _pendingKey;
 
-  /// Clé utilisée lorsqu'aucune source n'est configurée.
-  ///
-  /// Elle n'est écrite nulle part : elle existe pour que le chiffrement reste
-  /// utilisable dans un contexte sans stockage. En production, [useKeyStore]
-  /// installe une source persistante.
-  static final String _ephemeralKey = _generateKey();
-
   /// Source de clé composite qui essaie plusieurs stores dans l'ordre.
   ///
   /// Utile pour migrer depuis PreferencesKeyStore vers SecureStorageKeyStore
@@ -154,16 +147,26 @@ class CryptoService {
 
     if (cached != null) return Future<String>.value(cached);
 
-    return _pendingKey ??= _resolveKey();
+    return _pendingKey ??= _resolveKey()
+        .then((key) {
+          _cachedKeyBase64 = key;
+          return key;
+        })
+        .catchError((Object error, StackTrace stackTrace) {
+          _pendingKey = null;
+          Error.throwWithStackTrace(error, stackTrace);
+        });
   }
 
   static Future<String> _resolveKey() async {
     final store = _store;
 
-    // Sans source configurée, on utilise une clé de session : le chiffrement
-    // fonctionne mais ne survit pas au redémarrage, ce qui vaut mieux qu'une
-    // exception pour une base qui vient d'être ouverte.
-    if (store == null) return _ephemeralKey;
+    if (store == null) {
+      throw const CryptoException(
+        'KEYSTORE_NOT_CONFIGURED',
+        'Aucun trousseau de clés sécurisé n’est configuré.',
+      );
+    }
 
     final existing = await store.read();
 

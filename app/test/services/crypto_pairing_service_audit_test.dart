@@ -7,16 +7,28 @@ import 'package:kalix/services/crypto_service.dart';
 import 'package:cryptography/cryptography.dart';
 import 'dart:convert';
 
+class _InMemoryKeyStore implements SecretKeyStore {
+  String? _key;
+  @override
+  Future<String?> read() async => _key;
+  @override
+  Future<void> write(String keyBase64) async => _key = keyBase64;
+  @override
+  Future<void> delete() async => _key = null;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   const userX = 'audit_user_x';
   const userY = 'audit_user_y';
+  late _InMemoryKeyStore keyStore;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
-    // reset CryptoService cached key to simulate fresh start
+    keyStore = _InMemoryKeyStore();
     CryptoService.debugSetKey(null);
+    CryptoService.useKeyStore(keyStore);
   });
 
   test('private key is stored encrypted and not in plain text', () async {

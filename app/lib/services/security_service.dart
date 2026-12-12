@@ -5,20 +5,70 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
 
+/// Exception levée lorsque le stockage sécurisé du système est inaccessible.
+///
+/// Ne jamais masquer cette erreur par `false` sur une vérification de
+/// verrouillage : KALIX doit rester en échec fermé (fail-closed).
+class SecurityStorageException implements Exception {
+  final String message;
+  final Object? cause;
+
+  const SecurityStorageException(this.message, [this.cause]);
+
+  @override
+  String toString() => 'SecurityStorageException: $message';
+}
+
+/// Abstraction de stockage clé/valeur sécurisé (injectable pour les tests).
+abstract class SecurityStorageBackend {
+  Future<String?> read(String key);
+  Future<void> write(String key, String value);
+  Future<void> delete(String key);
+}
+
+class _FlutterSecureStorageBackend implements SecurityStorageBackend {
+  static const FlutterSecureStorage _storage = FlutterSecureStorage(
+    iOptions: IOSOptions(
+      accessibility: KeychainAccessibility.first_unlock_this_device,
+      synchronizable: false,
+    ),
+    lOptions: LinuxOptions.defaultOptions,
+  );
+
+  const _FlutterSecureStorageBackend();
+
+  @override
+  Future<String?> read(String key) => _storage.read(key: key);
+
+  @override
+  Future<void> write(String key, String value) =>
+      _storage.write(key: key, value: value);
+
+  @override
+  Future<void> delete(String key) => _storage.delete(key: key);
+}
+
 /// Sécurité d'accès locale : PIN et biométrie.
 ///
-/// Le PIN n'est jamais stocké en clair : seul un condensat salé est conservé
-/// dans le stockage sécurisé du système. La biométrie ne remplace pas le PIN,
-/// elle sert de déverrouillage rapide ; sans PIN, elle est désactivée pour
-/// qu'un capteur défaillant ne puisse pas enfermer la personne hors de ses
-/// données. Aucune donnée n'est envoyée sur un réseau.
+/// Le PIN et le code de secours ne sont jamais stockés en clair : seul un
+/// condensat salé est conservé dans le stockage sécurisé du système. La
+/// biométrie ne remplace pas le PIN, elle sert de déverrouillage rapide ; sans
+/// PIN, elle est désactivée pour qu'un capteur défaillant ne puisse pas
+/// enfermer la personne hors de ses données. Aucune donnée n'est envoyée sur
+/// un réseau.
 class SecurityService {
-  static const _storage = FlutterSecureStorage();
   static const _pinKey = 'tena_pin';
   static const _biometricsKey = 'tena_biometrics_enabled';
   static const _backupCodeKey = 'tena_backup_code';
 
-  final LocalAuthentication _auth = LocalAuthentication();
+  final SecurityStorageBackend _storage;
+  final LocalAuthentication _auth;
+
+  SecurityService({
+    SecurityStorageBackend? storageBackend,
+    LocalAuthentication? auth,
+  })  : _storage = storageBackend ?? const _FlutterSecureStorageBackend(),
+        _auth = auth ?? LocalAuthentication();
 
   // ---------------------------------------------------------------------------
   // Hachage du PIN (fonctions pures, testables sans plugin).
@@ -132,21 +182,27 @@ class SecurityService {
 
   Future<bool> biometricsEnabled() async {
     try {
-      return await _storage.read(key: _biometricsKey) == 'true';
-    } catch (_) {
-      return false;
+      return await _storage.read(_biometricsKey) == 'true';
+    } catch (e) {
+      throw SecurityStorageException(
+        'Impossible de lire l’état de la biométrie.',
+        e,
+      );
     }
   }
 
   Future<void> setBiometricsEnabled(bool enabled) async {
     try {
       if (enabled) {
-        await _storage.write(key: _biometricsKey, value: 'true');
+        await _storage.write(_biometricsKey, 'true');
       } else {
-        await _storage.delete(key: _biometricsKey);
+        await _storage.delete(_biometricsKey);
       }
-    } catch (_) {
-      // Stockage sécurisé indisponible : la préférence reste désactivée.
+    } catch (e) {
+      throw SecurityStorageException(
+        'Impossible de modifier le réglage biométrique.',
+        e,
+      );
     }
   }
 
@@ -155,46 +211,66 @@ class SecurityService {
   // ---------------------------------------------------------------------------
 
   Future<void> setPin(String pin) async {
-    await _storage.write(key: _pinKey, value: hashPin(pin));
+    try {
+      await _storage.write(_pinKey, hashPin(pin));
+    } catch (e) {
+      throw SecurityStorageException(
+        'Impossible d’enregistrer le PIN dans le trousseau sécurisé.',
+        e,
+      );
+    }
   }
 
   Future<bool> verifyPin(String pin) async {
+    final String? stored;
     try {
-      final stored = await _storage.read(key: _pinKey);
-
-      if (stored == null || stored.isEmpty) return false;
-
-      final ok = verifyPinHash(pin, stored);
-      if (ok && stored.startsWith('v1\$')) {
-        // Migration progressive vers condensat renforcé.
-        await _storage.write(key: _pinKey, value: hashPin(pin));
-      }
-      return ok;
-    } catch (_) {
-      return false;
+      stored = await _storage.read(_pinKey);
+    } catch (e) {
+      throw SecurityStorageException(
+        'Impossible de lire le PIN dans le trousseau sécurisé.',
+        e,
+      );
     }
+
+    if (stored == null || stored.isEmpty) return false;
+
+    final ok = verifyPinHash(pin, stored);
+    if (ok && stored.startsWith('v1\$')) {
+      // Migration progressive vers condensat renforcé.
+      await _storage.write(_pinKey, hashPin(pin));
+    }
+    return ok;
   }
 
   Future<bool> hasPin() async {
     try {
-      final stored = await _storage.read(key: _pinKey);
+      final stored = await _storage.read(_pinKey);
       return stored != null && stored.isNotEmpty;
-    } catch (_) {
-      return false;
+    } catch (e) {
+      throw SecurityStorageException(
+        'Impossible de vérifier la présence du PIN dans le trousseau sécurisé.',
+        e,
+      );
     }
   }
 
   /// Retire le PIN et, par cohérence, la biométrie associée.
   Future<void> removePin() async {
     try {
-      await _storage.delete(key: _pinKey);
-      await _storage.delete(key: _biometricsKey);
-    } catch (_) {
-      // Rien à supprimer si le stockage est indisponible.
+      await _storage.delete(_pinKey);
+      await _storage.delete(_biometricsKey);
+    } catch (e) {
+      throw SecurityStorageException(
+        'Impossible de supprimer le PIN du trousseau sécurisé.',
+        e,
+      );
     }
   }
 
   /// Vrai si l'application doit demander un déverrouillage au lancement.
+  ///
+  /// Lève [SecurityStorageException] si le trousseau système est inaccessible
+  /// (comportement fail-closed).
   Future<bool> hasLock() async {
     if (await hasPin()) return true;
 
@@ -203,15 +279,18 @@ class SecurityService {
   }
 
   // ---------------------------------------------------------------------------
-  // Code de secours (sauvegardes portables).
+  // Code de secours (déverrouillage / sauvegardes).
   // ---------------------------------------------------------------------------
 
   Future<bool> hasBackupCode() async {
     try {
-      final stored = await _storage.read(key: _backupCodeKey);
+      final stored = await _storage.read(_backupCodeKey);
       return stored != null && stored.isNotEmpty;
-    } catch (_) {
-      return false;
+    } catch (e) {
+      throw SecurityStorageException(
+        'Impossible de vérifier la présence du code de secours.',
+        e,
+      );
     }
   }
 
@@ -221,30 +300,66 @@ class SecurityService {
     // Une chaîne vide signifie « plus de code de secours » : la clé est
     // supprimée plutôt que conservée vide, pour ne rien laisser traîner dans
     // le trousseau du système.
-    if (clean.isEmpty) {
-      await _storage.delete(key: _backupCodeKey);
-      return;
-    }
+    try {
+      if (clean.isEmpty) {
+        await _storage.delete(_backupCodeKey);
+        return;
+      }
 
-    await _storage.write(key: _backupCodeKey, value: clean);
+      // Ne jamais stocker le code de secours en clair (S5).
+      await _storage.write(_backupCodeKey, hashPin(clean));
+    } catch (e) {
+      throw SecurityStorageException(
+        'Impossible d’enregistrer le code de secours.',
+        e,
+      );
+    }
   }
 
   Future<bool> verifyBackupCode(String code) async {
+    final clean = code.trim();
+    if (clean.isEmpty) return false;
+
+    final String? stored;
     try {
-      final stored = await _storage.read(key: _backupCodeKey);
-      return stored != null && stored == code;
-    } catch (_) {
-      return false;
+      stored = await _storage.read(_backupCodeKey);
+    } catch (e) {
+      throw SecurityStorageException(
+        'Impossible de lire le code de secours.',
+        e,
+      );
     }
+
+    if (stored == null || stored.isEmpty) return false;
+
+    if (stored.startsWith('v1\$') || stored.startsWith('v2\$')) {
+      return verifyPinHash(clean, stored);
+    }
+
+    // Compatibilité ascendante avec un ancien code en clair : comparaison à
+    // temps constant et migration immédiate vers le condensat salé.
+    final ok = _constantTimeEquals(stored, clean);
+    if (ok) {
+      try {
+        await _storage.write(_backupCodeKey, hashPin(clean));
+      } catch (_) {
+        // La vérification a réussi ; la migration sera retentée au prochain
+        // usage. Ne pas transformer un succès en échec.
+      }
+    }
+    return ok;
   }
 
   Future<void> clearAll() async {
     try {
-      await _storage.delete(key: _pinKey);
-      await _storage.delete(key: _biometricsKey);
-      await _storage.delete(key: _backupCodeKey);
-    } catch (_) {
-      // Aucun secret à effacer si le stockage est indisponible.
+      await _storage.delete(_pinKey);
+      await _storage.delete(_biometricsKey);
+      await _storage.delete(_backupCodeKey);
+    } catch (e) {
+      throw SecurityStorageException(
+        'Impossible de réinitialiser le trousseau sécurisé.',
+        e,
+      );
     }
   }
 }

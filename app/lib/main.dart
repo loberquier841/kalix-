@@ -61,6 +61,7 @@ import 'widgets/tena_card.dart';
 import 'widgets/tena_future_section.dart';
 import 'widgets/tena_sidebar.dart';
 import 'widgets/transaction_quick_sheet.dart' hide tenaShowSnack;
+import 'core/platform_info.dart';
 
 /// Raccourcis clavier macOS - Intents
 class _NewTransactionIntent extends Intent {
@@ -208,7 +209,7 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _checkLock();
     _checkProfileStatus();
-    if (Platform.isMacOS) _setupMacOSChannel();
+    if (PlatformInfo.isMacOS) _setupMacOSChannel();
   }
 
   static const MethodChannel _channel = MethodChannel('tena/macos');
@@ -584,16 +585,16 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
 
   /// Détermine si un déverrouillage doit être demandé au démarrage.
   ///
-  /// En cas d'erreur de stockage sécurisé, l'application ne se verrouille pas :
-  /// se retrouver enfermé hors de ses propres données serait pire que le
-  /// risque d'accès local, déjà couvert par la session du système.
+  /// En cas d'erreur de stockage sécurisé, l'application reste verrouillée
+  /// (échec fermé, SECURITY.md S1) : l'écran de verrouillage explique le
+  /// problème et propose de réessayer. Aucune donnée n'est supprimée.
   Future<void> _checkLock() async {
     var locked = false;
 
     try {
       locked = await SecurityService().hasLock();
     } catch (_) {
-      locked = false;
+      locked = true;
     }
 
     if (!mounted) return;
@@ -618,7 +619,7 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
     try {
       enabled = await SecurityService().hasLock();
     } catch (_) {
-      enabled = false;
+      enabled = true;
     }
 
     if (!mounted || !enabled || _locked) return;
@@ -971,7 +972,7 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
         );
 
         // Raccourcis clavier macOS
-        if (Platform.isMacOS) {
+        if (PlatformInfo.isMacOS) {
           return FocusableActionDetector(
             autofocus: true,
             shortcuts: <LogicalKeySet, Intent>{
@@ -1060,7 +1061,7 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
 
         // Raccourcis clavier Linux (Ctrl au lieu de Meta)
         // NOTE: Éviter les raccourcis système/WM (Ctrl+F, Ctrl+W, Ctrl+Q, Ctrl+,)
-        if (Platform.isLinux) {
+        if (PlatformInfo.isLinux) {
           return FocusableActionDetector(
             autofocus: true,
             shortcuts: <LogicalKeySet, Intent>{

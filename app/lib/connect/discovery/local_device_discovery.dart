@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart' show Color;
 import 'package:kalix/services/app_scope.dart';
 import 'package:kalix/services/local_sync_service.dart';
+import '../../core/platform_info.dart';
 
 // ignore_for_file: prefer_const_constructors, unused_field
 
@@ -208,11 +209,11 @@ class LocalDeviceDiscovery {
 
   /// Détecter la plateforme de l'appareil courant en utilisant les drapeaux Platform.
   String _detectCurrentPlatform() {
-    if (Platform.isMacOS) return 'macos';
-    if (Platform.isAndroid) return 'android';
-    if (Platform.isWindows) return 'windows';
-    if (Platform.isLinux) return 'linux';
-    if (Platform.isIOS) return 'ios';
+    if (PlatformInfo.isMacOS) return 'macos';
+    if (PlatformInfo.isAndroid) return 'android';
+    if (PlatformInfo.isWindows) return 'windows';
+    if (PlatformInfo.isLinux) return 'linux';
+    if (PlatformInfo.isIOS) return 'ios';
     return 'inconnu';
   }
 

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import '../helpers/memory_key_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:kalix/services/local_sync_service.dart';
 import 'package:kalix/services/crypto_pairing_service.dart';
@@ -11,6 +12,7 @@ void main() {
   const testUser = 'test_user2';
 
   setUp(() {
+    useMemoryKeyStore();
     SharedPreferences.setMockInitialValues({});
   });
 

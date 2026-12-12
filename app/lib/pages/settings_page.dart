@@ -12,6 +12,7 @@ import '../services/payment_service.dart';
 import '../services/security_service.dart';
 import '../theme/tena_theme.dart';
 import '../widgets/tena_card.dart';
+import '../core/platform_info.dart';
 
 /// Paramètres réels de l'application.
 ///
@@ -106,9 +107,9 @@ class _SettingsPageState extends State<SettingsPage> {
     if (path == null) return;
 
     try {
-      if (Platform.isWindows) {
+      if (PlatformInfo.isWindows) {
         await Process.start('explorer.exe', [path]);
-      } else if (Platform.isMacOS) {
+      } else if (PlatformInfo.isMacOS) {
         await Process.start('open', [path]);
       } else {
         await Process.start('xdg-open', [path]);
@@ -134,8 +135,7 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _copyDiagnostics() async {
     final report = StringBuffer()
       ..writeln('$tenaAppName $tenaVersionLabel')
-      ..writeln('Plateforme : ${Platform.operatingSystem} '
-          '${Platform.operatingSystemVersion}')
+      ..writeln('Plateforme : ${PlatformInfo.name}')
       ..writeln('Dossier de support : ${_dataPath ?? 'inconnu'}')
       ..writeln('Base de données : ${_databasePath ?? 'inconnue'}')
       ..writeln('Verrouillage configuré : ${_hasLock ? 'oui' : 'non'}')

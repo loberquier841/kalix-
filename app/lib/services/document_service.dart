@@ -11,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/transaction_document.dart';
 import 'app_scope.dart';
 import 'database_service.dart';
+import '../core/platform_info.dart';
 
 /// Stockage local des justificatifs (images/PDF). Hors ligne, aucun serveur.
 /// Fichiers copiés sous `documents_root/kalix_attachments/<userId>/...`
@@ -185,15 +186,15 @@ class DocumentService {
     final file = await resolveFile(doc);
     if (file == null) return false;
     try {
-      if (Platform.isWindows) {
+      if (PlatformInfo.isWindows) {
         await Process.run('explorer.exe', ['/select,', file.path]);
         return true;
       }
-      if (Platform.isMacOS) {
+      if (PlatformInfo.isMacOS) {
         await Process.run('open', ['-R', file.path]);
         return true;
       }
-      if (Platform.isLinux) {
+      if (PlatformInfo.isLinux) {
         await Process.run('xdg-open', [p.dirname(file.path)]);
         return true;
       }

@@ -34,6 +34,7 @@ class _LockScreenState extends State<LockScreen> {
   bool _hasPin = false;
   bool _biometricsEnabled = false;
   bool _busy = false;
+  bool _storageError = false;
   String _biometricLabel = 'Biométrie';
   String? _error;
   int _failedAttempts = 0;
@@ -53,21 +54,33 @@ class _LockScreenState extends State<LockScreen> {
   }
 
   Future<void> _load() async {
-    final hasPin = await _security.hasPin();
-    final biometricsEnabled = await _security.biometricsEnabled();
-    final biometricsAvailable = await _security.canUseBiometrics();
-    final label = biometricsEnabled && biometricsAvailable
-        ? await _security.biometricLabel()
-        : 'Biométrie';
+    if (mounted) setState(() => _loading = true);
+    try {
+      final hasPin = await _security.hasPin();
+      final biometricsEnabled = await _security.biometricsEnabled();
+      final biometricsAvailable = await _security.canUseBiometrics();
+      final label = biometricsEnabled && biometricsAvailable
+          ? await _security.biometricLabel()
+          : 'Biométrie';
 
-    if (!mounted) return;
+      if (!mounted) return;
 
-    setState(() {
-      _hasPin = hasPin;
-      _biometricsEnabled = biometricsEnabled && biometricsAvailable;
-      _biometricLabel = label;
-      _loading = false;
-    });
+      setState(() {
+        _hasPin = hasPin;
+        _biometricsEnabled = biometricsEnabled && biometricsAvailable;
+        _biometricLabel = label;
+        _storageError = false;
+        _loading = false;
+      });
+    } on SecurityStorageException {
+      // Échec fermé : on ne déverrouille jamais quand l'état de sécurité est
+      // illisible. La personne peut réessayer, mais pas entrer sans PIN.
+      if (!mounted) return;
+      setState(() {
+        _storageError = true;
+        _loading = false;
+      });
+    }
   }
 
   Future<void> _unlockWithPin() async {
@@ -231,7 +244,20 @@ class _LockScreenState extends State<LockScreen> {
                 const SizedBox(height: TenaSpacing.xxl),
                 if (_loading)
                   const CircularProgressIndicator(strokeWidth: 2)
-                else ...[
+                else if (_storageError) ...[
+                  const Text(
+                    'Le stockage sécurisé du système est inaccessible. Par '
+                    'sécurité, KALIX reste verrouillé. Vos données ne sont '
+                    'pas supprimées.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: TenaColors.textSecondary),
+                  ),
+                  const SizedBox(height: TenaSpacing.md),
+                  OutlinedButton(
+                    onPressed: _load,
+                    child: const Text('Réessayer'),
+                  ),
+                ] else ...[
                   if (_hasPin) ...[
                     TextField(
                       controller: _pinController,

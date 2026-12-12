@@ -53,6 +53,7 @@ dependencies:
   archive: ^4.3.0  # Lecture locale des classeurs XLSX (import bancaire)
   xml: ^6.6.1  # OFX XML / CAMT.053 (import bancaire)
   desktop_drop: ^0.8.4
+  sqflite_common_ffi_web: ^1.3.2
   # mDNS/DNS-SD pour la découverte d'appareils sur le réseau local
   # flutter_llama ^1.2.1 retiré le 2026-12-06 (DEC-024) : il bloquait les builds
   # macOS (pod 404) et Android (édition de liens Vulkan) et n'était utilisé par

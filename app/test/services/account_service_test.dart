@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import '../helpers/memory_key_store.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -13,6 +14,7 @@ void main() {
   late Directory tempDir;
 
   setUpAll(() async {
+    useMemoryKeyStore();
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
 

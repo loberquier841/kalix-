@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import '../helpers/memory_key_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:kalix/services/category_service.dart';
 
@@ -6,6 +7,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
+    useMemoryKeyStore();
     SharedPreferences.setMockInitialValues({});
   });
 

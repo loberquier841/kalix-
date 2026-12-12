@@ -4,6 +4,7 @@ import 'dart:io' show Platform;
 
 import '../pages/app_module_page.dart' show TenaModuleStatus;
 import '../theme/tena_theme.dart';
+import '../core/platform_info.dart';
 
 /// Barre de navigation latérale de TENΛ Budget.
 ///
@@ -195,7 +196,7 @@ class _SidebarItem extends StatelessWidget {
         onTap: onTap,
         borderRadius: TenaRadius.md,
         hoverColor: TenaColors.gold.withValues(alpha: 0.05),
-        onLongPress: (Platform.isMacOS || Platform.isLinux) ? () => _showContextMenu(context) : null,
+        onLongPress: (PlatformInfo.isMacOS || PlatformInfo.isLinux) ? () => _showContextMenu(context) : null,
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: compact ? 8 : TenaSpacing.md, vertical: compact ? 10 : 10),
           child: compact

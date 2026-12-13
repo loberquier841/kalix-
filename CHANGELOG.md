@@ -2,6 +2,11 @@
 
 Format : date — description. Les versions publiées seront ajoutées avec leur numéro.
 
+## 2026-12-13 — App : choix du pays pour les banques (GoCardless)
+- `banking_page.dart` était figé sur la France (`listInstitutions()` sans paramètre, libellé « Banques FR »). Ajouté un sélecteur de pays (France, Belgique, Allemagne, Espagne, Italie, Pays-Bas, Portugal, Autriche, Irlande, Luxembourg — les pays déjà couverts par les traductions du site) : la liste d'établissements, le bouton et le message de configuration suivent maintenant le pays choisi.
+- Audité le reste de la connexion bancaire (service app + connecteur GoCardless) : déjà solide (délais d'attente, erreurs HTTP typées, remise à zéro de l'état « occupé » en cas d'échec). `dart analyze`/`dart test` du connecteur : 0 souci, 19 tests verts. Ce qui manque n'est pas du code : aucun essai n'a encore été fait avec une vraie connexion ni le bac à sable GoCardless (`SANDBOXFINANCE_SFIN0000`), faute d'identifiants d'API — à obtenir par Loïs.
+- `flutter analyze` : 0 nouveau souci (43, identique). `flutter test` : 401 réussis, 0 échec.
+
 ## 2026-12-12 — App : nettoyage des avertissements flutter analyze (sans changement de comportement)
 - Corrigé 20 des 63 avertissements/infos relevés par `flutter analyze` : imports inutiles ou dupliqués (`database_service.dart`, `document_service.dart`, `secure_pairing_service.dart`, `main.dart`, `user_preferences.dart`, `secure_key_store.dart`, `tena_sidebar.dart`, et 4 fichiers de test), une comparaison toujours vraie à `null` et une variable locale inutilisée dans `local_device_discovery.dart`, une concaténation de chaîne superflue dans `transaction_quick_sheet.dart`, un `!` sans effet dans `banking_page.dart`, deux conversions de type inutiles et 3 variables locales inutilisées dans des tests.
 - Aucun comportement changé. `flutter analyze` : 63 → 43 (0 erreur avant/après). `flutter test` : 401 réussis, 0 échec.

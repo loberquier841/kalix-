@@ -39,6 +39,21 @@ class _BankingPageState extends State<BankingPage> {
   String? _bankError;
   List<BankInstitutionInfo> _institutions = const [];
   List<BankConnection> _connections = const [];
+  String _bankCountry = 'FR';
+
+  /// Pays pris en charge par GoCardless et déjà couverts par le site KALIX.
+  static const List<MapEntry<String, String>> _bankCountries = [
+    MapEntry('FR', 'France'),
+    MapEntry('BE', 'Belgique'),
+    MapEntry('DE', 'Allemagne'),
+    MapEntry('ES', 'Espagne'),
+    MapEntry('IT', 'Italie'),
+    MapEntry('NL', 'Pays-Bas'),
+    MapEntry('PT', 'Portugal'),
+    MapEntry('AT', 'Autriche'),
+    MapEntry('IE', 'Irlande'),
+    MapEntry('LU', 'Luxembourg'),
+  ];
 
   @override
   void initState() {
@@ -93,7 +108,7 @@ class _BankingPageState extends State<BankingPage> {
       if (connections.isNotEmpty && _institutions.isEmpty) {
         // Chargement silencieux : seul le nom de la banque en profite, une
         // erreur ici ne doit pas gêner l'affichage des connexions.
-        next.listInstitutions().then((list) {
+        next.listInstitutions(country: _bankCountry).then((list) {
           if (mounted) setState(() => _institutions = list);
         }).catchError((_) {});
       }
@@ -132,11 +147,11 @@ class _BankingPageState extends State<BankingPage> {
       _bankService = service;
       _bankConfigured = true;
       _bankError = null;
-      _institutions = await service.listInstitutions();
+      _institutions = await service.listInstitutions(country: _bankCountry);
       if (!mounted || !context.mounted) return;
       tenaShowSnack(
         context,
-        'Connecteur configuré : ${_institutions.length} établissement(s) FR.',
+        'Connecteur configuré : ${_institutions.length} établissement(s) $_bankCountry.',
       );
     } on BankConnectorException catch (error) {
       if (!mounted || !context.mounted) return;
@@ -163,7 +178,7 @@ class _BankingPageState extends State<BankingPage> {
     }
     setState(() => _bankBusy = true);
     try {
-      final institutions = await service.listInstitutions();
+      final institutions = await service.listInstitutions(country: _bankCountry);
       if (!mounted || !context.mounted) return;
       setState(() {
         _institutions = institutions;
@@ -696,11 +711,31 @@ class _BankingPageState extends State<BankingPage> {
                     Wrap(
                       spacing: TenaSpacing.sm,
                       runSpacing: TenaSpacing.sm,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
+                        DropdownButtonHideUnderline(
+                          child: DropdownButton<String>(
+                            value: _bankCountry,
+                            items: [
+                              for (final entry in _bankCountries)
+                                DropdownMenuItem(
+                                  value: entry.key,
+                                  child: Text('${entry.key} — ${entry.value}'),
+                                ),
+                            ],
+                            onChanged: _bankBusy
+                                ? null
+                                : (value) {
+                                    if (value == null || value == _bankCountry) return;
+                                    setState(() => _bankCountry = value);
+                                    _loadInstitutions();
+                                  },
+                          ),
+                        ),
                         OutlinedButton.icon(
                           onPressed: _bankBusy ? null : _loadInstitutions,
                           icon: const Icon(Icons.account_balance_outlined, size: 18),
-                          label: Text('Banques FR (${_institutions.length})'),
+                          label: Text('Banques $_bankCountry (${_institutions.length})'),
                         ),
                         FilledButton.tonalIcon(
                           onPressed: _bankBusy ? null : _startSession,

@@ -24,6 +24,7 @@ class _AccountsPageState extends State<AccountsPage> {
   List<AccountBalance> _balances = [];
   bool _loading = true;
   String _search = '';
+  bool _showArchived = false;
 
   /// Comptes réellement affichés, filtrés par la recherche locale.
   List<Account> get _visibleAccounts {
@@ -44,13 +45,25 @@ class _AccountsPageState extends State<AccountsPage> {
   }
 
   Future<void> _loadData() async {
-    final accounts = await AccountService.getAccounts(includeArchived: false);
-    final balances = await AccountService.getBalances(includeArchived: false);
+    final accounts =
+        await AccountService.getAccounts(includeArchived: _showArchived);
+    final balances =
+        await AccountService.getBalances(includeArchived: _showArchived);
     setState(() {
       _accounts = accounts;
       _balances = balances;
       _loading = false;
     });
+  }
+
+  Future<void> _archiveAccount(Account account) async {
+    await AccountService.archive(account.id, userId: AppScope.activeUserId);
+    await _loadData();
+  }
+
+  Future<void> _restoreAccount(Account account) async {
+    await AccountService.restore(account.id, userId: AppScope.activeUserId);
+    await _loadData();
   }
 
   Future<void> _refresh() async {
@@ -85,6 +98,20 @@ class _AccountsPageState extends State<AccountsPage> {
       appBar: AppBar(
         title: const Text('Comptes'),
         actions: [
+          IconButton(
+            tooltip: _showArchived
+                ? 'Masquer les comptes archivés'
+                : 'Afficher les comptes archivés',
+            icon: Icon(
+              _showArchived
+                  ? Icons.visibility_off_outlined
+                  : Icons.visibility_outlined,
+            ),
+            onPressed: () async {
+              setState(() => _showArchived = !_showArchived);
+              await _loadData();
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.add),
             tooltip: 'Nouveau compte',
@@ -147,7 +174,9 @@ class _AccountsPageState extends State<AccountsPage> {
 
                 return Card(
                   margin: EdgeInsets.only(bottom: TenaSpacing.md),
-                  child: Padding(
+                  child: InkWell(
+                    onTap: () => _showAddAccountDialog(existing: account),
+                    child: Padding(
                     padding: EdgeInsets.all(TenaSpacing.md),
                     child: Row(
                       children: [
@@ -209,7 +238,22 @@ class _AccountsPageState extends State<AccountsPage> {
                             ),
                           ],
                         ),
+                        IconButton(
+                          tooltip: account.isArchived
+                              ? 'Restaurer ce compte'
+                              : 'Archiver ce compte',
+                          icon: Icon(
+                            account.isArchived
+                                ? Icons.unarchive_outlined
+                                : Icons.archive_outlined,
+                            size: 20,
+                          ),
+                          onPressed: () => account.isArchived
+                              ? _restoreAccount(account)
+                              : _archiveAccount(account),
+                        ),
                       ],
+                    ),
                     ),
                   ),
                 );

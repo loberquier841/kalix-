@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:kalix/models/account.dart';
+import 'package:kalix/pages/accounts_page.dart';
 import 'package:kalix/pages/banking_page.dart';
 import 'package:kalix/services/account_service.dart';
 import 'package:kalix/services/crypto_service.dart';
@@ -170,5 +171,32 @@ void main() {
       find.textContaining('Aucune opération rattachée à ce compte'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('ouvre la gestion des comptes (modifier/archiver)', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await AccountService.create(
+        name: 'Compte à gérer',
+        type: AccountType.checking,
+        initialBalanceCents: 10000,
+      );
+    });
+    await pumpPage(tester);
+
+    expect(find.byIcon(Icons.edit_note_outlined), findsOneWidget);
+    await tester.runAsync(() async {
+      await tester.tap(find.byTooltip('Gérer les comptes (modifier, archiver)'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await Future.delayed(const Duration(seconds: 1));
+      await tester.pump();
+    });
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byType(AccountsPage), findsOneWidget);
+    expect(find.text('Compte à gérer'), findsOneWidget);
+    expect(find.byIcon(Icons.archive_outlined), findsWidgets);
   });
 }

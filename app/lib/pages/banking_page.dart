@@ -10,6 +10,7 @@ import '../services/banking/remote_bank_connector.dart';
 import '../services/banking/remote_bank_service.dart';
 import '../theme/tena_theme.dart';
 import '../widgets/tena_card.dart';
+import 'accounts_page.dart';
 
 /// Gestion locale des comptes financiers.
 ///
@@ -515,6 +516,16 @@ class _BankingPageState extends State<BankingPage> {
         title: const Text('Comptes'),
         centerTitle: true,
         actions: [
+          IconButton(
+            tooltip: 'Gérer les comptes (modifier, archiver)',
+            icon: const Icon(Icons.edit_note_outlined),
+            onPressed: () async {
+              await Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const AccountsPage()),
+              );
+              if (mounted) await _load();
+            },
+          ),
           IconButton(
             tooltip: _showArchived
                 ? 'Masquer les comptes archivés'

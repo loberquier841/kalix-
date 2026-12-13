@@ -129,10 +129,15 @@ Future<void> main() async {
 
   // L'état de paiement doit être connu avant le premier rendu : sans lui,
   // l'écran afficherait la page principale puis le paywall (flash).
-  await PaymentService.instance.load();
-  await AppearanceService.instance.load();
-  await CloudServerSettings.load();
-  await AiConversationService.migrateLegacyIfNeeded();
+  // Les quatre chargements sont indépendants (aucun ne dépend du résultat
+  // d'un autre) : les lancer en parallèle réduit le temps de démarrage au
+  // lieu de les additionner.
+  await Future.wait([
+    PaymentService.instance.load(),
+    AppearanceService.instance.load(),
+    CloudServerSettings.load(),
+    AiConversationService.migrateLegacyIfNeeded(),
+  ]);
 
   runApp(const TenaBudgetApp());
 }

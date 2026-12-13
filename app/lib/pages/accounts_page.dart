@@ -316,9 +316,6 @@ class _AccountsPageState extends State<AccountsPage> {
     int initialBalance = existing?.initialBalanceCents ?? 0;
     AccountType type = existing?.type ?? AccountType.checking;
 
-    final availableTypes =
-        AccountType.values.map((AccountType e) => e.label).toList();
-
     return showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -335,11 +332,10 @@ class _AccountsPageState extends State<AccountsPage> {
                   labelText: 'Type de compte',
                   border: OutlineInputBorder(),
                 ),
-                items: availableTypes.map((String typeLabel) {
-                  final t = AccountType.fromName(typeLabel);
+                items: AccountType.values.map((AccountType t) {
                   return DropdownMenuItem<AccountType>(
                     value: t,
-                    child: Text(typeLabel),
+                    child: Text(t.label),
                   );
                 }).toList(),
                 onChanged: (AccountType? newValue) {

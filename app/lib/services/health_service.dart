@@ -33,7 +33,8 @@ class HealthService {
   HealthService._();
   static final HealthService instance = HealthService._();
 
-  Future<HealthCheckReport> checkHealth({String userId = AppScope.activeUserId}) async {
+  Future<HealthCheckReport> checkHealth({String? userId}) async {
+    userId ??= AppScope.activeUserId;
     bool dbOk = false;
     String dbMsg = 'Non vérifiée';
     int txCount = 0;

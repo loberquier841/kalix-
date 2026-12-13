@@ -34,14 +34,16 @@ class AccountService {
     bool includeArchived = false,
     String? userId,
   }) {
+    userId ??= AppScope.activeUserId;
     return _db.getAccounts(
       includeArchived: includeArchived,
-      userId: userId ?? AppScope.activeUserId,
+      userId: userId,
     );
   }
 
   static Future<Account?> getAccount(String id, {String? userId}) {
-    return _db.getAccount(id, userId: userId ?? AppScope.activeUserId);
+    userId ??= AppScope.activeUserId;
+    return _db.getAccount(id, userId: userId);
   }
 
   static Future<Account> create({
@@ -52,6 +54,7 @@ class AccountService {
     String notes = '',
     String? userId,
   }) async {
+    userId ??= AppScope.activeUserId;
     final cleanName = _validName(name);
     final cleanCurrency = _validCurrency(currency);
     final now = DateTime.now();
@@ -65,41 +68,46 @@ class AccountService {
       createdAt: now,
       updatedAt: now,
     );
-    await _db.insertAccount(account, userId: userId ?? AppScope.activeUserId);
+    await _db.insertAccount(account, userId: userId);
     return account;
   }
 
   static Future<bool> update(Account account, {String? userId}) async {
+    userId ??= AppScope.activeUserId;
     final clean = account.copyWith(
       name: _validName(account.name),
       currency: _validCurrency(account.currency),
       notes: account.notes.trim(),
       updatedAt: DateTime.now(),
     );
-    return _db.updateAccount(clean, userId: userId ?? AppScope.activeUserId);
+    return _db.updateAccount(clean, userId: userId);
   }
 
   static Future<bool> archive(String id, {String? userId}) {
-    return _db.archiveAccount(id, userId: userId ?? AppScope.activeUserId);
+    userId ??= AppScope.activeUserId;
+    return _db.archiveAccount(id, userId: userId);
   }
 
   static Future<bool> restore(String id, {String? userId}) {
-    return _db.restoreAccount(id, userId: userId ?? AppScope.activeUserId);
+    userId ??= AppScope.activeUserId;
+    return _db.restoreAccount(id, userId: userId);
   }
 
   static Future<List<AccountBalance>> getBalances({
     bool includeArchived = false,
     String? userId,
   }) {
+    userId ??= AppScope.activeUserId;
     return _db.getAccountBalances(
       includeArchived: includeArchived,
-      userId: userId ?? AppScope.activeUserId,
+      userId: userId,
     );
   }
 
   static Future<AccountBalance?> getBalance(String accountId, {String? userId}) {
+    userId ??= AppScope.activeUserId;
     return _db.getAccountBalance(accountId,
-        userId: userId ?? AppScope.activeUserId);
+        userId: userId);
   }
 
   /// Total des soldes par devise. Aucune conversion hors ligne n'est inventée :
@@ -108,6 +116,7 @@ class AccountService {
     bool includeArchived = false,
     String? userId,
   }) async {
+    userId ??= AppScope.activeUserId;
     final balances =
         await getBalances(includeArchived: includeArchived, userId: userId);
     final totals = <String, int>{};
@@ -123,17 +132,19 @@ class AccountService {
     bool includeDeleted = false,
     String? userId,
   }) {
+    userId ??= AppScope.activeUserId;
     return _db.getTransactions(
       includeDeleted: includeDeleted,
-      userId: userId ?? AppScope.activeUserId,
+      userId: userId,
       accountId: accountId,
     );
   }
 
   static Future<bool> setReconciled(String transactionId, bool reconciled,
       {String? userId}) {
+    userId ??= AppScope.activeUserId;
     return _db.setTransactionReconciled(transactionId, reconciled,
-        userId: userId ?? AppScope.activeUserId);
+        userId: userId);
   }
 
   static Future<List<AccountBalancePoint>> history(
@@ -142,8 +153,9 @@ class AccountService {
     DateTime? now,
     String? userId,
   }) {
+    userId ??= AppScope.activeUserId;
     return _db.getAccountBalanceHistory(accountId,
-        months: months, now: now, userId: userId ?? AppScope.activeUserId);
+        months: months, now: now, userId: userId);
   }
 
   static String _validName(String value) {

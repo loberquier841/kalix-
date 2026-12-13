@@ -17,8 +17,9 @@ class RecurringRuleService {
 
   Future<List<RecurringTransaction>> getRules({
     bool includeDeleted = false,
-    String userId = AppScope.activeUserId,
+    String? userId,
   }) async {
+    userId ??= AppScope.activeUserId;
     final rules = await DatabaseService.instance.getRecurringTransactions(
       includeDeleted: includeDeleted,
       userId: userId,
@@ -29,16 +30,18 @@ class RecurringRuleService {
 
   Future<RecurringTransaction?> getRule(
     String id, {
-    String userId = AppScope.activeUserId,
+    String? userId,
   }) {
+    userId ??= AppScope.activeUserId;
     return DatabaseService.instance
         .getRecurringTransactionById(id, userId: userId);
   }
 
   Future<void> upsert(
     RecurringTransaction rule, {
-    String userId = AppScope.activeUserId,
+    String? userId,
   }) {
+    userId ??= AppScope.activeUserId;
     return DatabaseService.instance
         .insertRecurringTransaction(rule, userId: userId);
   }
@@ -57,8 +60,9 @@ class RecurringRuleService {
     int? dayOfWeek,
     DateTime? endDate,
     bool isActive = true,
-    String userId = AppScope.activeUserId,
+    String? userId,
   }) async {
+    userId ??= AppScope.activeUserId;
     final now = DateTime.now().toUtc();
     final start = DateTime.utc(startDate.year, startDate.month, startDate.day);
     final rule = RecurringTransaction(
@@ -89,8 +93,9 @@ class RecurringRuleService {
 
   Future<void> update(
     RecurringTransaction rule, {
-    String userId = AppScope.activeUserId,
+    String? userId,
   }) {
+    userId ??= AppScope.activeUserId;
     return DatabaseService.instance
         .updateRecurringTransaction(
           rule.copyWith(updatedAt: DateTime.now().toUtc()),
@@ -101,8 +106,9 @@ class RecurringRuleService {
   Future<void> setActive(
     String id,
     bool active, {
-    String userId = AppScope.activeUserId,
+    String? userId,
   }) async {
+    userId ??= AppScope.activeUserId;
     final rule = await getRule(id, userId: userId);
     if (rule == null) return;
     await update(rule.copyWith(isActive: active), userId: userId);
@@ -110,16 +116,18 @@ class RecurringRuleService {
 
   Future<void> delete(
     String id, {
-    String userId = AppScope.activeUserId,
+    String? userId,
   }) {
+    userId ??= AppScope.activeUserId;
     return DatabaseService.instance
         .deleteRecurringTransaction(id, userId: userId);
   }
 
   Future<void> restore(
     String id, {
-    String userId = AppScope.activeUserId,
+    String? userId,
   }) {
+    userId ??= AppScope.activeUserId;
     return DatabaseService.instance
         .restoreRecurringTransaction(id, userId: userId);
   }
@@ -128,8 +136,9 @@ class RecurringRuleService {
   Future<int> generateDue({
     DateTime? now,
     int maxPerRule = 120,
-    String userId = AppScope.activeUserId,
+    String? userId,
   }) {
+    userId ??= AppScope.activeUserId;
     return DatabaseService.instance.generateDueRecurringTransactions(
       userId: userId,
       now: now,

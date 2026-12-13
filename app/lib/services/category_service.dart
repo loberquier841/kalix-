@@ -28,7 +28,8 @@ class CategoryService {
   ];
 
   static Future<List<String>> getCategories(
-      {String userId = AppScope.activeUserId}) async {
+      {String? userId}) async {
+    userId ??= AppScope.activeUserId;
     final prefs = await SharedPreferences.getInstance();
     final key = _key(userId);
 
@@ -68,7 +69,8 @@ class CategoryService {
   }
 
   static Future<List<model.Category>> getCategoryObjects(
-      {String userId = AppScope.activeUserId}) async {
+      {String? userId}) async {
+    userId ??= AppScope.activeUserId;
     // Source de vérité : SQLite (v13). Repli sur le stockage historique
     // SharedPreferences pour ne jamais renvoyer une liste vide.
     try {
@@ -84,7 +86,7 @@ class CategoryService {
         .map((name) => model.Category(
               id: 'legacy_${name.toLowerCase()}_${name.hashCode & 0xffff}',
               name: name,
-              userId: userId,
+              userId: userId ?? AppScope.activeUserId,
               createdAt: now,
               updatedAt: now,
             ))
@@ -93,8 +95,9 @@ class CategoryService {
 
   static Future<void> saveCategories(
     List<String> categories, {
-    String userId = AppScope.activeUserId,
+    String? userId,
   }) async {
+    userId ??= AppScope.activeUserId;
     final prefs = await SharedPreferences.getInstance();
     final enc = await CryptoService.encrypt(jsonEncode(categories));
     await prefs.setString(_key(userId), enc);
@@ -104,7 +107,8 @@ class CategoryService {
   }
 
   static Future<void> addCategory(String category,
-      {String userId = AppScope.activeUserId}) async {
+      {String? userId}) async {
+    userId ??= AppScope.activeUserId;
     final categories = await getCategories(userId: userId);
     final name = category.trim();
     if (name.isEmpty) return;
@@ -116,7 +120,8 @@ class CategoryService {
   }
 
   static Future<void> deleteCategory(String category,
-      {String userId = AppScope.activeUserId}) async {
+      {String? userId}) async {
+    userId ??= AppScope.activeUserId;
     final categories = await getCategories(userId: userId);
     categories.remove(category);
     await saveCategories(categories, userId: userId);
@@ -125,8 +130,9 @@ class CategoryService {
   static Future<void> renameCategory(
     String oldName,
     String newName, {
-    String userId = AppScope.activeUserId,
+    String? userId,
   }) async {
+    userId ??= AppScope.activeUserId;
     final categories = await getCategories(userId: userId);
     final index = categories.indexOf(oldName);
     if (index == -1) return;
@@ -143,8 +149,9 @@ class CategoryService {
   /// Récupère une catégorie enrichie par son nom (source SQLite si dispo).
   static Future<model.Category?> getCategoryByName(
     String name, {
-    String userId = AppScope.activeUserId,
+    String? userId,
   }) async {
+    userId ??= AppScope.activeUserId;
     final trimmed = name.trim();
     if (trimmed.isEmpty) return null;
     try {

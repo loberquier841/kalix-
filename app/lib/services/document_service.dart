@@ -108,8 +108,9 @@ class DocumentService {
     String? displayName,
     String? category,
     String? note,
-    String userId = AppScope.activeUserId,
+    String? userId,
   }) async {
+    userId ??= AppScope.activeUserId;
     if (!await source.exists()) {
       throw StateError('SOURCE_FILE_MISSING');
     }
@@ -142,8 +143,9 @@ class DocumentService {
 
   static Future<List<TransactionDocument>> listForTransaction(
       String transactionId,
-      {String userId = AppScope.activeUserId,
+      {String? userId,
       bool includeDeleted = false}) {
+    userId ??= AppScope.activeUserId;
     return DatabaseService.instance.getDocumentsForTransaction(transactionId,
         userId: userId, includeDeleted: includeDeleted);
   }
@@ -204,7 +206,8 @@ class DocumentService {
   }
 
   static Future<void> updateMetadata(TransactionDocument doc,
-      {String userId = AppScope.activeUserId}) async {
+      {String? userId}) async {
+    userId ??= AppScope.activeUserId;
     final now = DateTime.now().toUtc().toIso8601String();
     await DatabaseService.instance.updateDocument(doc.copyWith(updatedAt: now),
         userId: userId);
@@ -212,7 +215,8 @@ class DocumentService {
 
   /// Suppression contrôlée: soft-delete en base; fichier conservé sauf [deleteFile].
   static Future<void> deleteDocument(String id,
-      {String userId = AppScope.activeUserId, bool deleteFile = false}) async {
+      {String? userId, bool deleteFile = false}) async {
+    userId ??= AppScope.activeUserId;
     if (deleteFile) {
       final doc = await DatabaseService.instance.getDocumentById(id, userId: userId);
       if (doc != null) {
@@ -226,12 +230,13 @@ class DocumentService {
   }
 
   static Future<void> restoreDocument(String id,
-      {String userId = AppScope.activeUserId}) =>
-      DatabaseService.instance.restoreDocument(id, userId: userId);
+      {String? userId}) =>
+      DatabaseService.instance.restoreDocument(id, userId: userId ?? AppScope.activeUserId);
 
   /// Pour backup: métadonnées + contenu base64 (si fichier présent).
   static Future<List<Map<String, dynamic>>> exportForBackup(
-      {String userId = AppScope.activeUserId}) async {
+      {String? userId}) async {
+    userId ??= AppScope.activeUserId;
     final docs = await DatabaseService.instance.getAllDocuments(userId: userId);
     final out = <Map<String, dynamic>>[];
     for (final d in docs) {
@@ -252,7 +257,8 @@ class DocumentService {
   }
 
   static Future<int> importFromBackup(List<dynamic> items,
-      {String userId = AppScope.activeUserId}) async {
+      {String? userId}) async {
+    userId ??= AppScope.activeUserId;
     var n = 0;
     for (final raw in items) {
       if (raw is! Map) continue;

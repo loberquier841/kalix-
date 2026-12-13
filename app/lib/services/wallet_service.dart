@@ -17,7 +17,8 @@ class WalletService {
 
   String _key(String userId) => '$_storageKey$userId';
 
-  Future<List<WalletCard>> getCards({String userId = AppScope.activeUserId}) async {
+  Future<List<WalletCard>> getCards({String? userId}) async {
+    userId ??= AppScope.activeUserId;
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getStringList(_key(userId)) ?? [];
     final cards = <WalletCard>[];
@@ -36,7 +37,8 @@ class WalletService {
     return cards;
   }
 
-  Future<void> saveCard(WalletCard card, {String userId = AppScope.activeUserId}) async {
+  Future<void> saveCard(WalletCard card, {String? userId}) async {
+    userId ??= AppScope.activeUserId;
     final cards = await getCards(userId: userId);
     final index = cards.indexWhere((c) => c.id == card.id);
     if (index >= 0) {
@@ -47,13 +49,15 @@ class WalletService {
     await _persist(cards, userId: userId);
   }
 
-  Future<void> deleteCard(String id, {String userId = AppScope.activeUserId}) async {
+  Future<void> deleteCard(String id, {String? userId}) async {
+    userId ??= AppScope.activeUserId;
     final cards = await getCards(userId: userId);
     cards.removeWhere((c) => c.id == id);
     await _persist(cards, userId: userId);
   }
 
-  Future<void> toggleFavorite(String id, {String userId = AppScope.activeUserId}) async {
+  Future<void> toggleFavorite(String id, {String? userId}) async {
+    userId ??= AppScope.activeUserId;
     final cards = await getCards(userId: userId);
     final index = cards.indexWhere((c) => c.id == id);
     if (index >= 0) {

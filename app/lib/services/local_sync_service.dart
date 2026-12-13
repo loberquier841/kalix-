@@ -113,7 +113,8 @@ class LocalSyncService {
   /// Generates a 6‑digit numeric pairing code that expires after 5 minutes.
   /// Returns the code string. The code is stored in SharedPreferences for the
   /// current user together with the generation timestamp.
-  Future<String> generatePairingCode({String userId = AppScope.activeUserId}) async {
+  Future<String> generatePairingCode({String? userId}) async {
+    userId ??= AppScope.activeUserId;
     final rng = Random.secure();
     final code = (rng.nextInt(900000) + 100000).toString(); // 100000‑999999
     final now = DateTime.now().toUtc().millisecondsSinceEpoch;
@@ -125,7 +126,8 @@ class LocalSyncService {
 
   /// Validates a pairing code. Returns true if the code matches the stored one
   /// and is not older than 5 minutes. The stored code is cleared on success.
-  Future<bool> verifyPairingCode(String inputCode, {String userId = AppScope.activeUserId}) async {
+  Future<bool> verifyPairingCode(String inputCode, {String? userId}) async {
+    userId ??= AppScope.activeUserId;
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_codeKey(userId));
     if (raw == null) return false;
@@ -146,7 +148,8 @@ class LocalSyncService {
 
   // ---------- Existing methods ----------
   /// Retourne la liste des appareils appariés pour l'utilisateur courant.
-  Future<List<PairedDevice>> getPairedDevices({String userId = AppScope.activeUserId}) async {
+  Future<List<PairedDevice>> getPairedDevices({String? userId}) async {
+    userId ??= AppScope.activeUserId;
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getStringList(_key(userId)) ?? [];
     final list = <PairedDevice>[];

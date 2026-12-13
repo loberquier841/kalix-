@@ -97,7 +97,8 @@ class NotificationService {
   }
 
   static Future<List<BudgetNotification>> getNotifications(
-      {String userId = AppScope.activeUserId}) async {
+      {String? userId}) async {
+    userId ??= AppScope.activeUserId;
     final prefs = await _prefs();
 
     final raw = prefs.getStringList(_key(userId)) ?? const <String>[];
@@ -121,7 +122,8 @@ class NotificationService {
   }
 
   static Future<void> _save(List<BudgetNotification> notifications,
-      {String userId = AppScope.activeUserId}) async {
+      {String? userId}) async {
+    userId ??= AppScope.activeUserId;
     final prefs = await _prefs();
 
     await prefs.setStringList(
@@ -135,7 +137,8 @@ class NotificationService {
   /// L'identifiant stable de la règle sert de garde-fou : sans lui, la même
   /// alerte réapparaîtrait à chaque évaluation et saturerait l'écran.
   static Future<void> pushNew(List<BudgetNotification> incoming,
-      {String userId = AppScope.activeUserId}) async {
+      {String? userId}) async {
+    userId ??= AppScope.activeUserId;
     if (incoming.isEmpty) return;
 
     final existing = await getNotifications(userId: userId);
@@ -153,14 +156,16 @@ class NotificationService {
 
   /// Vide la liste des notifications.
   static Future<void> markAllRead(
-      {String userId = AppScope.activeUserId}) async {
+      {String? userId}) async {
+    userId ??= AppScope.activeUserId;
     final prefs = await _prefs();
 
     await prefs.remove(_key(userId));
   }
 
   static Future<void> remove(String id,
-      {String userId = AppScope.activeUserId}) async {
+      {String? userId}) async {
+    userId ??= AppScope.activeUserId;
     final notifications = await getNotifications(userId: userId);
 
     await _save(notifications.where((n) => n.id != id).toList(),

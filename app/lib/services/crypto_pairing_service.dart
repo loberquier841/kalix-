@@ -25,7 +25,8 @@ class CryptoPairingService {
   /// Returns the device's Ed25519 key pair. Generates a fresh pair if none exists.
   /// The private key is stored encrypted, the public key is returned as Base64.
   Future<KeyPair> _getOrCreateKeyPair({String? userId}) async {
-    final effectiveUserId = userId ?? AppScope.activeUserId;
+    userId ??= AppScope.activeUserId;
+    final effectiveUserId = userId;
     
     final prefs = await SharedPreferences.getInstance();
     final encrypted = prefs.getString('$_privateKeyPref$effectiveUserId');
@@ -51,7 +52,8 @@ class CryptoPairingService {
 
   /// Public key of the current device as a base64‑encoded string.
   Future<String> getPublicKey({String? userId}) async {
-    final effectiveUserId = userId ?? AppScope.activeUserId;
+    userId ??= AppScope.activeUserId;
+    final effectiveUserId = userId;
     
     final kp = await _getOrCreateKeyPair(userId: effectiveUserId);
     final simplePublicKey = await kp.extractPublicKey() as SimplePublicKey;
@@ -89,7 +91,8 @@ class CryptoPairingService {
     required String pairingCode,
     String? userId,
   }) async {
-    final effectiveUserId = userId ?? AppScope.activeUserId;
+    userId ??= AppScope.activeUserId;
+    final effectiveUserId = userId;
 
     // Rejette une clé publique illisible avant toute autre opération : une
     // clé Ed25519 fait exactement 32 octets. `base64Decode` lève déjà une
@@ -124,7 +127,8 @@ class CryptoPairingService {
 
   /// Revokes a previously registered peer.
   Future<void> revokePeer({required String peerId, String? userId}) async {
-    final effectiveUserId = userId ?? AppScope.activeUserId;
+    userId ??= AppScope.activeUserId;
+    final effectiveUserId = userId;
     
     final peers = await _loadPeers(effectiveUserId);
     final index = peers.indexWhere((p) => p.peerId == peerId && !p.revoked);
@@ -140,6 +144,6 @@ class CryptoPairingService {
   }
 
   /// Returns the list of known peers (including revoked ones).
-  Future<List<PeerInfo>> listPeers({String userId = AppScope.activeUserId}) async =>
-      _loadPeers(userId);
+  Future<List<PeerInfo>> listPeers({String? userId}) async =>
+      _loadPeers(userId ?? AppScope.activeUserId);
 }

@@ -8,12 +8,14 @@ class RecurringTransactionService {
   static final DatabaseService _db = DatabaseService.instance;
 
   /// Récupère toutes les transactions récurrentes actives.
-  static Future<List<RecurringTransaction>> getAll({String userId = AppScope.activeUserId, bool includeDeleted = false}) async {
+  static Future<List<RecurringTransaction>> getAll({String? userId, bool includeDeleted = false}) async {
+    userId ??= AppScope.activeUserId;
     return _db.getRecurringTransactions(includeDeleted: includeDeleted, userId: userId);
   }
 
   /// Récupère une transaction récurrente par ID.
-  static Future<RecurringTransaction?> getById(String id, {String userId = AppScope.activeUserId}) async {
+  static Future<RecurringTransaction?> getById(String id, {String? userId}) async {
+    userId ??= AppScope.activeUserId;
     return _db.getRecurringTransactionById(id, userId: userId);
   }
 
@@ -31,8 +33,9 @@ class RecurringTransactionService {
     int? dayOfWeek,
     required DateTime startDate,
     DateTime? endDate,
-    String userId = AppScope.activeUserId,
+    String? userId,
   }) async {
+    userId ??= AppScope.activeUserId;
     final now = DateTime.now();
     // Calculer la première date de génération
     DateTime nextGen = _calculateFirstGeneration(startDate, frequency, dayOfMonth, dayOfWeek);
@@ -61,22 +64,26 @@ class RecurringTransactionService {
   }
 
   /// Met à jour une transaction récurrente.
-  static Future<void> update(RecurringTransaction recurring, {String userId = AppScope.activeUserId}) async {
+  static Future<void> update(RecurringTransaction recurring, {String? userId}) async {
+    userId ??= AppScope.activeUserId;
     await _db.updateRecurringTransaction(recurring.copyWith(updatedAt: DateTime.now()), userId: userId);
   }
 
   /// Supprime (logique) une transaction récurrente.
-  static Future<void> delete(String id, {String userId = AppScope.activeUserId}) async {
+  static Future<void> delete(String id, {String? userId}) async {
+    userId ??= AppScope.activeUserId;
     await _db.deleteRecurringTransaction(id, userId: userId);
   }
 
   /// Supprime définitivement une transaction récurrente.
-  static Future<void> purge(String id, {String userId = AppScope.activeUserId}) async {
+  static Future<void> purge(String id, {String? userId}) async {
+    userId ??= AppScope.activeUserId;
     await _db.purgeRecurringTransaction(id, userId: userId);
   }
 
   /// Active/désactive une transaction récurrente.
-  static Future<void> setActive(String id, bool active, {String userId = AppScope.activeUserId}) async {
+  static Future<void> setActive(String id, bool active, {String? userId}) async {
+    userId ??= AppScope.activeUserId;
     final recurring = await getById(id, userId: userId);
     if (recurring == null) return;
     await update(recurring.copyWith(isActive: active), userId: userId);
@@ -84,12 +91,14 @@ class RecurringTransactionService {
 
   /// Génère manuellement les transactions dues maintenant.
   /// Retourne le nombre de transactions créées.
-  static Future<int> generateDueNow({String userId = AppScope.activeUserId}) async {
+  static Future<int> generateDueNow({String? userId}) async {
+    userId ??= AppScope.activeUserId;
     return _db.generateDueRecurringTransactions(userId: userId);
   }
 
   /// Génère les transactions pour une récurrence spécifique jusqu'à une date.
-  static Future<int> generateUpTo(String id, DateTime until, {String userId = AppScope.activeUserId}) async {
+  static Future<int> generateUpTo(String id, DateTime until, {String? userId}) async {
+    userId ??= AppScope.activeUserId;
     final recurring = await getById(id, userId: userId);
     if (recurring == null || !recurring.isActive || recurring.isDeleted) return 0;
 
@@ -168,7 +177,8 @@ class RecurringTransactionService {
   }
 
   /// Récupère les prochaines échéances (pour affichage).
-  static Future<List<UpcomingRecurrence>> getUpcoming({int limit = 10, String userId = AppScope.activeUserId}) async {
+  static Future<List<UpcomingRecurrence>> getUpcoming({int limit = 10, String? userId}) async {
+    userId ??= AppScope.activeUserId;
     final recurring = await getAll(userId: userId);
     final now = DateTime.now();
     final upcoming = <UpcomingRecurrence>[];

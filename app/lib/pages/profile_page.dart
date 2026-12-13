@@ -63,6 +63,7 @@ class _ProfilePageState extends State<ProfilePage> {
   bool _saving = false;
   String? _message;
   String? _existingCreatedAt;
+  List<LocalProfile> _profiles = [];
 
   @override
   void initState() {
@@ -72,6 +73,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _load() async {
     try {
+      _profiles = await AppScope.getProfiles();
       final profile = await UserProfileService.getProfile(
           userId: AppScope.activeUserId);
       if (profile != null) {
@@ -167,6 +169,54 @@ class _ProfilePageState extends State<ProfilePage> {
     return 'Free — espace local personnel';
   }
 
+  Future<void> _createProfile() async {
+    final controller = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Nouveau profil local'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Nom du profil',
+            hintText: 'Ex. Personnel, Pro, Conjoint…',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
+            child: const Text('Créer'),
+          ),
+        ],
+      ),
+    );
+    if (name == null || name.isEmpty) return;
+    final created = await AppScope.createProfile(name);
+    await AppScope.switchProfile(created.id);
+    if (!mounted) return;
+    setState(() {
+      _loading = true;
+      _message = 'Profil « ${created.name} » créé et activé.';
+    });
+    await _load();
+  }
+
+  Future<void> _switchProfile(String id) async {
+    if (id == AppScope.activeUserId) return;
+    await AppScope.switchProfile(id);
+    if (!mounted) return;
+    setState(() {
+      _loading = true;
+      _message = 'Profil actif changé.';
+    });
+    await _load();
+  }
+
   Widget _multiSelect(
     String title,
     Map<String, String> options,
@@ -234,6 +284,44 @@ class _ProfilePageState extends State<ProfilePage> {
           'Tes réponses restent locales et sont chiffrées dans SQLite. Aucun montant ni identifiant bancaire n’est demandé.',
         ),
         const SizedBox(height: 16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Profils locaux',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _createProfile,
+                      icon: const Icon(Icons.person_add_outlined, size: 18),
+                      label: const Text('Nouveau profil'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _profiles.map((p) {
+                    final active = p.id == AppScope.activeUserId;
+                    return ChoiceChip(
+                      label: Text(p.name),
+                      selected: active,
+                      onSelected: (_) => _switchProfile(p.id),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),

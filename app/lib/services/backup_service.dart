@@ -111,7 +111,8 @@ class BackupService {
   // ── Collecte (données réelles uniquement) ─────────────────────────────
 
   static Future<BackupData> collectData(
-      {String userId = AppScope.activeUserId}) async {
+      {String? userId}) async {
+    userId ??= AppScope.activeUserId;
     final profile = await _collectProfile(userId: userId);
     final transactions = await _collectTransactions(userId: userId);
     final budgets = await _collectBudgets(userId: userId);
@@ -178,7 +179,8 @@ class BackupService {
     );
   }
 
-  static Future<Map<String, dynamic>?> _collectProfile({String userId = AppScope.activeUserId}) async {
+  static Future<Map<String, dynamic>?> _collectProfile({String? userId}) async {
+    userId ??= AppScope.activeUserId;
     try {
       final profile = await UserProfileService.getProfile(userId: userId);
       return profile?.toJson();
@@ -187,7 +189,8 @@ class BackupService {
     }
   }
 
-  static Future<List<Map<String, dynamic>>> _collectTransactions({String userId = AppScope.activeUserId}) async {
+  static Future<List<Map<String, dynamic>>> _collectTransactions({String? userId}) async {
+    userId ??= AppScope.activeUserId;
     final transactions = await DatabaseService.instance.getTransactions(userId: userId);
     return transactions.map(_transactionToJson).toList();
   }
@@ -207,7 +210,8 @@ class BackupService {
         'isReconciled': t.isReconciled,
       };
 
-  static Future<Map<String, dynamic>> _collectBudgets({String userId = AppScope.activeUserId}) async {
+  static Future<Map<String, dynamic>> _collectBudgets({String? userId}) async {
+    userId ??= AppScope.activeUserId;
     final global = await BudgetService.getGlobalBudget(userId: userId);
     final entries = await DatabaseService.instance.getBudgets(userId: userId);
     final categories = <String, dynamic>{};
@@ -221,12 +225,14 @@ class BackupService {
     return {'global': global, 'categories': categories, 'unit': 'cents'};
   }
 
-  static Future<List<Map<String, dynamic>>> _collectGoals({String userId = AppScope.activeUserId}) async {
+  static Future<List<Map<String, dynamic>>> _collectGoals({String? userId}) async {
+    userId ??= AppScope.activeUserId;
     final goals = await GoalService.getGoals(userId: userId);
     return goals.map((g) => g.toJson()).toList();
   }
 
-  static Future<List<String>> _collectCategories({String userId = AppScope.activeUserId}) async {
+  static Future<List<String>> _collectCategories({String? userId}) async {
+    userId ??= AppScope.activeUserId;
     try {
       return await CategoryService.getCategories(userId: userId);
     } catch (_) {
@@ -235,7 +241,8 @@ class BackupService {
   }
 
   static Future<List<Map<String, dynamic>>> _collectAccounts(
-      {String userId = AppScope.activeUserId}) async {
+      {String? userId}) async {
+    userId ??= AppScope.activeUserId;
     try {
       final accounts =
           await DatabaseService.instance.getAccounts(userId: userId);
@@ -246,7 +253,8 @@ class BackupService {
   }
 
   static Future<List<Map<String, dynamic>>> _collectCategoryDetails(
-      {String userId = AppScope.activeUserId}) async {
+      {String? userId}) async {
+    userId ??= AppScope.activeUserId;
     try {
       final categories = await DatabaseService.instance
           .getCategories(includeDeleted: true, userId: userId);
@@ -257,7 +265,8 @@ class BackupService {
   }
 
   static Future<List<Map<String, dynamic>>> _collectRecurring(
-      {String userId = AppScope.activeUserId}) async {
+      {String? userId}) async {
+    userId ??= AppScope.activeUserId;
     try {
       final rules = await DatabaseService.instance
           .getRecurringTransactions(includeDeleted: true, userId: userId);
@@ -268,8 +277,9 @@ class BackupService {
   }
 
   static Future<List<Map<String, dynamic>>> _collectFinanceEntries({
-    String userId = AppScope.activeUserId,
+    String? userId,
   }) async {
+    userId ??= AppScope.activeUserId;
     try {
       final entries = await DatabaseService.instance
           .getFinanceEntries(userId: userId, includeArchived: true);
@@ -508,8 +518,9 @@ class BackupService {
     bool encrypt = false,
     String encryptionMode = BackupEncryptionMode.localKey,
     String? passphrase,
-    String userId = AppScope.activeUserId,
+    String? userId,
   }) async {
+    userId ??= AppScope.activeUserId;
     final data = await collectData(userId: userId);
     final now = DateTime.now().toUtc();
     final dataJson = jsonEncode(data.toJson());
@@ -995,8 +1006,9 @@ class BackupService {
     String? passphrase,
     String? directory,
     String? fileName,
-    String userId = AppScope.activeUserId,
+    String? userId,
   }) async {
+    userId ??= AppScope.activeUserId;
     final jsonContent = await createBackupJson(
       encrypt: encrypt,
       encryptionMode: encryptionMode,
@@ -1508,7 +1520,8 @@ class BackupService {
   }
 
   static Future<void> _restoreProfile(Map<String, dynamic> json,
-      {String userId = AppScope.activeUserId}) async {
+      {String? userId}) async {
+    userId ??= AppScope.activeUserId;
     await UserProfileService.saveProfile(UserProfile.fromJson(json),
         userId: userId);
   }

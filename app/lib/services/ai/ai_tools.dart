@@ -141,8 +141,9 @@ class FinanceTools {
   Future<BalanceResult> balanceForMonth({
     required int year,
     required int month,
-    String userId = AppScope.activeUserId,
+    String? userId,
   }) async {
+    userId ??= AppScope.activeUserId;
     final start = DateTime(year, month, 1);
     final end = DateTime(year, month + 1, 1);
     final summary = await FinanceService.getSummaryForRange(start, end,
@@ -160,8 +161,9 @@ class FinanceTools {
   Future<CategorySpendingResult> spendingByCategory({
     required int year,
     required int month,
-    String userId = AppScope.activeUserId,
+    String? userId,
   }) async {
+    userId ??= AppScope.activeUserId;
     final all = await FinanceService.getTransactions(userId: userId);
     final monthTx = all.where((t) {
       return t.date.year == year && t.date.month == month &&
@@ -191,8 +193,9 @@ class FinanceTools {
   Future<BalanceResult> monthlySummary({
     required int year,
     required int month,
-    String userId = AppScope.activeUserId,
+    String? userId,
   }) async {
+    userId ??= AppScope.activeUserId;
     return balanceForMonth(year: year, month: month, userId: userId);
   }
 
@@ -200,8 +203,9 @@ class FinanceTools {
   Future<MonthComparisonResult> compareWithPreviousMonth({
     required int year,
     required int month,
-    String userId = AppScope.activeUserId,
+    String? userId,
   }) async {
+    userId ??= AppScope.activeUserId;
     final current = DateTime(year, month, 1);
     final previous = DateTime(year, month - 1, 1);
 
@@ -222,8 +226,9 @@ class FinanceTools {
 
   /// Progression des objectifs d'épargne.
   Future<GoalProgressResult> goalsProgress({
-    String userId = AppScope.activeUserId,
+    String? userId,
   }) async {
+    userId ??= AppScope.activeUserId;
     final goals = await GoalService.getGoals(userId: userId);
     final items = goals.map((g) {
       final progress = g.targetCents > 0 ? g.savedCents / g.targetCents : 0.0;

@@ -7,7 +7,8 @@ import 'database_service.dart';
 /// Accès local au profil. SQLite ne contient que le JSON chiffré AES-GCM.
 class UserProfileService {
   static Future<UserProfile?> getProfile(
-      {String userId = AppScope.activeUserId}) async {
+      {String? userId}) async {
+    userId ??= AppScope.activeUserId;
     final payload = await DatabaseService.instance
         .getUserProfilePayload(userId: userId);
     if (payload == null) return null;
@@ -23,7 +24,8 @@ class UserProfileService {
   }
 
   static Future<void> saveProfile(UserProfile profile,
-      {String userId = AppScope.activeUserId}) {
+      {String? userId}) {
+    userId ??= AppScope.activeUserId;
     return DatabaseService.instance.saveUserProfilePayload(
       jsonEncode(profile.toJson()),
       userId: userId,

@@ -51,7 +51,8 @@ class CategoryRepository {
   ///
   /// Idempotent : une seule exécution par processus. Si la table contient déjà
   /// des lignes pour le profil, rien n'est modifié.
-  Future<void> ensureSeeded({String userId = AppScope.activeUserId}) {
+  Future<void> ensureSeeded({String? userId}) {
+    userId ??= AppScope.activeUserId;
     return _seeding ??= _seed(userId);
   }
 
@@ -134,8 +135,9 @@ class CategoryRepository {
 
   Future<List<Category>> getCategories({
     bool includeDeleted = false,
-    String userId = AppScope.activeUserId,
+    String? userId,
   }) async {
+    userId ??= AppScope.activeUserId;
     await ensureSeeded(userId: userId);
     final categories = await DatabaseService.instance
         .getCategories(includeDeleted: includeDeleted, userId: userId);
@@ -146,8 +148,9 @@ class CategoryRepository {
 
   Future<Category?> getCategory(
     String id, {
-    String userId = AppScope.activeUserId,
+    String? userId,
   }) {
+    userId ??= AppScope.activeUserId;
     return DatabaseService.instance.getCategoryById(id, userId: userId);
   }
 
@@ -156,8 +159,9 @@ class CategoryRepository {
     String colorHex = '#757575',
     int iconCodePoint = 0xe3ae,
     CategoryValidationRules? validationRules,
-    String userId = AppScope.activeUserId,
+    String? userId,
   }) async {
+    userId ??= AppScope.activeUserId;
     final now = DateTime.now().toUtc();
     final category = Category(
       id: 'cat_${now.microsecondsSinceEpoch}_${name.hashCode & 0xffff}',
@@ -175,8 +179,9 @@ class CategoryRepository {
 
   Future<void> update(
     Category category, {
-    String userId = AppScope.activeUserId,
+    String? userId,
   }) {
+    userId ??= AppScope.activeUserId;
     return DatabaseService.instance.updateCategory(
       category.copyWith(updatedAt: DateTime.now().toUtc()),
       userId: userId,
@@ -185,23 +190,26 @@ class CategoryRepository {
 
   Future<void> delete(
     String id, {
-    String userId = AppScope.activeUserId,
+    String? userId,
   }) {
+    userId ??= AppScope.activeUserId;
     return DatabaseService.instance.deleteCategory(id, userId: userId);
   }
 
   Future<void> restore(
     String id, {
-    String userId = AppScope.activeUserId,
+    String? userId,
   }) {
+    userId ??= AppScope.activeUserId;
     return DatabaseService.instance.restoreCategory(id, userId: userId);
   }
 
   /// Retrouve une catégorie par son nom (insensible à la casse).
   Future<Category?> findByName(
     String name, {
-    String userId = AppScope.activeUserId,
+    String? userId,
   }) async {
+    userId ??= AppScope.activeUserId;
     final categories = await getCategories(userId: userId);
     final needle = name.trim().toLowerCase();
     for (final category in categories) {

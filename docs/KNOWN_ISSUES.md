@@ -26,8 +26,8 @@ Fichiers sortis de `lib/` (conservés) : `_archives/2026-12-06_avant_correction_
 
 ### Constats faits pendant la correction
 - `AppScope.activeUserId` est une constante `'primary'` : la branche `_initialUserId == null` de `main()` n'est jamais prise (code mort, sans effet de sécurité car le repli en clair reste désactivé).
-- `bank_provider_page.dart` affiche pour GoCardless « Déjà testé et opérationnel avec GoCardless sandbox » : affirmation non vérifiée, à retirer ou à prouver.
-- `PowensBankProvider` / `EnableBankingProvider` ne contiennent aucune logique propre au fournisseur (façades du protocole GoCardless) ; conservés mais non instanciés.
+- `bank_provider_page.dart` affichait pour GoCardless « Déjà testé et opérationnel avec GoCardless sandbox » : affirmation non vérifiée. **Corrigé le 2026-12-13** : le texte dit maintenant l'état réel (code testé en bac à sable simulé, jamais essayé avec un vrai compte).
+- `PowensBankProvider` / `EnableBankingProvider` ne contenaient aucune logique propre au fournisseur (façades du protocole GoCardless). **Powens a maintenant un connecteur réel** (DEC-035, `connector/bin/server_powens.dart`) ; `EnableBankingProvider` reste une façade non instanciée.
 - `lib/connect/` n'est importé par aucun écran.
 
 ## (historique) P0 — La compilation était cassée au commit `8b39e8d` (HEAD)
@@ -68,7 +68,7 @@ Dans `KALIX/` (remote `tena-budget`), le fichier GGUF est dans le commit `8b39e8
 `LocalAiService.installModel()` simule une progression puis revient à `notInstalled` ; `flutter_llama` a été retiré (DEC-024) ; aucun runtime LLM n'est intégré. Les réponses viennent des outils déterministes (`ai_tools.dart`). Le comportement est honnête mais la barre de progression simulée peut induire en erreur.
 
 ## P1 — Banque
-Fournisseurs Powens / Enable Banking : code incomplet (ne compile pas). Aucun connecteur réel actif.
+**Powens** (DEC-035, fournisseur de référence) a désormais un connecteur réel (`connector/lib/powens_client.dart`, `bin/server_powens.dart`), construit à partir de la documentation officielle (docs.powens.com, lue le 2026-12-13) et testé (35 tests, HTTP simulé) — **jamais essayé avec un vrai compte Powens** : il faut que Loïs crée un compte développeur sur le portail Powens pour obtenir `client_id`/`client_secret` avant tout essai réel. Enable Banking : code incomplet (ne compile pas), aucun connecteur réel actif.
 
 ## P1 — Synchronisation
 `LocalSyncService` : code d'appairage à 6 chiffres, Ed25519 dans `CryptoPairingService`, mais **aucun transport réseau** ; appareils stockés dans SharedPreferences. 2 tests d'audit échouent (`crypto_pairing_service_audit_test` : la clé privée est désormais chiffrée `tena1:` et le test fait un `jsonDecode`).

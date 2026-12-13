@@ -41,6 +41,15 @@ Aucun compte central obligatoire ; PIN et biométrie locaux. *(Remplace DEC-007 
 ### DEC-028 | 2026-12-06 | ACTIVE | Visibilité du dépôt
 Le dépôt `loberquier841/kalix-` est **public**, par choix explicite de Loïs. Conséquence : `SECURITY.md` (faiblesses connues) et les chemins locaux de la documentation sont lisibles par tous ; aucun secret ne doit jamais y entrer.
 
+### DEC-035 | 2026-12-13 | ACTIVE | Fournisseur bancaire de référence : Powens
+Décidé par Loïs : **Powens** (ex-Budget Insight) devient le fournisseur de données bancaires de référence pour KALIX (AIS, lecture seule), au lieu de GoCardless. Raison donnée : plus gros acteur français, meilleure couverture bancaire, programme Launchpad pour les startups. *(Révise DEC-018, qui ne citait Powens que comme fournisseur étudié mais refusé explicitement — `UnsupportedError` dans `bank_provider_registry.dart`.)*
+
+Conséquences :
+- Un connecteur Powens réel existe désormais dans `connector/` (`lib/powens_client.dart`, `lib/powens_normalizer.dart`, `bin/server_powens.dart`), bâti sur la documentation officielle (docs.powens.com) lue le 2026-12-13 — endpoints `/auth/init`, `/auth/token/code`, la webview `webview.powens.com/{lang}/connect`, `/users/{id}/connections`, `/users/{id}/accounts`, `/users/{id}/accounts/{id}/transactions`. Testé (35 tests, mocks HTTP) ; **jamais essayé avec un vrai compte Powens**.
+- GoCardless reste dans le code (`connector/bin/server.dart`) : rien n'est supprimé. Le choix du fournisseur actif se fait en choisissant quel connecteur Loïs héberge (`server.dart` ou `server_powens.dart`), configuré côté app via `bank_provider_registry.dart`/l'URL du connecteur — aucun changement côté app Flutter n'est nécessaire, le protocole HTTP exposé par les deux connecteurs est identique.
+- `PowensBankProvider` (`app/lib/services/banking/powens_bank_provider.dart`) et `bank_provider_registry.dart` doivent être mis à jour pour ne plus lever `UnsupportedError` sur Powens (reste à faire, voir `docs/KNOWN_ISSUES.md`).
+- Accès production : nécessite que Loïs crée un compte développeur sur le portail Powens (console Powens), obtienne `client_id`/`client_secret` d'application, et demande l'accès production via le programme Launchpad en expliquant le projet. **Non gratuit en production** (tarif sur demande, selon le nombre de comptes connectés actifs) ; le sandbox de développement est gratuit. Claude ne demandera, ne recevra et ne saisira jamais ces identifiants lui-même.
+
 ### DEC-024 | 2026-12-06 | ACTIVE | Retrait temporaire de `flutter_llama`
 Sur instruction de Loïs (« faire l'app »), `flutter_llama` 1.2.1 est retiré de `app/pubspec.yaml` : il bloquait les builds macOS et Android et aucun fichier de `lib/` ne l'utilisait. Son test optionnel est archivé dans `docs/history/ai/`. L'IA reste en mode outils déterministes ; le runtime LLM sera réévalué en phase IA, avec mesures sur M2 et Redmi.
 

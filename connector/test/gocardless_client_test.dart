@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:kalix_gocardless_connector/gocardless_client.dart';
-import 'package:kalix_gocardless_connector/normalizer.dart';
+import 'package:kalix_bank_connector/gocardless_client.dart';
+import 'package:kalix_bank_connector/normalizer.dart';
 import 'package:test/test.dart';
 
 const String _secretId = 'test-secret-id-123';

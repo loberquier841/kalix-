@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:kalix_gocardless_connector/gocardless_client.dart';
-import 'package:kalix_gocardless_connector/normalizer.dart';
+import 'package:kalix_bank_connector/gocardless_client.dart';
+import 'package:kalix_bank_connector/normalizer.dart';
 
 /// Standalone dart:io HTTP server. No Flutter, no persistence.
 ///
@@ -36,7 +36,7 @@ Future<void> main() async {
   }
 
   stderr.writeln(
-    'kalix_gocardless_connector listening on '
+    'kalix_bank_connector listening on '
     'http://127.0.0.1:${server.port} (loopback only)',
   );
 
@@ -164,7 +164,7 @@ class _ConnectorApp {
     if (request.method == 'GET' && segments.length == 1 && segments[0] == 'health') {
       _writeJson(request, 200, <String, dynamic>{
         'status': 'ok',
-        'service': 'kalix_gocardless_connector',
+        'service': 'kalix_bank_connector',
       });
       return;
     }

@@ -1,5 +1,5 @@
-name: kalix_gocardless_connector
-description: Standalone Dart (non-Flutter) connector for the GoCardless Bank Account Data API.
+name: kalix_bank_connector
+description: Standalone Dart (non-Flutter) connector for bank data providers (GoCardless, Powens).
 version: 0.1.0
 publish_to: none
 

@@ -17,6 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'bank_provider.dart';
 import 'bank_types.dart';
+import 'powens_bank_provider.dart';
 
 /// Entrée déclarative d'un fournisseur supporté.
 @immutable
@@ -90,9 +91,14 @@ class UnknownBankProviderException implements Exception {
 /// Construit l'instance de fournisseur actif à partir de l'ID déclaré.
 ///
 /// Supporte les fournisseurs déclarés : GoCardless, Powens et Enable Banking.
-/// Chaque fournisseur retourne une instance de [RemoteBankConnector] configurée
-/// avec ses identifiants et capacités propres. Aucun secret n'est stocké dans
-/// l'application : l'URL du connecteur distant est fournie par l'utilisateur.
+/// Chaque fournisseur parle le même protocole HTTP générique (sessions,
+/// comptes) au connecteur auto-hébergé configuré par l'utilisateur
+/// (`baseUrl`) : GoCardless et Powens (DEC-035, fournisseur de référence)
+/// ont chacun leur propre serveur connecteur réel dans `connector/`
+/// (`bin/server.dart`, `bin/server_powens.dart`) qui traduit ce protocole
+/// générique vers l'API réelle du fournisseur. Aucun secret n'est stocké
+/// dans l'application : seule l'URL du connecteur distant est fournie par
+/// l'utilisateur.
 Future<BankProvider> buildProvider({
   required String providerId,
   required http.Client client,
@@ -109,11 +115,16 @@ Future<BankProvider> buildProvider({
         timeout: timeout,
       );
     case BankProviderId.powens:
+      return PowensBankProvider(
+        client: client,
+        baseUrl: baseUrl,
+        timeout: timeout,
+      );
     case BankProviderId.enableBanking:
-      // Aucune intégration réelle n'existe encore pour ces fournisseurs : les
-      // classes PowensBankProvider / EnableBankingProvider ne font que
-      // réutiliser le protocole du connecteur GoCardless. On refuse donc
-      // explicitement plutôt que de laisser croire à une connexion.
+      // Enable Banking n'a pas de connecteur réel dans `connector/` : son
+      // adaptateur ne fait que réutiliser le protocole GoCardless sans
+      // logique propre. On refuse explicitement plutôt que de laisser
+      // croire à une connexion.
       throw UnsupportedError(
         '${entry.displayName} n’est pas encore intégré dans KALIX '
         '(Banque KALIX — préparation).',

@@ -2,6 +2,14 @@
 
 Format : date — description. Les versions publiées seront ajoutées avec leur numéro.
 
+## 2026-12-13 — Banque : Powens devient le fournisseur de référence (DEC-035)
+- Sur décision de Loïs, **Powens** remplace GoCardless comme fournisseur bancaire de référence pour KALIX.
+- Connecteur réel écrit dans `connector/` (`lib/powens_client.dart`, `lib/powens_normalizer.dart`, `bin/server_powens.dart`), construit à partir de la documentation officielle de Powens (docs.powens.com, lue le 2026-12-13) : création d'utilisateur permanent, webview de connexion, lecture des comptes et transactions. Le paquet `connector/` est renommé `kalix_bank_connector` (il n'héberge plus seulement GoCardless).
+- Le connecteur Powens expose exactement le même protocole HTTP que le connecteur GoCardless existant (`/sessions`, `/accounts/{id}/...`) : **aucun changement côté app Flutter n'était nécessaire** pour la connexion elle-même.
+- Côté app : `bank_provider_registry.dart` ne refuse plus Powens (`UnsupportedError` retiré) ; `bank_provider_page.dart` ne prétend plus un succès non vérifié (« Déjà testé et opérationnel avec GoCardless sandbox » → texte honnête pour les deux fournisseurs).
+- Testé : `dart analyze`/`dart test` dans `connector/` → 0 souci, 35 tests réussis (HTTP simulé). `flutter analyze` : 43 (identique). `flutter test` : 405 réussis, 0 échec.
+- **Jamais essayé avec un vrai compte ni un bac à sable Powens** : nécessite que Loïs crée un compte développeur sur le portail Powens et obtienne `client_id`/`client_secret` — identifiants que Claude ne demandera, ne recevra ni ne saisira jamais lui-même. Accès production non gratuit (tarif sur demande).
+
 ## 2026-12-13 — App : gestion multi-profils locale (audit 1)
 - `AppScope` (`lib/services/app_scope.dart`) : `activeUserId` n'est plus une constante — création de profils locaux, bascule entre profils, persistée (`SharedPreferences`), isolation stricte des données par profil (comptes, transactions, budgets) réutilisant l'isolation `userId` déjà en place dans la base.
 - `ProfilePage` : carte « Profils locaux » (créer, choisir le profil actif).
@@ -193,3 +201,11 @@ Format : date — description. Les versions publiées seront ajoutées avec leur
 - **Bug 3 — hreflang totalement absent** (déjà corrigé plus tôt la même session, voir entrée précédente) : confirmé qu'il touchait les 187 pages avant correction, 0 après.
 - Vérifié : sitemap.xml validé par un parseur XML (187 URLs, 0 doublon, 0 vide), 0 incohérence canonical/sitemap, `tests/verify.mjs` → 131 pages, 0 erreur, sweep de liens internes complet → 0 cassé.
 - Rien supprimé, rien publié en Production. Nouveau ZIP livré à Loïs.
+
+## 2026-12-13 (suite 2) — site : assistant FAQ local (sans IA) + effet 3D sur les cartes
+- Demande de Loïs : réduire ce que les visiteurs doivent lire, et aller vers une sorte de « chatbot » plutôt que de les faire naviguer entre pages — en gardant la politique « 0 dépendance externe, 0 traceur » du site (pas d'appel à un service d'IA tiers).
+- **Nouveau : assistant FAQ local** (`v2/assets/js/assistant.js` + `v2/assets/css/kalix-v2.css`). Bulle flottante présente sur les 187 pages (8 langues) : on tape une question, l'assistant cherche par mots-clés dans un index généré au build (`assets/faq-index.json`, 200 questions/réponses relues directement depuis les pages FAQ déjà traduites — rien d'inventé) et affiche la réponse directement dans la bulle, avec un lien vers la question complète. **Ce n'est pas une IA** : recherche locale par mots-clés, clairement indiqué dans l'interface (« pas d'IA, rien n'est envoyé »), pour ne jamais présenter une fonctionnalité comme autre chose que ce qu'elle est. Aucune requête réseau externe.
+- Testé en direct dans le navigateur, en français et en anglais : correspondances exactes (« faut-il créer un compte » → bonne réponse + lien), repli correct quand aucune question ne correspond (renvoie vers la FAQ complète). Limite connue et assumée : certaines questions reformulées différemment peuvent matcher une question moins pertinente (recherche par mots-clés, pas de compréhension sémantique) — attendu et documenté, pas un bug.
+- **Effet 3D léger au survol des cartes** (`kalix-v2.css`) : toutes les `.card`/`.rm-card` du site s'inclinent légèrement (perspective CSS) au survol, cohérent avec le reflet qui suit déjà la souris. Désactivé automatiquement sur tactile, au clavier, et si « Réduire les animations » est actif.
+- Vérifié après ajout : `tests/verify.mjs` → 131 pages, 0 erreur ; sweep des liens internes du site final → 0 cassé.
+- Sur « moins de pages » : plutôt que de supprimer des pages existantes (risqué juste après la mise en place du sitemap, et contraire à la règle du projet de ne rien supprimer sans archivage), l'assistant FAQ répond au même besoin en évitant la navigation entre pages pour les questions courantes.

@@ -46,11 +46,21 @@ void main() {
       );
     });
 
+    test('construit un connecteur Powens depuis une URL valide (DEC-035)', () async {
+      final provider = await buildProvider(
+        providerId: 'powens',
+        client: http.Client(),
+        baseUrl: 'https://bank.example.com',
+      );
+      expect(provider.providerId, 'powens');
+      expect(provider.displayName, 'Powens');
+    });
+
     test('lance UnsupportedError pour un fournisseur non implémenté', () async {
       expect(
         () async =>
             await buildProvider(
-              providerId: 'powens',
+              providerId: 'enable_banking',
               client: http.Client(),
               baseUrl: 'https://bank.example.com',
             ),

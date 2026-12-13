@@ -67,8 +67,9 @@ class _BankProviderPageState extends State<BankProviderPage> {
     try {
       final entry = findProviderEntry(_selectedProviderId!);
       // Vérifie que le fournisseur peut être instancié via buildProvider.
-      // Powens et Enable Banking sont maintenant supportés grâce aux adaptateurs
-      // RemoteBankConnector spécialisés (pas de code secret dans KALIX).
+      // GoCardless et Powens (DEC-035) ont un connecteur réel dans
+      // `connector/` ; Enable Banking refuse encore explicitement
+      // (UnsupportedError), faute de connecteur réel.
       final service = await RemoteBankService.configureAndCreate(
         url: _baseUrl!.trim(),
       );
@@ -218,14 +219,17 @@ class _BankProviderPageState extends State<BankProviderPage> {
         return 'Agrégateur européen couvrant de nombreuses banques françaises. '
             'Lecture seule via un connecteur distant que vous hébergez. '
             'Secret API conservé côté connecteur, jamais dans KALIX. '
-            'Déjà testé et opérationnel avec GoCardless sandbox.';
+            'Code testé (bac à sable simulé), jamais essayé avec un vrai '
+            'compte GoCardless.';
       case BankProviderId.powens:
-        return 'Agrégateur français couvrant la France (28 banques listées), '
-            'l\'Allemagne, l\'Espagne et l\'Italie via 1,800+ banques européennes. '
-            'Connecteur distant requis : hébergez un connecteur Powens (sandbox ou '
-            'production). Aucun secret bancaire n\'est stocké par KALIX. '
-            ' données : balances, transactions, historique jusqu\'à 24 mois, '
-            'refresh quotidien.';
+        return 'Fournisseur bancaire de référence pour KALIX (DEC-035). '
+            'Agrégateur français couvrant la France, l\'Allemagne, l\'Espagne '
+            'et l\'Italie. Connecteur distant requis : hébergez le connecteur '
+            'Powens de KALIX (`connector/bin/server_powens.dart`), avec vos '
+            'identifiants d\'application Powens (sandbox ou production). '
+            'Aucun secret bancaire n\'est stocké par KALIX. '
+            'Code testé (bac à sable simulé), jamais essayé avec un vrai '
+            'compte Powens.';
       case BankProviderId.enableBanking:
         return 'Agrégateur européen couvrant les 30 pays EEE et 2,700+ banques. '
             'Spécialement fort sur les comptes professionnels et les virements SEPA. '

@@ -1,4 +1,4 @@
-import 'package:kalix_gocardless_connector/normalizer.dart';
+import 'package:kalix_bank_connector/normalizer.dart';
 import 'package:test/test.dart';
 
 Map<String, dynamic> _amount(String value) => <String, dynamic>{

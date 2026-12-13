@@ -1,8 +1,21 @@
-# kalix_gocardless_connector
+# kalix_bank_connector
 
-Standalone **Dart (not Flutter)** connector for the GoCardless Bank Account Data
-API (ASPSP / PSD2 account information). It exposes a small `dart:io` HTTP
-server plus reusable client and normalizer libraries.
+Standalone **Dart (not Flutter)** connector for bank data providers (account
+information, read-only). It exposes a small `dart:io` HTTP server per
+provider, each serving the **same wire contract** (`/health`,
+`/institutions`, `/sessions`, `/accounts/{id}/...`), plus reusable client and
+normalizer libraries. The Flutter app never talks to a bank API directly: it
+only talks to whichever one of these servers Loïs runs, via its connector
+URL — switching provider needs no app change.
+
+Two providers are implemented:
+
+| Provider | Entry point | Status (2026-12-13) |
+| --- | --- | --- |
+| GoCardless (Bank Account Data) | `bin/server.dart` | Reference provider until DEC-035. Never tried with a real/sandbox bank. |
+| **Powens** (DEC-035, reference provider) | `bin/server_powens.dart` | Built from the official docs (docs.powens.com), tested with mocked HTTP (35 tests). **Never tried with a real Powens account.** |
+
+## GoCardless (`bin/server.dart`)
 
 Official API base URL used by default:
 `https://bankaccountdata.gocardless.com`.
@@ -99,3 +112,46 @@ credentials in tests or logs.
   `SU`) and account statuses (`DISCOVERED`, `ERROR`, `EXPIRED`, `PROCESSING`,
   `READY`, `SUSPENDED`) are passed through as returned by GoCardless; the
   connector does not invent meanings for them.
+
+## Powens (`bin/server_powens.dart`, DEC-035)
+
+Reference provider as of DEC-035. Built from docs.powens.com (fetched
+2026-12-13): `/auth/init`, `/auth/token/code`, the `webview.powens.com`
+connect flow, `/users/{id}/connections`, `/users/{id}/accounts`,
+`/users/{id}/accounts/{id}/transactions`. **Never exercised against a real
+Powens account** — only `MockClient` fakes in `test/powens_client_test.dart`
+and `test/powens_normalizer_test.dart`.
+
+```sh
+cd connector
+export POWENS_CLIENT_ID='...'       # from the Powens administration console
+export POWENS_CLIENT_SECRET='...'   # server-side only, never in the app
+export POWENS_DOMAIN='your-domain.biapi.pro'
+export KALIX_REDIRECT_URL='https://app.example.com/powens/callback'
+# export PORT='8081'  # defaults to 8081 so it can run alongside server.dart
+dart run bin/server_powens.dart
+```
+
+Flow difference from GoCardless: Powens' webview redirects the holder's
+browser straight to `KALIX_REDIRECT_URL` — it does not hand control back to
+this connector. To still be able to detect completion by polling (same
+`GET /sessions/{id}` contract as GoCardless), this connector always creates
+a **permanent** Powens user up front (`POST /auth/init` with
+`client_id`/`client_secret`) before building the webview URL, then polls
+`GET /users/{id}/connections` for that user rather than depending on the
+callback's query parameters. One consequence: `KALIX_REDIRECT_URL` must
+still be on the Powens console's redirect whitelist for the app's
+`client_id`, even though this connector never reads its query parameters.
+
+Known gaps (first version, not yet real-tested):
+- `GET /institutions` returns an empty list: the Powens bank directory
+  endpoint (`GET /connectors/`) is not wired up yet, so the webview's own
+  bank picker is relied on instead (it lists banks itself when no
+  `connector_uuid` is passed).
+- The transactions endpoint used (`GET
+  /users/{id}/accounts/{id}/transactions`) is a documented alias; the
+  primary documented path is `GET /users/{id}/transactions` with an
+  `id_account` filter — not used here because filtering by account in the
+  URL path keeps the same per-account shape the app already expects from
+  GoCardless.
+- No webhook support: this first version only polls.

@@ -15,6 +15,18 @@ import '../services/recurring_rule_service.dart';
 import '../services/transaction_filter_service.dart';
 import '../theme/tena_theme.dart';
 
+/// Critère de tri de la liste des transactions. La direction (plus récent
+/// d'abord ou non) est gérée séparément par `_newestFirst`, qui s'applique
+/// aussi bien aux montants (plus grand d'abord) qu'aux dates ou catégories.
+enum TransactionSortField {
+  date('Date'),
+  amount('Montant'),
+  category('Catégorie');
+
+  const TransactionSortField(this.label);
+  final String label;
+}
+
 class TransactionsPage extends StatefulWidget {
   /// Requête transmise par la recherche globale de la coque applicative.
   final String? initialQuery;
@@ -34,6 +46,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
   String _search = '';
   TransactionType? _filterType;
   bool _newestFirst = true;
+  TransactionSortField _sortField = TransactionSortField.date;
 
   /// Affiche aussi les transactions supprimées (suppression logique).
   bool _showDeleted = false;
@@ -108,7 +121,12 @@ class _TransactionsPageState extends State<TransactionsPage> {
     final result = _filter.apply(_transactions).toList();
 
     result.sort((a, b) {
-      final comparison = a.date.compareTo(b.date);
+      final comparison = switch (_sortField) {
+        TransactionSortField.date => a.date.compareTo(b.date),
+        TransactionSortField.amount =>
+          a.amountCents.abs().compareTo(b.amountCents.abs()),
+        TransactionSortField.category => a.category.compareTo(b.category),
+      };
       return _newestFirst ? -comparison : comparison;
     });
 
@@ -481,6 +499,13 @@ class _TransactionsPageState extends State<TransactionsPage> {
         ),
       ),
       PopupMenuItem(
+        value: 'duplicate',
+        child: ListTile(
+          leading: Icon(Icons.copy_outlined),
+          title: Text('Dupliquer'),
+        ),
+      ),
+      PopupMenuItem(
         value: 'delete',
         child: ListTile(
           leading: Icon(Icons.delete_outline),
@@ -488,6 +513,31 @@ class _TransactionsPageState extends State<TransactionsPage> {
         ),
       ),
     ];
+  }
+
+  /// Crée une copie indépendante de [transaction], datée d'aujourd'hui.
+  ///
+  /// Un nouvel identifiant est généré : la copie n'a aucun lien avec
+  /// l'original (modifier ou supprimer l'une n'affecte jamais l'autre).
+  Future<void> _duplicateTransaction(Transaction transaction) async {
+    final copy = Transaction(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      amountCents: transaction.amountCents,
+      category: transaction.category,
+      description: transaction.description,
+      date: DateTime.now(),
+      type: transaction.type,
+      accountId: transaction.accountId,
+      transferAccountId: transaction.transferAccountId,
+      notes: transaction.notes,
+    );
+    await _database.insertTransaction(copy, userId: AppScope.activeUserId);
+    await _loadTransactions();
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Transaction dupliquée.')),
+    );
   }
 
   /// Ligne secondaire de la liste : catégorie, date, note et état.
@@ -618,6 +668,29 @@ class _TransactionsPageState extends State<TransactionsPage> {
                   },
                 ),
                 const SizedBox(width: 12),
+                PopupMenuButton<TransactionSortField>(
+                  tooltip: 'Trier par',
+                  initialValue: _sortField,
+                  onSelected: (field) => setState(() => _sortField = field),
+                  itemBuilder: (context) => TransactionSortField.values
+                      .map((field) => PopupMenuItem(
+                            value: field,
+                            child: Text(field.label),
+                          ))
+                      .toList(),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.sort),
+                        const SizedBox(width: 4),
+                        Text(_sortField.label),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
                 IconButton(
                   tooltip: _newestFirst
                       ? 'Plus anciennes d’abord'
@@ -707,8 +780,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
                       itemBuilder: (context, index) {
                         final transaction = visibleTransactions[index];
 
-                        final isIncome =
-                            transaction.type == TransactionType.income;
+                        final isIncome = transaction.type ==
+                                TransactionType.income ||
+                            transaction.type == TransactionType.refund;
 
                         return Card(
                           child: ListTile(
@@ -763,6 +837,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                       _restoreTransaction(transaction);
                                     } else if (value == 'purge') {
                                       _confirmPurge(transaction);
+                                    } else if (value == 'duplicate') {
+                                      _duplicateTransaction(transaction);
                                     }
                                   },
                                   itemBuilder: (context) =>
@@ -993,6 +1069,11 @@ class _TransactionDialogState extends State<_TransactionDialog> {
                     value: TransactionType.transfer,
                     label: Text('Transfert'),
                     icon: Icon(Icons.swap_horiz),
+                  ),
+                  ButtonSegment(
+                    value: TransactionType.refund,
+                    label: Text('Remboursement'),
+                    icon: Icon(Icons.replay),
                   ),
                 ],
                 selected: {_type},
@@ -1404,6 +1485,12 @@ class _AdvancedFiltersDialogState extends State<_AdvancedFiltersDialog> {
                     selected: _type == TransactionType.transfer,
                     onSelected: (_) =>
                         setState(() => _type = TransactionType.transfer),
+                  ),
+                  ChoiceChip(
+                    label: const Text('Remboursements'),
+                    selected: _type == TransactionType.refund,
+                    onSelected: (_) =>
+                        setState(() => _type = TransactionType.refund),
                   ),
                 ],
               ),

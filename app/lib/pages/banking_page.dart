@@ -11,6 +11,7 @@ import '../services/banking/remote_bank_service.dart';
 import '../theme/tena_theme.dart';
 import '../widgets/tena_card.dart';
 import 'accounts_page.dart';
+import 'bank_transactions_review_page.dart';
 
 /// Gestion locale des comptes financiers.
 ///
@@ -419,6 +420,24 @@ class _BankingPageState extends State<BankingPage> {
     } finally {
       if (mounted && context.mounted) setState(() => _bankBusy = false);
     }
+  }
+
+  void _openImportedTransactions(BankConnection connection) {
+    final accountId = connection.linkedAccountId;
+    if (accountId == null) {
+      tenaShowSnack(context, 'Aucun compte local lié pour le moment.', error: true);
+      return;
+    }
+    final match = _balances.where((b) => b.account.id == accountId);
+    final accountName = match.isNotEmpty ? match.first.account.name : accountId;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => BankTransactionsReviewPage(
+          accountId: accountId,
+          accountName: accountName,
+        ),
+      ),
+    );
   }
 
   Future<void> _disconnect(BankConnection connection) async {
@@ -897,6 +916,11 @@ class _BankingPageState extends State<BankingPage> {
                 onPressed: linked && !_bankBusy
                     ? () => _showOverview(connection)
                     : null,
+              ),
+              IconButton(
+                tooltip: 'Opérations importées',
+                icon: const Icon(Icons.receipt_long_outlined, size: 20),
+                onPressed: linked ? () => _openImportedTransactions(connection) : null,
               ),
               IconButton(
                 tooltip: 'Déconnecter et révoquer',

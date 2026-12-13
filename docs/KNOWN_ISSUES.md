@@ -2,6 +2,12 @@
 
 Chaque entrée indique comment elle a été constatée. Priorité : P0 bloquant, P1 important, P2 dette.
 
+## P2 — Carte « Prévisions de fin de mois » jamais câblée (constaté le 2026-12-13)
+`OnboardingPage` propose la carte `forecast` (« Prévisions de fin de mois ») au questionnaire de démarrage, et l'enregistre dans `UserProfile.dashboard.visibleCards`. Depuis le 2026-12-13, `DashboardPage` (`lib/main.dart`) applique bien ce choix pour `spending`, `alerts`, `goals` et `recent-transactions` — mais aucune section du tableau de bord ne correspond à `forecast` : la réponse est enregistrée sans aucun effet, quel que soit le choix de l'utilisateur. À corriger : soit construire une vraie section de prévision, soit retirer cette option du questionnaire tant qu'elle n'existe pas.
+
+## Méthode de test — un appel async hors `runAsync()` bloque le test sans erreur claire (constaté le 2026-12-13)
+Deux tests écrits ce jour-là (`bank_transactions_review_page_test.dart`, `transactions_page_duplicate_test.dart`) sont restés bloqués plusieurs minutes, sans aucun message d'erreur avant l'expiration du délai : la cause était un appel direct à `DatabaseService`/`AccountService` (vrai I/O asynchrone) placé **après** les interactions `tester.tap()`/`tester.pump()` mais **hors** d'un bloc `tester.runAsync()`. Ce risque était déjà documenté pour l'affichage initial d'une page ; il s'applique identiquement à toute vérification faite après une interaction. Règle à appliquer systématiquement : tout appel réel à la base de données ou à un service, où qu'il se trouve dans un test de widget, doit être enveloppé dans `tester.runAsync()`.
+
 ## P0 — Données personnelles commitées dans l'historique Git public (constaté le 2026-12-12, revue `/security-review`)
 
 `deploy/web-worker/.wrangler/cache/cf.json` (cache local de `wrangler`, commit `52b039c`) contient des métadonnées réelles d'une requête Cloudflare : ville, code postal, latitude/longitude, FAI (Orange S.A.), aléa TLS et une empreinte JA3/JA4. Le dépôt `github.com/loberquier841/kalix-` est **public** : ce fichier y est lisible par tout le monde.

@@ -1454,12 +1454,41 @@ class DashboardPage extends StatefulWidget {
 class _DashboardPageState extends State<DashboardPage> {
   late Future<FinanceSummary> _summaryFuture;
 
+  /// Cartes choisies au questionnaire de démarrage (`dashboard.visibleCards`).
+  /// `null` tant que le profil n'a pas encore été lu : toutes les cartes sont
+  /// alors affichées, pour ne rien masquer avant d'avoir une vraie réponse.
+  Set<String>? _visibleCards;
+
   @override
   void initState() {
     super.initState();
     widget.period.addListener(_onPeriodChanged);
     _loadMonth();
+    _loadDashboardPrefs();
   }
+
+  /// Applique les cartes choisies au questionnaire de démarrage.
+  ///
+  /// Avant ce correctif, ces réponses étaient enregistrées (`UserProfile`)
+  /// mais jamais relues : le tableau de bord affichait toujours les mêmes
+  /// cartes, quoi que l'utilisateur ait répondu.
+  Future<void> _loadDashboardPrefs() async {
+    try {
+      final profile = await UserProfileService.getProfile();
+      final cards = profile?.dashboard['visibleCards'];
+      if (!mounted) return;
+      if (cards is List) {
+        setState(() => _visibleCards = cards.map((e) => '$e').toSet());
+      }
+    } catch (_) {
+      // Une préférence illisible ne doit jamais bloquer le tableau de bord.
+    }
+  }
+
+  /// `true` si la carte [id] (identifiants de `OnboardingPage._cardsMap`)
+  /// doit être affichée. Aucune préférence lue = tout afficher.
+  bool _showCard(String id) =>
+      _visibleCards == null || _visibleCards!.contains(id);
 
   void _onPeriodChanged() {
     if (!mounted) return;
@@ -2003,18 +2032,21 @@ class _DashboardPageState extends State<DashboardPage> {
 
                   // Zone d'alertes calculée à partir des données réelles :
                   // budget, solde et objectifs. Elle n'apparaît que si une
-                  // alerte est réellement déclenchée.
-                  _alertsSection(summary),
-
-                  const SizedBox(height: TenaSpacing.xl),
+                  // alerte est réellement déclenchée, et si l'utilisateur l'a
+                  // gardée au questionnaire de démarrage.
+                  if (_showCard('alerts')) ...[
+                    _alertsSection(summary),
+                    const SizedBox(height: TenaSpacing.xl),
+                  ],
 
                   _statsGrid(context, summary),
 
                   const SizedBox(height: TenaSpacing.xl),
 
-                  _chartSection(context, summary, chart),
-
-                  const SizedBox(height: TenaSpacing.xl),
+                  if (_showCard('spending')) ...[
+                    _chartSection(context, summary, chart),
+                    const SizedBox(height: TenaSpacing.xl),
+                  ],
 
                   _bottomColumns(context, summary),
 
@@ -2312,14 +2344,21 @@ class _DashboardPageState extends State<DashboardPage> {
   ///
   /// Sur macOS large (≥ 1200 px), on affiche en ligne ; sinon on empile.
   Widget _bottomColumns(BuildContext context, FinanceSummary summary) {
+    final showGoals = _showCard('goals');
+    final showActivity = _showCard('recent-transactions');
+    if (!showGoals && !showActivity) return const SizedBox.shrink();
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final isMacOS = Theme.of(context).platform == TargetPlatform.macOS;
         final wideEnough = constraints.maxWidth >= (isMacOS ? 1200 : 860);
 
-        final goals = _goalsSection();
+        final goals = showGoals ? _goalsSection() : null;
 
-        final activity = _recentSection(summary);
+        final activity = showActivity ? _recentSection(summary) : null;
+
+        if (goals == null) return activity!;
+        if (activity == null) return goals;
 
         if (!wideEnough) {
           return Column(

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'; // LogicalKeyboardKey, HapticFeedback, MethodChannel
-import 'package:kalix/ui/error_dialog.dart';
 import 'package:kalix/services/ai_conversation_service.dart';
 
 import 'dart:io';

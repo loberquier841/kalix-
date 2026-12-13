@@ -1,8 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalix/services/crypto_service.dart';
-import 'package:kalix/services/secure_key_store.dart';
-import 'package:kalix/services/crypto_service.dart' as cs;
-import 'package:shared_preferences/shared_preferences.dart';
 
 class ThrowingKeyStore implements SecretKeyStore {
   @override

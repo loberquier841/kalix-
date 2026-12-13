@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'dart:io' show Platform;
 
 import '../pages/app_module_page.dart' show TenaModuleStatus;
 import '../theme/tena_theme.dart';

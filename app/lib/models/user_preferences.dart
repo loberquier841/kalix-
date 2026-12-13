@@ -1,5 +1,4 @@
 import 'package:equatable/equatable.dart';
-import 'package:flutter/material.dart';
 
 /// Central model that stores all configurable preferences for a KALIX account.
 ///

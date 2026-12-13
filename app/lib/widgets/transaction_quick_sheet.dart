@@ -538,7 +538,7 @@ class _TenaQuickTransactionSheetState extends State<TenaQuickTransactionSheet>
             color: TenaColors.textTertiary,
           ),
           const SizedBox(width: TenaSpacing.sm),
-          const Text('DATE : ' + ' ', style: TenaLabels.overline),
+          const Text('DATE : ', style: TenaLabels.overline),
           Flexible(
             child: Text(
               label,

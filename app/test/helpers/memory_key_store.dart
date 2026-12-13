@@ -1,5 +1,4 @@
 import 'package:kalix/services/crypto_service.dart';
-import 'package:kalix/services/secure_key_store.dart';
 
 /// Trousseau de clés en mémoire pour les tests.
 ///

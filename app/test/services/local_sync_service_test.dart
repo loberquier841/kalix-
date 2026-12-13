@@ -13,7 +13,6 @@ void main() {
     final service = LocalSyncService.instance;
 
     test('appaire un nouvel appareil Mac/Android', () async {
-      final now = DateTime.now();
       await service.pairDevice(
         deviceId: 'pixel_7_pro',
         deviceName: 'Pixel 7 Pro de Lois',
@@ -27,7 +26,6 @@ void main() {
     });
 
     test('révoque un appareil associé', () async {
-      final now = DateTime.now();
       await service.pairDevice(
         deviceId: 'macbook_air',
         deviceName: 'MacBook Air M2',
@@ -43,7 +41,6 @@ void main() {
     });
 
     test('met à jour la dernière synchronisation', () async {
-      final now = DateTime.now();
       await service.pairDevice(
         deviceId: 'pixel_7_pro',
         deviceName: 'Pixel 7 Pro de Lois',

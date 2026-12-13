@@ -59,7 +59,7 @@ void main() {
     final algo = Ed25519();
     final remoteKey = await algo.newKeyPair();
     final remotePub = await remoteKey.extractPublicKey();
-    final remoteBase64 = base64Encode((remotePub as SimplePublicKey).bytes);
+    final remoteBase64 = base64Encode(remotePub.bytes);
     // Register for userX
     await pairing.registerPeer(
         peerId: 'devX',
@@ -101,7 +101,7 @@ void main() {
     final algo = Ed25519();
     final kp = await algo.newKeyPair();
     final pub = await kp.extractPublicKey();
-    final pubBase64 = base64Encode((pub as SimplePublicKey).bytes);
+    final pubBase64 = base64Encode(pub.bytes);
     // first registration succeeds
     await pairing.registerPeer(
         peerId: 'replay',

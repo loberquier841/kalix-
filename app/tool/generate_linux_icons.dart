@@ -3,7 +3,7 @@ import 'package:image/image.dart' as img;
 
 /// Generates the Linux hicolor launcher icons from the shared KALIX icon.
 void main() async {
-  final inputFile = File('assets/kalix_icon.png');
+  final inputFile = File('assets/kalix_prism.png');
   if (!await inputFile.exists()) {
     stderr.writeln('Source icon not found: ${inputFile.path}');
     exit(1);

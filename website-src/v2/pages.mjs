@@ -12,39 +12,9 @@ const C = { // chaînes communes : [accueil, fonctionnalités, module, conçu po
  it:['Home','Funzioni','Modulo','A cosa è destinato','Stato attuale','KALIX è in sviluppo e nessuna versione è pubblicata. Questa pagina descrive l’intento del modulo, non una funzione scaricabile.','Prova senza installare','Prova subito i calcoli collegati nel laboratorio di simulazioni, direttamente nel browser.','Il progetto']
 };
 // page : slug, titres/leads/puces par langue
+// (seule « a-propos » reste ici : comptes-transactions/budgets/epargne/statistiques ont été retirées
+// le 2026-12-13 car leur contenu fait doublon avec fonctionnalites.html — voir CHANGELOG.md)
 export const P = {
- 'comptes-transactions': {
-  fr:['Comptes et transactions','Organiser ses comptes et suivre chaque mouvement, sur son appareil.',['Regrouper plusieurs comptes avec leur solde et leur devise.','Saisir revenus, dépenses et virements, avec catégories.','Importer et exporter ses transactions au format CSV.']],
-  en:['Accounts and transactions','Organise your accounts and track every movement, on your own device.',['Group several accounts with their balance and currency.','Record income, expenses and transfers, with categories.','Import and export your transactions as CSV.']],
-  de:['Konten und Transaktionen','Konten ordnen und jede Bewegung verfolgen, auf dem eigenen Gerät.',['Mehrere Konten mit Saldo und Währung bündeln.','Einnahmen, Ausgaben und Überweisungen mit Kategorien erfassen.','Transaktionen als CSV importieren und exportieren.']],
-  nl:['Rekeningen en transacties','Rekeningen ordenen en elke beweging volgen, op uw eigen toestel.',['Meerdere rekeningen met saldo en valuta groeperen.','Inkomsten, uitgaven en overboekingen vastleggen, met categorieën.','Transacties als CSV importeren en exporteren.']],
-  es:['Cuentas y transacciones','Organiza tus cuentas y sigue cada movimiento, en tu propio dispositivo.',['Agrupar varias cuentas con su saldo y su moneda.','Registrar ingresos, gastos y transferencias, con categorías.','Importar y exportar las transacciones en CSV.']],
-  pt:['Contas e transações','Organize as suas contas e acompanhe cada movimento, no seu próprio dispositivo.',['Agrupar várias contas com o respetivo saldo e moeda.','Registar receitas, despesas e transferências, com categorias.','Importar e exportar transações em CSV.']],
-  it:['Conti e transazioni','Organizza i tuoi conti e segui ogni movimento, sul tuo dispositivo.',['Raggruppare più conti con saldo e valuta.','Registrare entrate, spese e bonifici, con categorie.','Importare ed esportare le transazioni in CSV.']] },
- 'budgets': {
-  fr:['Budgets','Fixer des limites par catégorie et voir, en un coup d’œil, ce qu’il reste.',['Définir un budget mensuel par catégorie de dépenses.','Comparer le dépensé au prévu, avec un signalement des dépassements.','Garder l’historique pour repérer les mois difficiles.']],
-  en:['Budgets','Set limits per category and see at a glance what is left.',['Define a monthly budget per spending category.','Compare spent against planned, with overspending flagged.','Keep history to spot difficult months.']],
-  de:['Budgets','Grenzen je Kategorie festlegen und auf einen Blick sehen, was übrig ist.',['Ein Monatsbudget je Ausgabenkategorie definieren.','Ausgegebenes mit Geplantem vergleichen, Überschreitungen werden markiert.','Verlauf behalten, um schwierige Monate zu erkennen.']],
-  nl:['Budgetten','Limieten per categorie instellen en in één oogopslag zien wat er overblijft.',['Een maandbudget per uitgavencategorie bepalen.','Uitgegeven bedrag met het geplande vergelijken, overschrijdingen worden gemarkeerd.','Geschiedenis bewaren om moeilijke maanden te herkennen.']],
-  es:['Presupuestos','Fijar límites por categoría y ver de un vistazo lo que queda.',['Definir un presupuesto mensual por categoría de gasto.','Comparar lo gastado con lo previsto, con aviso de excesos.','Conservar el historial para detectar los meses difíciles.']],
-  pt:['Orçamentos','Definir limites por categoria e ver, de relance, o que resta.',['Definir um orçamento mensal por categoria de despesa.','Comparar o gasto com o previsto, com aviso de excessos.','Manter o histórico para identificar os meses difíceis.']],
-  it:['Budget','Fissare limiti per categoria e vedere a colpo d’occhio cosa resta.',['Definire un budget mensile per categoria di spesa.','Confrontare il speso con il previsto, con segnalazione dei superamenti.','Conservare lo storico per riconoscere i mesi difficili.']] },
- 'epargne': {
-  fr:['Épargne et objectifs','Se fixer un objectif, suivre sa progression et savoir où l’on en est.',['Créer plusieurs objectifs avec un montant cible et une date.','Suivre les contributions et la progression de chacun.','Estimer le temps restant avec les simulateurs du laboratoire.']],
-  en:['Savings and goals','Set a goal, track progress and know where you stand.',['Create several goals with a target amount and a date.','Track contributions and progress for each one.','Estimate the time left with the lab’s simulators.']],
-  de:['Sparen und Ziele','Ein Ziel setzen, den Fortschritt verfolgen und wissen, wo man steht.',['Mehrere Ziele mit Zielbetrag und Datum anlegen.','Einzahlungen und Fortschritt jedes Ziels verfolgen.','Die verbleibende Zeit mit den Simulatoren des Labors schätzen.']],
-  nl:['Sparen en doelen','Een doel stellen, de voortgang volgen en weten waar u staat.',['Meerdere doelen met streefbedrag en datum aanmaken.','Stortingen en voortgang van elk doel volgen.','De resterende tijd schatten met de simulatoren van het lab.']],
-  es:['Ahorro y objetivos','Fijarse un objetivo, seguir el progreso y saber en qué punto se está.',['Crear varios objetivos con importe meta y fecha.','Seguir las aportaciones y el progreso de cada uno.','Estimar el tiempo restante con los simuladores del laboratorio.']],
-  pt:['Poupança e objetivos','Definir um objetivo, acompanhar o progresso e saber em que ponto se está.',['Criar vários objetivos com montante alvo e data.','Acompanhar as contribuições e o progresso de cada um.','Estimar o tempo restante com os simuladores do laboratório.']],
-  it:['Risparmio e obiettivi','Darsi un obiettivo, seguire i progressi e sapere a che punto si è.',['Creare più obiettivi con importo target e data.','Seguire i versamenti e i progressi di ciascuno.','Stimare il tempo rimanente con i simulatori del laboratorio.']] },
- 'statistiques': {
-  fr:['Statistiques','Comprendre où va l’argent grâce à des graphiques clairs et honnêtes.',['Voir la répartition des dépenses par catégorie.','Comparer les mois entre eux et repérer les tendances.','Exporter un rapport pour le garder ou l’imprimer.']],
-  en:['Statistics','Understand where the money goes with clear, honest charts.',['See spending split by category.','Compare months and spot trends.','Export a report to keep or print.']],
-  de:['Statistiken','Verstehen, wohin das Geld fließt, mit klaren und ehrlichen Diagrammen.',['Die Verteilung der Ausgaben nach Kategorie sehen.','Monate vergleichen und Trends erkennen.','Einen Bericht zum Aufbewahren oder Drucken exportieren.']],
-  nl:['Statistieken','Begrijpen waar het geld heen gaat met duidelijke, eerlijke grafieken.',['De verdeling van uitgaven per categorie zien.','Maanden vergelijken en trends herkennen.','Een rapport exporteren om te bewaren of af te drukken.']],
-  es:['Estadísticas','Entender adónde va el dinero con gráficos claros y honestos.',['Ver el reparto de los gastos por categoría.','Comparar los meses entre sí y detectar tendencias.','Exportar un informe para guardarlo o imprimirlo.']],
-  pt:['Estatísticas','Perceber para onde vai o dinheiro com gráficos claros e honestos.',['Ver a distribuição das despesas por categoria.','Comparar os meses entre si e identificar tendências.','Exportar um relatório para guardar ou imprimir.']],
-  it:['Statistiche','Capire dove va il denaro con grafici chiari e onesti.',['Vedere la ripartizione delle spese per categoria.','Confrontare i mesi e riconoscere le tendenze.','Esportare un report da conservare o stampare.']] },
  'a-propos': {
   fr:['À propos de KALIX','Un projet personnel, privé par conception, construit pas à pas et sans promesses creuses.',['Local d’abord : vos données restent sur votre appareil.','Aucun compte obligatoire, aucun suivi publicitaire sur ce site.','Transparence : l’état réel de chaque fonctionnalité est affiché.']],
   en:['About KALIX','A personal project, private by design, built step by step with no empty promises.',['Local first: your data stays on your device.','No mandatory account, no advertising tracking on this site.','Transparency: the real status of each feature is shown.']],
@@ -82,7 +52,11 @@ for (const lang of langs) {
       .replace(/<meta property="og:title" content="[^"]*"/, `<meta property="og:title" content="${esc(name)} — KALIX"`)
       .replace(/<meta property="og:description" content="[^"]*"/, `<meta property="og:description" content="${esc(lead)}"`)
       .replace(/data-page="[^"]*"/, `data-page="${slug}"`)
-      .replace(/<details class="lang-switch">[\s\S]*?<\/details>/, m => m.replace(/faq\.html/g, slug + '.html'));
+      // le polonais n'a pas encore de version de ces pages : pas de lien mort, l'option est retirée du sélecteur.
+      .replace(/<details class="lang-switch">[\s\S]*?<\/details>/, m => m.replace(/faq\.html/g, slug + '.html').replace(/<li><a href="[^"]*" lang="pl"[^>]*>[^<]*<\/a><\/li>/, ''));
+    // canonical / hreflang / og:url restaient ceux de faq.html (gabarit de départ, jamais corrigés pour ces pages).
+    const mIdx = html.indexOf('<main');
+    html = html.slice(0, mIdx).replace(/((?:href|content)="[^"]*?)faq\.html(")/g, `$1${slug}.html$2`) + html.slice(mIdx);
     fs.writeFileSync(path.join(dir, slug + '.html'), html);
     out.push(`${lang}/${slug}`);
   }

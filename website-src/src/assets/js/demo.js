@@ -78,7 +78,11 @@
     '<p class="small muted" style="margin-top:12px">Vos modifications fictives sont conservées dans ce navigateur (clé <code>' + KEY + '</code>) pour que vous puissiez revenir plus tard. « Réinitialiser la démo » efface tout et restaure l’exemple.</p>';
   var V = d.getElementById('demo-view'), title = d.getElementById('demo-title'), q = d.getElementById('demo-q');
 
-  function setView(v, focus) { view = v; d.querySelectorAll('#demo-nav [data-view]').forEach(function (b) { b.setAttribute('aria-current', String(b.getAttribute('data-view') === v)); }); render(); if (focus) title.focus(); }
+  function applyView(v, focus) { view = v; d.querySelectorAll('#demo-nav [data-view]').forEach(function (b) { b.setAttribute('aria-current', String(b.getAttribute('data-view') === v)); }); render(); if (focus) title.focus(); }
+  function setView(v, focus) {
+    if (v === view || !d.startViewTransition || SITE.reduceMotion()) { applyView(v, focus); return; }
+    d.startViewTransition(function () { applyView(v, focus); });
+  }
   d.getElementById('demo-nav').addEventListener('click', function (e) { var b = e.target.closest('[data-view]'); if (b) { q.value = ''; setView(b.getAttribute('data-view'), true); } });
   q.addEventListener('input', function () { if (q.value.trim()) { view = 'search'; d.querySelectorAll('#demo-nav [data-view]').forEach(function (b) { b.setAttribute('aria-current', 'false'); }); } else if (view === 'search') view = 'dashboard'; render(); });
 

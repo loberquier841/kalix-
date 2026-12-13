@@ -15,8 +15,8 @@ const htmls = files.filter((f) => f.endsWith('.html'));
 if (!htmls.length) { console.error('dist/ vide : lancez node build.mjs'); process.exit(1); }
 
 const rel = (f) => f.slice(DIST.length + 1);
-const LANGS = ['fr', 'en', 'de', 'nl', 'es', 'pt', 'it'];
-const langOf = (name) => { const m = name.match(/^(en|de|nl|es|pt|it)\//); return m ? m[1] : 'fr'; };
+const LANGS = ['fr', 'en', 'de', 'nl', 'es', 'pt', 'it', 'pl', 'ru'];
+const langOf = (name) => { const m = name.match(/^(en|de|nl|es|pt|it|pl|ru)\//); return m ? m[1] : 'fr'; };
 // Mots français très courants : leur présence en nombre dans une page traduite signale un segment oublié.
 const FR_WORDS = /(?<![\p{L}])(les|une|est|pour|avec|vos|votre|sont|aucun|aucune|être|dans le|dans la)(?![\p{L}])/giu;
 const idsOf = {};

@@ -11,3 +11,13 @@
 /mockups.html /simulateur 301
 /confidentialite /politique-confidentialite 301
 /confidentialite.html /politique-confidentialite 301
+/budgets.html /fonctionnalites.html 301
+/comptes-transactions.html /fonctionnalites.html 301
+/epargne.html /fonctionnalites.html 301
+/statistiques.html /fonctionnalites.html 301
+/:lang/budgets.html /:lang/fonctionnalites.html 301
+/:lang/comptes-transactions.html /:lang/fonctionnalites.html 301
+/:lang/epargne.html /:lang/fonctionnalites.html 301
+/:lang/statistiques.html /:lang/fonctionnalites.html 301
+/documentation.html /aide.html 301
+/:lang/documentation.html /:lang/aide.html 301

@@ -138,16 +138,16 @@ flutter:
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: "assets/kalix_icon.png"
+  image_path: "assets/kalix_prism.png"
   web:
     generate: true
-    image_path: "assets/kalix_icon.png"
+    image_path: "assets/kalix_prism.png"
   macos:
     generate: true
-    image_path: "assets/kalix_icon.png"
+    image_path: "assets/kalix_prism.png"
   # flutter_launcher_icons 0.14.4 ne prend pas en charge Linux : les icônes
   # hicolor sont générées par `dart run tool/generate_linux_icons.dart`.
   windows:
     generate: true
-    image_path: "assets/kalix_icon.png"
+    image_path: "assets/kalix_prism.png"
     icon_size: 48

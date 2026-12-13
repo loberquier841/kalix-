@@ -24,7 +24,7 @@
   var hv = d.querySelector('.hero-visual'), con = hv && hv.querySelector('.console'), fa = hv && hv.querySelectorAll('.float-card'), gem = d.querySelector('.prism-gem');
   if (con) {
     con.removeAttribute('data-tilt'); con.style.willChange = 'transform';
-    hv.addEventListener('pointermove', function (e) { var r = hv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; con.style.animation = 'none'; con.style.transform = 'perspective(1100px) rotateY(' + (x * 12) + 'deg) rotateX(' + (-y * 10) + 'deg) translateZ(0)'; Array.prototype.forEach.call(fa, function (f, i) { f.style.translate = (-x * (24 + i * 14)) + 'px ' + (-y * (20 + i * 10)) + 'px'; }); });
+    hv.addEventListener('pointermove', function (e) { var r = hv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; con.style.animation = 'none'; con.style.transform = 'perspective(1100px) rotateY(' + (x * 18) + 'deg) rotateX(' + (-y * 15) + 'deg) translateZ(0)'; Array.prototype.forEach.call(fa, function (f, i) { f.style.translate = (-x * (34 + i * 18)) + 'px ' + (-y * (28 + i * 14)) + 'px'; }); });
     hv.addEventListener('pointerleave', function () { con.style.transform = ''; con.style.animation = ''; Array.prototype.forEach.call(fa, function (f) { f.style.translate = ''; }); });
     var bars = hv.querySelectorAll('.progress > span'); bars.forEach(function (b) { b.dataset.w = b.style.width; b.style.width = '0'; });
     var fill = function () { bars.forEach(function (b, i) { setTimeout(function () { b.style.width = b.dataset.w; }, 500 + i * 180); }); };

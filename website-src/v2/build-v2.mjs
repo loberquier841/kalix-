@@ -33,6 +33,12 @@ it:['simulatori gratuiti','lingue','tracker pubblicitari','calcoli nel tuo brows
 const KWH = {fr:['Essayez KALIX Web','La version web légère : vos données restent dans votre navigateur.','Découvrir KALIX Web'],en:['Try KALIX Web','The lightweight web version: your data stays in your browser.','Discover KALIX Web'],de:['KALIX Web testen','Die schlanke Webversion: Ihre Daten bleiben im Browser.','KALIX Web entdecken'],nl:['Probeer KALIX Web','De lichte webversie: uw gegevens blijven in uw browser.','KALIX Web ontdekken'],es:['Prueba KALIX Web','La versión web ligera: tus datos se quedan en tu navegador.','Descubrir KALIX Web'],pt:['Experimente o KALIX Web','A versão web leve: os seus dados ficam no seu navegador.','Descobrir o KALIX Web'],it:['Prova KALIX Web','La versione web leggera: i tuoi dati restano nel browser.','Scopri KALIX Web']};
 const nSim = ['cat-budget','cat-epargne-credit','cat-vie','cat-avance','cat-pro'].reduce((n,f)=>n+(fs.readFileSync(path.join(ROOT,'assets/js/sim',f+'.js'),'utf8').match(/T\.register\(/g)||[]).length,0);
 const switchTo = (cur, file) => (m) => m.replace(/<a href="[^"]*"(\s+lang="([a-z]{2})")/g, (x, y, l) => `<a href="${l===cur ? file : (cur==='fr' ? '' : '../') + (l==='fr' ? '' : l+'/') + file}"${y}`);
+// Pages générées à partir du gabarit de faq.html (planificateur, kalix-web, glossaire) : canonical/hreflang/og:url
+// restent sinon ceux de faq.html (copiés avec le gabarit). Corrigé en ne touchant que l'en-tête (avant <main>).
+const fixSelfRefs = (h, file) => { const m = h.indexOf('<main'); return h.slice(0, m).replace(/((?:href|content)="[^"]*?)faq\.html(")/g, `$1${file}$2`) + h.slice(m); };
+// Ces pages n'existent pas encore en polonais : retire l'option « Polski » du sélecteur de langue plutôt
+// que de laisser un lien mort vers un fichier absent.
+const dropLang = (code) => (h) => h.replace(new RegExp(`<li><a href="[^"]*" lang="${code}"[^>]*>[^<]*</a></li>`), '');
 // ---- Page phare « Planificateur » : 7 langues, générée depuis le gabarit de la FAQ de chaque langue
 {
   for (const lang of Object.keys(PL)) {
@@ -50,7 +56,8 @@ ${s.f.map(inp).join('')}
 <script src="${lang==='fr'?'':'../'}assets/js/sim/engine.js?v=${v}" defer></script><script src="${lang==='fr'?'':'../'}assets/js/sim/chart.js?v=${v}" defer></script><script src="${lang==='fr'?'':'../'}assets/js/planner.js?v=${v}" defer></script>
 `;
     let h = tpl.slice(0,i) + main + tpl.slice(j);
-    h = h.replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(s.title)} — KALIX</title>`).replace(/<meta name="description" content="[^"]*"/, `<meta name="description" content="${esc(s.desc)}"`).replace(/<meta property="og:title" content="[^"]*"/, `<meta property="og:title" content="${esc(s.title)} — KALIX"`).replace(/<meta property="og:description" content="[^"]*"/, `<meta property="og:description" content="${esc(s.desc)}"`).replace(/data-page="[^"]*"/, 'data-page="planificateur"').replace(/<details class="lang-switch">[\s\S]*?<\/details>/, switchTo(lang,'planificateur.html'));
+    h = fixSelfRefs(h, 'planificateur.html');
+    h = h.replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(s.title)} — KALIX</title>`).replace(/<meta name="description" content="[^"]*"/, `<meta name="description" content="${esc(s.desc)}"`).replace(/<meta property="og:title" content="[^"]*"/, `<meta property="og:title" content="${esc(s.title)} — KALIX"`).replace(/<meta property="og:description" content="[^"]*"/, `<meta property="og:description" content="${esc(s.desc)}"`).replace(/data-page="[^"]*"/, 'data-page="planificateur"').replace(/<details class="lang-switch">[\s\S]*?<\/details>/, m => dropLang('pl')(switchTo(lang,'planificateur.html')(m)));
     fs.writeFileSync(path.join(dir,'planificateur.html'), h);
   }
 }
@@ -73,8 +80,9 @@ const KW = {
 <section class="section-tight"><div class="container container-narrow"><ul class="check-list">${X.p.map(t=>`<li>${esc(t)}</li>`).join('')}</ul><div class="callout callout-warn" style="margin-top:22px"><div><strong>${esc(X.h)}</strong><ul>${X.x.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div></div></div></section>
 `;
     let h = tpl.slice(0,i) + main + tpl.slice(j);
+    h = fixSelfRefs(h, 'kalix-web.html');
     h = h.replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(X.t)} — KALIX</title>`).replace(/<meta name="description" content="[^"]*"/, `<meta name="description" content="${esc(X.d)}"`).replace(/<meta property="og:title" content="[^"]*"/, `<meta property="og:title" content="${esc(X.t)} — KALIX"`);
-    h = switchTo(lang,'kalix-web.html')(h);
+    h = dropLang('pl')(switchTo(lang,'kalix-web.html')(h));
     fs.writeFileSync(path.join(dir,'kalix-web.html'), h);
   }
 }
@@ -91,7 +99,8 @@ const KW = {
 <section class="section-tight"><div class="container container-narrow"><p class="muted" id="gl-count" aria-live="polite"></p><div class="gl-list" id="gl-list">${items}<p data-filter-empty hidden>${esc(U.empty)}</p></div></div></section>
 `;
     let h = tpl.slice(0,i) + main + tpl.slice(j);
-    h = h.replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(U.title)} — KALIX</title>`).replace(/<meta name="description" content="[^"]*"/, `<meta name="description" content="${esc(U.desc(terms.length))}"`).replace(/<meta property="og:title" content="[^"]*"/, `<meta property="og:title" content="${esc(U.title)} — KALIX"`).replace(/data-page="[^"]*"/, 'data-page="glossaire"').replace(/<details class="lang-switch">[\s\S]*?<\/details>/, switchTo(lang,'glossaire.html'));
+    h = fixSelfRefs(h, 'glossaire.html');
+    h = h.replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(U.title)} — KALIX</title>`).replace(/<meta name="description" content="[^"]*"/, `<meta name="description" content="${esc(U.desc(terms.length))}"`).replace(/<meta property="og:title" content="[^"]*"/, `<meta property="og:title" content="${esc(U.title)} — KALIX"`).replace(/data-page="[^"]*"/, 'data-page="glossaire"').replace(/<details class="lang-switch">[\s\S]*?<\/details>/, m => dropLang('pl')(switchTo(lang,'glossaire.html')(m)));
     fs.writeFileSync(path.join(dir,'glossaire.html'), h);
   }
 }
@@ -124,10 +133,13 @@ for (const file of walk(ROOT)) {
   const rel = path.relative(ROOT, file).split(path.sep).join('/'); const sub = rel.includes('/'); const P = sub ? '../' : '';
   let s = fs.readFileSync(file,'utf8'); const orig = s;
   const lang = (s.match(/<html[^>]*lang="([a-z]{2})/)||[])[1]||'fr';
+  // kalix-web/planificateur/glossaire/PAGES ne sont générées qu'en 7 langues (pas encore en polonais) :
+  // en polonais, on renvoie vers la version française de ces pages plutôt qu'un lien mort (dossier pl/ sans ces fichiers).
+  const modPrefix = lang === 'pl' ? '../' : '';
   if (!s.includes('kalix-v2.css')) {
     s = s.replace(/<span class="brand-mark"[^>]*>[\s\S]*?<\/svg><\/span>/g, `<span class="brand-mark" aria-hidden="true">${LOGO}</span>`);
     s = s.replace(/(\s*)(<link rel="stylesheet" href="[^"]*kalix\.css[^"]*">)/, `$1<script src="${P}assets/js/theme.js"></script>$1$2$1<link rel="stylesheet" href="${P}assets/css/kalix-v2.css?v=${V}">`);
-    s = s.replace(/(<script src="[^"]*assets\/js\/site\.js[^"]*" defer><\/script>)/, `$1\n<script src="${P}assets/js/kalix-v2.js?v=${V}" defer></script>\n<script src="${P}assets/js/effects.js?v=${V}" defer></script>\n<script src="${P}assets/js/lite.js?v=${V}" defer></script>\n<script src="${P}assets/js/transitions.js?v=${V}" defer></script>\n<script src="${P}assets/js/text-lite.js?v=${V}" defer></script>\n<script src="${P}assets/js/pwa.js?v=${V}" defer></script>\n<script src="${P}assets/js/wow.js?v=${V}" defer></script>${rel.endsWith('simulateur.html') ? `\n<script src="${P}assets/js/demo-v2.js?v=${V}" defer></script>\n<script src="${P}assets/js/lab-anim.js?v=${V}" defer></script>` : ''}${rel.endsWith('laboratoire.html') ? `\n<script src="${P}assets/js/lab-i18n.js?v=${V}" defer></script>\n<script src="${P}assets/js/lab-anim.js?v=${V}" defer></script>` : ''}`);
+    s = s.replace(/(<script src="[^"]*assets\/js\/site\.js[^"]*" defer><\/script>)/, `$1\n<script src="${P}assets/js/kalix-v2.js?v=${V}" defer></script>\n<script src="${P}assets/js/effects.js?v=${V}" defer></script>\n<script src="${P}assets/js/lite.js?v=${V}" defer></script>\n<script src="${P}assets/js/transitions.js?v=${V}" defer></script>\n<script src="${P}assets/js/text-lite.js?v=${V}" defer></script>\n<script src="${P}assets/js/pwa.js?v=${V}" defer></script>\n<script src="${P}assets/js/wow.js?v=${V}" defer></script>\n<script src="${P}assets/js/cursor.js?v=${V}" defer></script>\n<script src="${P}assets/js/assistant.js?v=${V}" defer></script>${rel.endsWith('simulateur.html') ? `\n<script src="${P}assets/js/demo-v2.js?v=${V}" defer></script>\n<script src="${P}assets/js/lab-anim.js?v=${V}" defer></script>` : ''}${rel.endsWith('laboratoire.html') ? `\n<script src="${P}assets/js/lab-i18n.js?v=${V}" defer></script>\n<script src="${P}assets/js/lab-anim.js?v=${V}" defer></script>` : ''}`);
   }
   if (rel.endsWith('telechargement.html') && !s.includes('kalix-v2-roadmap')) {
     const k = s.indexOf('dl-grid'); const e = s.indexOf('</section>', k);
@@ -135,12 +147,12 @@ for (const file of walk(ROOT)) {
   }
   if (!s.includes('kalix-v2-mods')) {
     const L = {fr:'Modules',en:'Modules',de:'Module',nl:'Modules',es:'Módulos',pt:'Módulos',it:'Moduli'}[lang]||'Modules';
-    const li = '<li><a href="kalix-web.html">KALIX Web</a></li>' + '<li><a href="planificateur.html">' + (PL[lang]||PL.fr).s.title + '</a></li>' + '<li><a href="glossaire.html">'+GU[lang].title+'</a></li>' + Object.keys(PAGES).map(sl => `<li><a href="${sl}.html">${esc((PAGES[sl][lang]||PAGES[sl].fr)[0])}</a></li>`).join('');
+    const li = `<li><a href="${modPrefix}kalix-web.html">KALIX Web</a></li>` + `<li><a href="${modPrefix}planificateur.html">` + (PL[lang]||PL.fr).s.title + '</a></li>' + `<li><a href="${modPrefix}glossaire.html">`+(GU[lang]||GU.fr).title+'</a></li>' + Object.keys(PAGES).map(sl => `<li><a href="${modPrefix}${sl}.html">${esc((PAGES[sl][lang]||PAGES[sl].fr)[0])}</a></li>`).join('');
     s = s.replace(/(\s*)(<\/div>\s*<div class="footer-bottom">)/, `$1  <div><!--kalix-v2-mods--><h2>${L}</h2><ul>${li}</ul></div>$1$2`);
   }
   if (rel.endsWith('index.html') && !s.includes('home-v2.js')) {
     const f = FACT[lang]||FACT.fr, isFr = lang==='fr';
-    const band = `<!--kalix-v2-facts--><section class="section-tight" aria-label="KALIX en chiffres"><div class="container"><div class="facts"><div class="fact"><strong data-fact="${nSim}">${nSim}</strong><span>${f[0]}</span></div><div class="fact"><strong data-fact="7">7</strong><span>${f[1]}</span></div><div class="fact"><strong data-fact="0">0</strong><span>${f[2]}</span></div><div class="fact"><strong>100 %</strong><span>${f[3]}</span></div></div><div class="planner-cta"><div><h2>${f[4]}</h2><p>${f[5]}</p></div><div><a class="btn btn-primary" href="planificateur.html">${f[6]}</a></div></div><div class="planner-cta kx-featured"><div><h2>${(KWH[lang]||KWH.fr)[0]}</h2><p>${(KWH[lang]||KWH.fr)[1]}</p></div><div>${cfg.appUrl ? `<a class="btn btn-primary app-open-hero" href="${esc(cfg.appUrl)}" rel="noopener" target="_blank">${({fr:'Ouvrir l’app',en:'Open the app',de:'App öffnen',nl:'App openen',es:'Abrir la app',pt:'Abrir a app',it:'Apri l’app'})[lang]||'Open the app'} ↗</a> ` : ''}<a class="btn" href="kalix-web.html">${(KWH[lang]||KWH.fr)[2]}</a></div></div></div></section>`;
+    const band = `<!--kalix-v2-facts--><section class="section-tight" aria-label="KALIX en chiffres"><div class="container"><div class="facts"><div class="fact"><strong data-fact="${nSim}">${nSim}</strong><span>${f[0]}</span></div><div class="fact"><strong data-fact="8">8</strong><span>${f[1]}</span></div><div class="fact"><strong data-fact="0">0</strong><span>${f[2]}</span></div><div class="fact"><strong>100 %</strong><span>${f[3]}</span></div></div><div class="planner-cta"><div><h2>${f[4]}</h2><p>${f[5]}</p></div><div><a class="btn btn-primary" href="${modPrefix}planificateur.html">${f[6]}</a></div></div><div class="planner-cta kx-featured"><div><h2>${(KWH[lang]||KWH.fr)[0]}</h2><p>${(KWH[lang]||KWH.fr)[1]}</p></div><div>${cfg.appUrl ? `<a class="btn btn-primary app-open-hero" href="${esc(cfg.appUrl)}" rel="noopener" target="_blank">${({fr:'Ouvrir l’app',en:'Open the app',de:'App öffnen',nl:'App openen',es:'Abrir la app',pt:'Abrir a app',it:'Apri l’app'})[lang]||'Open the app'} ↗</a> ` : ''}<a class="btn" href="${modPrefix}kalix-web.html">${(KWH[lang]||KWH.fr)[2]}</a></div></div></div></section>`;
     s = s.replace(/(<\/section>)(\s*<section class="section-tight" aria-labelledby="etat-title">)/, `$1\n${band}$2`);
     s = s.replace(/(<script src="[^"]*kalix-v2\.js[^"]*" defer><\/script>)/, `$1\n<script src="${P}assets/js/home-v2.js?v=${V}" defer></script>`);
   }
@@ -180,10 +192,51 @@ for (const file of walk(ROOT)) {
 }
 fs.writeFileSync(path.join(ROOT,'assets/search-index.json'), JSON.stringify(index));
 console.log('pages modifiées:',changed,'· entrées d’index:',index.length);
+// Index des questions/réponses de la FAQ (une par langue), pour l'assistant local (assistant.js) :
+// relu directement depuis les pages faq.html déjà générées, aucun contenu dupliqué/inventé.
+{
+  const faqIndex = [];
+  for (const file of walk(ROOT)) {
+    const rel = path.relative(ROOT, file).split(path.sep).join('/');
+    if (!/(^|\/)faq\.html$/.test(rel)) continue;
+    const s = fs.readFileSync(file, 'utf8');
+    const lang = (s.match(/<html[^>]*lang="([a-z]{2})/) || [])[1] || 'fr';
+    const u = rel;
+    for (const m of s.matchAll(/<details data-filter-item[^>]*id="(q-[^"]*)"[^>]*><summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/g)) {
+      faqIndex.push({ l: lang, u, id: m[1], q: strip(m[2]), a: strip(m[3]).slice(0, 400) });
+    }
+  }
+  // En plus de la FAQ : les sections (h2 avec id) des pages de contenu, pour que l'assistant local connaisse
+  // tout le site (pas seulement les questions FAQ) — toujours une relecture du HTML déjà généré, rien d'inventé.
+  const CONTENT_FILES = new Set(['decouvrir.html','fonctionnalites.html','ia-kalix.html','banque-kalix.html','confidentialite-securite.html','compatibilite.html','aide.html','tutoriels.html','telechargement.html']);
+  for (const file of walk(ROOT)) {
+    const rel = path.relative(ROOT, file).split(path.sep).join('/');
+    const base = rel.split('/').pop();
+    if (!CONTENT_FILES.has(base)) continue;
+    const s = fs.readFileSync(file, 'utf8');
+    const lang = (s.match(/<html[^>]*lang="([a-z]{2})/) || [])[1] || 'fr';
+    const mi = s.indexOf('<main'), mj = s.indexOf('</main>');
+    if (mi < 0 || mj < 0) continue;
+    const main = s.slice(mi, mj);
+    const heads = [...main.matchAll(/<h2[^>]*\bid="([^"]+)"[^>]*>([\s\S]*?)<\/h2>/g)];
+    for (let i = 0; i < heads.length; i++) {
+      const h = heads[i];
+      const start = h.index + h[0].length;
+      const end = i + 1 < heads.length ? heads[i + 1].index : main.length;
+      const body = strip(main.slice(start, end)).slice(0, 400);
+      if (!body) continue;
+      faqIndex.push({ l: lang, u: rel, id: h[1], q: strip(h[2]), a: body });
+    }
+  }
+  fs.writeFileSync(path.join(ROOT,'assets/faq-index.json'), JSON.stringify(faqIndex));
+  console.log('faq-index.json : ', faqIndex.length, 'entrées (', [...new Set(faqIndex.map(x=>x.l))].length, 'langues)');
+}
 // Sitemap + robots : uniquement si une URL réelle est définie dans _build/site.config.json (rien d'inventé).
 if (cfg.siteUrl) {
   const u = cfg.siteUrl.replace(/\/$/, '');
-  const urls = index.map(e => `<url><loc>${u}/${e.u}</loc></url>`).join('');
+  // URLs « propres » (sans index.html), cohérentes avec canonical/hreflang générés par build.mjs.
+  const pretty = p => p === 'index.html' ? '' : p.replace(/(^|\/)index\.html$/, '$1');
+  const urls = index.map(e => `<url><loc>${u}/${pretty(e.u)}</loc></url>`).join('');
   fs.writeFileSync(path.join(ROOT,'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>\n`);
   fs.writeFileSync(path.join(ROOT,'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${u}/sitemap.xml\n`);
   console.log('sitemap.xml + robots.txt générés pour', u);

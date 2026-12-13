@@ -7,7 +7,7 @@
   var cur = d.createElement('div'); cur.className = 'pt-curtain'; cur.style.cssText = 'position:fixed;inset:0;z-index:4900;pointer-events:none;visibility:hidden'; cur.setAttribute('aria-hidden', 'true'); cur.innerHTML = '<div class="pt-panel pt-a"></div><div class="pt-panel pt-b"></div>' + GEM;
   d.body.appendChild(cur);
   var arriving = false; try { arriving = w.sessionStorage.getItem('kalix_pt') === '1'; w.sessionStorage.removeItem('kalix_pt'); } catch (e) {}
-  if (arriving && !calm() && !d.body.classList.contains('intro-on')) { cur.classList.add('cover'); requestAnimationFrame(function () { requestAnimationFrame(function () { cur.classList.remove('cover'); cur.classList.add('open'); setTimeout(function () { cur.classList.remove('open'); }, 800); }); }); }
+  if (arriving && !calm() && !d.body.classList.contains('intro-on')) { cur.classList.add('cover'); requestAnimationFrame(function () { requestAnimationFrame(function () { cur.classList.remove('cover'); cur.classList.add('open'); setTimeout(function () { cur.classList.remove('open'); }, 650); }); }); }
   d.body.classList.add('page-in');
   w.addEventListener('pageshow', function (e) { if (e.persisted) cur.classList.remove('cover', 'open'); });
   d.addEventListener('click', function (e) {
@@ -18,6 +18,6 @@
     if (!/\.html$|\/$/.test(u.pathname) && u.pathname.indexOf('.') !== -1) return;
     e.preventDefault(); try { w.sessionStorage.setItem('kalix_pt', '1'); } catch (x) {}
     cur.classList.remove('open'); cur.classList.add('cover');
-    setTimeout(function () { location.href = a.href; }, 420);
+    setTimeout(function () { location.href = a.href; }, 360);
   });
 })();

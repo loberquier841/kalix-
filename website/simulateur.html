@@ -14,6 +14,8 @@
   <link rel="alternate" hreflang="es" href="https://kalix-site-presentation.pages.dev/es/simulateur.html">
   <link rel="alternate" hreflang="pt" href="https://kalix-site-presentation.pages.dev/pt/simulateur.html">
   <link rel="alternate" hreflang="it" href="https://kalix-site-presentation.pages.dev/it/simulateur.html">
+  <link rel="alternate" hreflang="pl" href="https://kalix-site-presentation.pages.dev/pl/simulateur.html">
+  <link rel="alternate" hreflang="ru" href="https://kalix-site-presentation.pages.dev/ru/simulateur.html">
   <link rel="alternate" hreflang="x-default" href="https://kalix-site-presentation.pages.dev/simulateur.html">
   <meta name="theme-color" content="#0B0C0F">
   <meta property="og:type" content="website">
@@ -29,12 +31,12 @@
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
   <link rel="manifest" href="manifest.json">
   <script src="assets/js/theme.js"></script>
-  <link rel="stylesheet" href="assets/css/kalix.css?v=20261212mxklz98a">
-  <link rel="stylesheet" href="assets/css/kalix-v2.css?v=20261212mxklz98a">
+  <link rel="stylesheet" href="assets/css/kalix.css?v=20261212mxm8b35h">
+  <link rel="stylesheet" href="assets/css/kalix-v2.css?v=20261212mxm8b35h">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"KALIX","inLanguage":"fr-FR","description":"KALIX est une application de gestion financière personnelle pensée pour être privée, locale et lisible. Découvrez le projet, ses fonctionnalités et essayez la démonstration interactive.","url":"https://kalix-site-presentation.pages.dev"}</script>
 </head>
 <body data-page="simulateur" data-root="">
-<div class="ambient" aria-hidden="true"></div><div class="grain" aria-hidden="true"></div><div id="cursor-glow" aria-hidden="true"></div>
+<div class="ambient" aria-hidden="true"></div><div class="grain" aria-hidden="true"></div><div id="cursor-glow" aria-hidden="true"></div><div id="nav-progress" aria-hidden="true"></div>
 <a class="skip-link" href="#contenu">Aller au contenu</a>
 <header class="site-header">
   <div class="container nav">
@@ -43,18 +45,15 @@
       <div class="nav-panel" id="nav-panel">
         <ul class="nav-menu">
           <li><a href="decouvrir.html">Découvrir</a></li>
-          <li><a href="fonctionnalites.html">Fonctionnalités</a></li>
-          <li><a href="ia-kalix.html">IA KALIX</a></li>
-          <li><a href="banque-kalix.html">Banque KALIX</a></li>
-          <li><a href="confidentialite-securite.html">Confidentialité</a></li>
           <li><a href="compatibilite.html">Compatibilité</a></li>
-          <li><a href="aide.html">Aide</a></li>
+          <li><a href="simulateur.html" aria-current="page">Simulateur</a></li>
+          <li><a href="faq.html">Assistant</a></li>
         </ul>
         <div class="nav-cta-mobile"><a class="btn btn-primary" href="simulateur.html" aria-current="page">Essayer le simulateur</a></div>
       </div>
     </nav>
     <div class="nav-actions">
-      <details class="lang-switch"><summary><span class="visually-hidden">Langue :</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg><span aria-hidden="true">FR</span></summary><ul><li><a href="simulateur.html" lang="fr" hreflang="fr" aria-current="true">Français</a></li><li><a href="en/simulateur.html" lang="en" hreflang="en">English</a></li><li><a href="de/simulateur.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="nl/simulateur.html" lang="nl" hreflang="nl">Nederlands</a></li><li><a href="es/simulateur.html" lang="es" hreflang="es">Español</a></li><li><a href="pt/simulateur.html" lang="pt" hreflang="pt">Português</a></li><li><a href="it/simulateur.html" lang="it" hreflang="it">Italiano</a></li></ul></details>
+      <details class="lang-switch"><summary><span class="visually-hidden">Langue :</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg><span aria-hidden="true">FR</span></summary><ul><li><a href="simulateur.html" lang="fr" hreflang="fr" aria-current="true">Français</a></li><li><a href="en/simulateur.html" lang="en" hreflang="en">English</a></li><li><a href="de/simulateur.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="nl/simulateur.html" lang="nl" hreflang="nl">Nederlands</a></li><li><a href="es/simulateur.html" lang="es" hreflang="es">Español</a></li><li><a href="pt/simulateur.html" lang="pt" hreflang="pt">Português</a></li><li><a href="it/simulateur.html" lang="it" hreflang="it">Italiano</a></li><li><a href="pl/simulateur.html" lang="pl" hreflang="pl">Polski</a></li><li><a href="ru/simulateur.html" lang="ru" hreflang="ru">Русский</a></li></ul></details>
       <a class="btn btn-primary btn-sm nav-cta" href="simulateur.html" aria-current="page">Essayer le simulateur</a>
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-panel" aria-label="Ouvrir le menu"><span></span></button>
     </div>
@@ -65,22 +64,20 @@
   <nav class="breadcrumb" aria-label="Fil d’Ariane"><ol><li><a href="index.html">Accueil</a></li><li aria-current="page">Simulateur</li></ol></nav>
   <span class="eyebrow">Simulateur interactif</span>
   <h1>Explorez KALIX, sans risque</h1>
-  <p class="lead">Une démonstration fonctionnelle de l’expérience visée : comptes, transactions, budgets, statistiques et objectifs. Toutes les données sont inventées : modifiez-les librement.</p>
+  <p class="lead">Comptes, transactions, budgets, statistiques, objectifs — avec des données inventées, à modifier librement.</p>
 </div></section>
 
 <section class="section-tight" id="sim-intro-wrap"><div class="container">
   <noscript><div class="callout callout-danger"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2h.01"/></svg><p>Le simulateur nécessite JavaScript, exécuté localement dans votre navigateur. Rien n’est envoyé à un serveur.</p></div></noscript>
   <div class="sim-intro card" id="sim-intro">
     <div>
-      <h2 style="font-size:1.5rem">Avant de commencer</h2>
-      <div class="callout callout-warn" role="note"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2h.01"/></svg><p><strong>Démonstration — données fictives.</strong> Ce simulateur n’est pas l’application KALIX. Il ne se connecte à aucune banque, ne demande aucun identifiant et n’envoie aucune donnée. N’y saisissez pas vos vraies informations financières.</p></div>
+      <div class="callout callout-warn" role="note"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2h.01"/></svg><p><strong>Démonstration, données fictives.</strong> N’y saisissez pas vos vraies informations financières : aucune banque, aucun identifiant, rien n’est envoyé.</p></div>
       <ul class="check-list" style="margin-top:16px">
-        <li>Six écrans : tableau de bord, comptes, opérations, budgets, statistiques, objectifs — plus échéances, documents et recherche.</li>
-        <li>Ajoutez, modifiez, filtrez, triez : les montants restent cohérents entre tous les écrans.</li>
-        <li>Visite guidée facultative, quittable avec Échap. Réinitialisation complète en un clic.</li>
+        <li>Tableau de bord, comptes, opérations, budgets, statistiques, objectifs.</li>
+        <li>Visite guidée facultative (Échap pour quitter) · réinitialisation en un clic.</li>
       </ul>
       <div class="hero-actions">
-        <button type="button" class="btn btn-primary" id="sim-start" data-v="20261212mxklz98a">Commencer</button>
+        <button type="button" class="btn btn-primary" id="sim-start" data-v="20261212mxm8b35h">Commencer</button>
         <button type="button" class="btn" id="sim-reset" hidden>Réinitialiser les données fictives</button>
       </div>
       <p class="small muted lang-note">La démonstration elle-même est disponible en français uniquement.</p>
@@ -99,10 +96,9 @@
 
   <div id="demo-app" hidden></div>
 
-  <div class="grid grid-3" style="margin-top:28px">
-    <div class="card card-flat"><h2 style="font-size:1.1rem">À essayer</h2><ul><li>Ajouter une dépense et voir l’enveloppe se remplir.</li><li>Filtrer les opérations par compte et les trier par montant.</li><li>Simuler un versement sur un objectif.</li></ul></div>
-    <div class="card card-flat"><h2 style="font-size:1.1rem">Ce que le simulateur n’est pas</h2><p class="muted">Ni l’application, ni une préversion téléchargeable. Il ne lit aucun relevé et ne se connecte à aucune banque.</p></div>
-    <div class="card card-flat"><h2 style="font-size:1.1rem">Pour aller plus loin</h2><p class="muted">Pour des calculs détaillés (crédit, épargne, trésorerie…), utilisez le <a href="laboratoire.html">laboratoire de simulations</a>.</p></div>
+  <div class="grid grid-2" style="margin-top:28px">
+    <div class="card card-flat"><h2 style="font-size:1.1rem">À essayer</h2><ul><li>Ajouter une dépense et voir l’enveloppe se remplir.</li><li>Filtrer et trier les opérations.</li><li>Simuler un versement sur un objectif.</li></ul></div>
+    <div class="card card-flat"><h2 style="font-size:1.1rem">Pour aller plus loin</h2><p class="muted">Pour des calculs détaillés (crédit, épargne, trésorerie…), le <a href="laboratoire.html">laboratoire de simulations</a>.</p></div>
   </div>
 </div></section>
 
@@ -116,9 +112,9 @@
       </div>
       <div><h2>Découvrir</h2><ul><li><a href="decouvrir.html">Découvrir</a></li><li><a href="fonctionnalites.html">Fonctionnalités</a></li><li><a href="ia-kalix.html">IA KALIX</a></li><li><a href="banque-kalix.html">Banque KALIX</a></li><li><a href="compatibilite.html">Compatibilité</a></li></ul></div>
       <div><h2>Essayer</h2><ul><li><a href="simulateur.html">Simulateur</a></li><li><a href="laboratoire.html">Laboratoire</a></li><li><a href="laboratoire-formules.html">Formules</a></li><li><a href="telechargement.html">Téléchargements</a></li></ul></div>
-      <div><h2>Aide</h2><ul><li><a href="aide.html">Aide</a></li><li><a href="faq.html">FAQ</a></li><li><a href="tutoriels.html">Tutoriels</a></li><li><a href="documentation.html">Documentation</a></li><li><a href="journal.html">Journal</a></li></ul></div>
+      <div><h2>Aide</h2><ul><li><a href="aide.html">Aide</a></li><li><a href="faq.html">Assistant</a></li><li><a href="tutoriels.html">Tutoriels</a></li><li><a href="journal.html">Journal</a></li></ul></div>
       <div><h2>Confiance</h2><ul><li><a href="confidentialite-securite.html">Confidentialité</a></li><li><a href="politique-confidentialite.html">Politique de confidentialité</a></li><li><a href="mentions-legales.html">Mentions légales</a></li></ul></div>
-      <div><!--kalix-v2-mods--><h2>Modules</h2><ul><li><a href="kalix-web.html">KALIX Web</a></li><li><a href="planificateur.html">Planificateur d’épargne</a></li><li><a href="glossaire.html">Glossaire financier</a></li><li><a href="comptes-transactions.html">Comptes et transactions</a></li><li><a href="budgets.html">Budgets</a></li><li><a href="epargne.html">Épargne et objectifs</a></li><li><a href="statistiques.html">Statistiques</a></li><li><a href="a-propos.html">À propos de KALIX</a></li></ul></div>
+      <div><!--kalix-v2-mods--><h2>Modules</h2><ul><li><a href="kalix-web.html">KALIX Web</a></li><li><a href="planificateur.html">Planificateur d’épargne</a></li><li><a href="glossaire.html">Glossaire financier</a></li><li><a href="a-propos.html">À propos de KALIX</a></li></ul></div>
     </div>
     <div class="footer-bottom">
       <span>© <span data-year>2026</span> KALIX — site officiel · Mis à jour le 2026-12-06. Simulations pédagogiques, sans conseil financier.</span>
@@ -126,16 +122,18 @@
     </div>
   </div>
 </footer>
-<script src="assets/js/site.js?v=20261212mxklz98a" defer></script>
-<script src="assets/js/kalix-v2.js?v=20261212mxklz98a" defer></script>
-<script src="assets/js/effects.js?v=20261212mxklz98a" defer></script>
-<script src="assets/js/lite.js?v=20261212mxklz98a" defer></script>
-<script src="assets/js/transitions.js?v=20261212mxklz98a" defer></script>
-<script src="assets/js/text-lite.js?v=20261212mxklz98a" defer></script>
-<script src="assets/js/pwa.js?v=20261212mxklz98a" defer></script>
-<script src="assets/js/wow.js?v=20261212mxklz98a" defer></script>
-<script src="assets/js/demo-v2.js?v=20261212mxklz98a" defer></script>
-<script src="assets/js/lab-anim.js?v=20261212mxklz98a" defer></script>
-<script src="assets/js/sim-start.js?v=20261212mxklz98a" defer></script>
+<script src="assets/js/site.js?v=20261212mxm8b35h" defer></script>
+<script src="assets/js/kalix-v2.js?v=20261212mxm8b35h" defer></script>
+<script src="assets/js/effects.js?v=20261212mxm8b35h" defer></script>
+<script src="assets/js/lite.js?v=20261212mxm8b35h" defer></script>
+<script src="assets/js/transitions.js?v=20261212mxm8b35h" defer></script>
+<script src="assets/js/text-lite.js?v=20261212mxm8b35h" defer></script>
+<script src="assets/js/pwa.js?v=20261212mxm8b35h" defer></script>
+<script src="assets/js/wow.js?v=20261212mxm8b35h" defer></script>
+<script src="assets/js/cursor.js?v=20261212mxm8b35h" defer></script>
+<script src="assets/js/assistant.js?v=20261212mxm8b35h" defer></script>
+<script src="assets/js/demo-v2.js?v=20261212mxm8b35h" defer></script>
+<script src="assets/js/lab-anim.js?v=20261212mxm8b35h" defer></script>
+<script src="assets/js/sim-start.js?v=20261212mxm8b35h" defer></script>
 </body>
 </html>

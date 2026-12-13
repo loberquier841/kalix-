@@ -31,9 +31,23 @@
   /* bouton flottant « + » (mobile) */
   var fab = d.createElement('button'); fab.type = 'button'; fab.className = 'demo-fab'; fab.style.position = 'fixed'; fab.textContent = '+'; fab.setAttribute('aria-label', 'Nouvelle opération'); fab.hidden = true; d.body.appendChild(fab);
   fab.addEventListener('click', function () { var b = Array.prototype.find.call(app.querySelectorAll('button'), function (x) { return /Nouvelle opération/.test(x.textContent); }); if (b) b.click(); });
-  /* indice des raccourcis */
-  var hint = d.createElement('div'); hint.className = 'demo-keys'; hint.style.position = 'fixed'; hint.innerHTML = '<kbd>1</kbd>–<kbd>8</kbd> écrans · <kbd>/</kbd> recherche · <kbd>N</kbd> nouvelle opération'; hint.hidden = true; d.body.appendChild(hint);
-  new MutationObserver(function () { fab.hidden = app.hidden; hint.hidden = app.hidden; }).observe(app, { attributes: true, attributeFilter: ['hidden'] });
+  /* indice des raccourcis : ancré au bas du cadre de démonstration (pas du viewport), pour ne jamais recouvrir le contenu réel */
+  var hint = d.createElement('div'); hint.className = 'demo-keys'; hint.innerHTML = '<kbd>1</kbd>–<kbd>8</kbd> écrans · <kbd>/</kbd> recherche · <kbd>N</kbd> nouvelle opération'; hint.hidden = true; d.body.appendChild(hint);
+  var placeTick = false;
+  function placeHint() {
+    if (placeTick) return; placeTick = true;
+    requestAnimationFrame(function () {
+      placeTick = false; if (hint.hidden) return;
+      var shell = app.querySelector('.demo-shell'); if (!shell) return;
+      var r = shell.getBoundingClientRect();
+      hint.style.top = (r.bottom + window.scrollY - hint.offsetHeight - 14) + 'px';
+      hint.style.left = (r.left + r.width / 2) + 'px';
+    });
+  }
+  new MutationObserver(function () { fab.hidden = app.hidden; hint.hidden = app.hidden; placeHint(); }).observe(app, { attributes: true, attributeFilter: ['hidden'] });
+  new MutationObserver(placeHint).observe(app, { childList: true, subtree: true });
+  window.addEventListener('scroll', placeHint, { passive: true });
+  window.addEventListener('resize', placeHint, { passive: true });
   /* balayage horizontal entre écrans */
   var x0 = null, y0 = 0;
   app.addEventListener('touchstart', function (e) { if (e.touches.length === 1 && !e.target.closest('input,select,textarea,.table-wrap')) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; } }, { passive: true });

@@ -122,6 +122,11 @@ Scripts rejouables : `node _build/verify-sims.mjs` (exécution + valeurs limites
 - Recalculer indépendamment les simulateurs non encore recoupés ; export CSV/PDF, favoris locaux ; Lighthouse ; relecture native des traductions.
 - Contraste de l'aperçu « tableau de bord » du hero (reste clair) à harmoniser.
 
+## Session 18 — correctif de build (polonais) + livraison ZIP (2026-12-13)
+- `node website-src/build-all.mjs` plantait après l'ajout du polonais (8e langue, session du même jour) : `v2/build-v2.mjs:138` lisait `GU[lang].title` sans repli vers le français. Corrigé (`(GU[lang]||GU.fr).title`), voir CHANGELOG.md.
+- Rebuild complet : 187 pages, 80 simulateurs/1188 exécutions limites sans plantage. Site livré en ZIP à la demande de Loïs ; rien commité ni publié.
+- Pas de nouveau contenu : les demandes « moins de texte » et « plus d'animations » étaient déjà couvertes (text-lite.js, wow.js/effects.js, sessions 11 et 16-18 ci-dessus). Points encore ouverts : voir « Restant à faire ».
+
 ## Prochaines priorités
 1. Décision : dossier source du site + URL de production.
 2. P1 #1 (SEO) puis #2 (pages non traduites).

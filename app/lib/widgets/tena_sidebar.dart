@@ -144,7 +144,7 @@ class _Brand extends StatelessWidget {
       child: Row(
         mainAxisAlignment: compact ? MainAxisAlignment.center : MainAxisAlignment.start,
         children: [
-          Image.asset('assets/kalix_icon.png', width: 28, height: 28),
+          Image.asset('assets/kalix_prism.png', width: 28, height: 28),
           if (!compact) ...[
             const SizedBox(width: TenaSpacing.sm),
             const Expanded(

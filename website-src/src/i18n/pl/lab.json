@@ -1,0 +1,17 @@
+{
+ "Laboratoire de simulations — KALIX": "Laboratorium symulacji — KALIX",
+ "Plus de 70 simulateurs financiers pédagogiques et gratuits : budget, trésorerie, épargne, crédit, dettes, logement, transport, énergie, inflation, stress tests. Sans compte, calculs dans le navigateur.": "Ponad 70 bezpłatnych edukacyjnych symulatorów finansowych: budżet, gotówka, oszczędności, kredyt, długi, mieszkanie, transport, energia, inflacja, testy warunków skrajnych. Bez konta, obliczenia w przeglądarce.",
+ "Testez vos hypothèses, comprenez leurs conséquences": "Testuj swoje założenia, zrozum ich konsekwencje",
+ "simulateurs pédagogiques en 25 catégories. Modifiez un paramètre et le résultat change instantanément, avec graphiques, tableaux, formules et comparaison de scénarios.": "symulatorów edukacyjnych w 25 kategoriach. Zmień parametr, a wynik zmienia się natychmiast, z wykresami, tabelami, wzorami i porównaniem scenariuszy.",
+ "<strong>Outil éducatif.</strong> Le laboratoire ne se connecte à aucune banque, ne réalise aucune opération et ne fournit pas de conseil financier personnalisé. Les taux, prix et tarifs sont des hypothèses que vous choisissez ; aucun résultat futur n’est garanti.": "<strong>Narzędzie edukacyjne.</strong> Laboratorium nie łączy się z żadnym bankiem, nie wykonuje żadnej operacji i nie udziela spersonalizowanej porady finansowej. Stawki, ceny i taryfy są założeniami, które wybierasz; żaden przyszły wynik nie jest gwarantowany.",
+ "Le laboratoire nécessite JavaScript, exécuté localement dans votre navigateur. Les <a1>formules de chaque simulateur</a1> restent consultables sans JavaScript.": "Laboratorium wymaga JavaScript, wykonywanego lokalnie w przeglądarce. <a1>Wzory każdego symulatora</a1> pozostają dostępne bez JavaScript.",
+ "Rechercher un simulateur": "Szukaj symulatora",
+ "ex. crédit, vacances, inflation, colocation…": "np. kredyt, wakacje, inflacja, wspólne mieszkanie…",
+ "Toutes les catégories": "Wszystkie kategorie",
+ "Mémoriser sur cet appareil": "Zapamiętaj na tym urządzeniu",
+ "Filtres rapides": "Szybkie filtry",
+ "Populaires": "Popularne",
+ "★ Favoris": "★ Ulubione",
+ "Récemment ouverts": "Ostatnio otwarte",
+ "« Mémoriser sur cet appareil » conserve vos favoris, vos simulateurs récents et vos scénarios dans ce navigateur uniquement (désactivé par défaut). Décocher la case efface ces données. <a1>Consulter toutes les formules</a1> · <a2>Tutoriel du laboratoire</a2>": "„Zapamiętaj na tym urządzeniu” przechowuje Twoje ulubione, ostatnie symulatory i scenariusze wyłącznie w tej przeglądarce (domyślnie wyłączone). Odznaczenie pola usuwa te dane. <a1>Zobacz wszystkie wzory</a1> · <a2>Samouczek laboratorium</a2>"
+}

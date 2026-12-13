@@ -36,10 +36,12 @@ const LANGS = [
   { code: 'es', name: 'Español', locale: 'es_ES', tag: 'es-ES' },
   { code: 'pt', name: 'Português', locale: 'pt_PT', tag: 'pt-PT' },
   { code: 'it', name: 'Italiano', locale: 'it_IT', tag: 'it-IT' },
+  { code: 'pl', name: 'Polski', locale: 'pl_PL', tag: 'pl-PL' },
+  { code: 'ru', name: 'Русский', locale: 'ru_RU', tag: 'ru-RU' },
 ];
-// Pages traduites. Les autres (laboratoire, formules, tutoriels, documentation,
+// Pages traduites. Les autres (laboratoire, formules, tutoriels,
 // pages légales, journal, 404) restent en français : les liens y renvoient.
-const TRANSLATED = new Set(['index', 'decouvrir', 'fonctionnalites', 'ia', 'banque', 'securite', 'compatibilite', 'telechargement', 'faq', 'aide', 'simulateur', 'mentions', 'confidentialite', 'laboratoire', 'tutoriels', 'documentation']);
+const TRANSLATED = new Set(['index', 'decouvrir', 'fonctionnalites', 'ia', 'banque', 'securite', 'compatibilite', 'telechargement', 'faq', 'aide', 'simulateur', 'mentions', 'confidentialite', 'laboratoire', 'tutoriels']);
 const TRANSLATED_FILES = new Set([...TRANSLATED].map((k) => pages[k].file));
 let L = LANGS[0];
 const STRICT = process.env.I18N_STRICT === '1';

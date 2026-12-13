@@ -2,6 +2,9 @@
 
 Chaque entrée indique comment elle a été constatée. Priorité : P0 bloquant, P1 important, P2 dette.
 
+## Corrigé — Site : l'assistant local ne répondait jamais en russe ni en polonais (constaté et corrigé le 2026-12-13)
+Dans `website-src/v2/assets/js/assistant.js`, la question tapée par le visiteur était découpée en mots avec une regex n'acceptant que les lettres latines (`a-z` + quelques accents français/allemands). En russe (alphabet cyrillique) et en polonais (lettres `ł ń ś ć ż ź ą ę`), aucun mot exploitable n'était produit : l'assistant répondait systématiquement « aucune réponse trouvée », sans erreur visible, quelle que soit la question — un visiteur russophone ou polonophone ne pouvait obtenir aucune réponse de l'assistant depuis sa création. Trouvé en testant une vraie question en russe dans le navigateur lors de l'ajout de cette langue. Corrigé en remplaçant la regex par une classe Unicode générique (`\p{L}\p{N}`, toute lettre/chiffre de n'importe quelle langue). Les libellés propres de l'assistant (bulle, placeholder) manquaient aussi pour le polonais, qui retombait silencieusement sur le français : ajoutés en même temps que ceux du russe.
+
 ## P2 — Carte « Prévisions de fin de mois » jamais câblée (constaté le 2026-12-13)
 `OnboardingPage` propose la carte `forecast` (« Prévisions de fin de mois ») au questionnaire de démarrage, et l'enregistre dans `UserProfile.dashboard.visibleCards`. Depuis le 2026-12-13, `DashboardPage` (`lib/main.dart`) applique bien ce choix pour `spending`, `alerts`, `goals` et `recent-transactions` — mais aucune section du tableau de bord ne correspond à `forecast` : la réponse est enregistrée sans aucun effet, quel que soit le choix de l'utilisateur. À corriger : soit construire une vraie section de prévision, soit retirer cette option du questionnaire tant qu'elle n'existe pas.
 

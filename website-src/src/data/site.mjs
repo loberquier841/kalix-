@@ -39,18 +39,17 @@ export const STATUS = {
 export const pages = {
   index: { file: 'index.html', title: 'KALIX — Vos finances, plus claires', label: 'Accueil' },
   decouvrir: { file: 'decouvrir.html', title: 'Découvrir KALIX', label: 'Découvrir', nav: true },
-  fonctionnalites: { file: 'fonctionnalites.html', title: 'Fonctionnalités de KALIX', label: 'Fonctionnalités', nav: true },
-  ia: { file: 'ia-kalix.html', title: 'IA KALIX', label: 'IA KALIX', nav: true },
-  banque: { file: 'banque-kalix.html', title: 'Banque KALIX', label: 'Banque KALIX', nav: true },
-  securite: { file: 'confidentialite-securite.html', title: 'Confidentialité et sécurité', label: 'Confidentialité', nav: true },
+  fonctionnalites: { file: 'fonctionnalites.html', title: 'Fonctionnalités de KALIX', label: 'Fonctionnalités' },
+  ia: { file: 'ia-kalix.html', title: 'IA KALIX', label: 'IA KALIX' },
+  banque: { file: 'banque-kalix.html', title: 'Banque KALIX', label: 'Banque KALIX' },
+  securite: { file: 'confidentialite-securite.html', title: 'Confidentialité et sécurité', label: 'Confidentialité' },
   compatibilite: { file: 'compatibilite.html', title: 'Compatibilité', label: 'Compatibilité', nav: true },
-  simulateur: { file: 'simulateur.html', title: 'Simulateur interactif', label: 'Simulateur' },
+  simulateur: { file: 'simulateur.html', title: 'Simulateur interactif', label: 'Simulateur', nav: true },
   laboratoire: { file: 'laboratoire.html', title: 'Laboratoire de simulations', label: 'Laboratoire' },
   formules: { file: 'laboratoire-formules.html', title: 'Formules du laboratoire', label: 'Formules' },
-  aide: { file: 'aide.html', title: 'Centre d’aide', label: 'Aide', nav: true },
-  faq: { file: 'faq.html', title: 'Questions fréquentes', label: 'FAQ' },
+  aide: { file: 'aide.html', title: 'Centre d’aide', label: 'Aide' },
+  faq: { file: 'faq.html', title: 'Assistant KALIX', label: 'Assistant', nav: true },
   tutoriels: { file: 'tutoriels.html', title: 'Tutoriels', label: 'Tutoriels' },
-  documentation: { file: 'documentation.html', title: 'Documentation', label: 'Documentation' },
   telechargement: { file: 'telechargement.html', title: 'Téléchargements', label: 'Téléchargements' },
   journal: { file: 'journal.html', title: 'Journal du projet', label: 'Journal' },
   mentions: { file: 'mentions-legales.html', title: 'Mentions légales', label: 'Mentions légales' },
@@ -64,7 +63,7 @@ export const headerCta = { page: 'simulateur', label: 'Essayer le simulateur' };
 export const footerColumns = [
   { title: 'Découvrir', links: ['decouvrir', 'fonctionnalites', 'ia', 'banque', 'compatibilite'] },
   { title: 'Essayer', links: ['simulateur', 'laboratoire', 'formules', 'telechargement'] },
-  { title: 'Aide', links: ['aide', 'faq', 'tutoriels', 'documentation', 'journal'] },
+  { title: 'Aide', links: ['aide', 'faq', 'tutoriels', 'journal'] },
   { title: 'Confiance', links: ['securite', 'confidentialite', 'mentions'] },
 ];
 
@@ -82,4 +81,16 @@ export const legacyRedirects = [
   ['/mockups.html', '/simulateur'],
   ['/confidentialite', '/politique-confidentialite'],
   ['/confidentialite.html', '/politique-confidentialite'],
+  // 2026-12-13 : pages « modules » retirées (doublons avec fonctionnalites.html) — on ne laisse aucun lien mort.
+  ['/budgets.html', '/fonctionnalites.html'],
+  ['/comptes-transactions.html', '/fonctionnalites.html'],
+  ['/epargne.html', '/fonctionnalites.html'],
+  ['/statistiques.html', '/fonctionnalites.html'],
+  ['/:lang/budgets.html', '/:lang/fonctionnalites.html'],
+  ['/:lang/comptes-transactions.html', '/:lang/fonctionnalites.html'],
+  ['/:lang/epargne.html', '/:lang/fonctionnalites.html'],
+  ['/:lang/statistiques.html', '/:lang/fonctionnalites.html'],
+  // 2026-12-13 : page « documentation » retirée (doublon du centre d'aide) — fusionnée dans aide.html.
+  ['/documentation.html', '/aide.html'],
+  ['/:lang/documentation.html', '/:lang/aide.html'],
 ];

@@ -66,54 +66,6 @@
   </div>
 </section>
 
-<section class="section" aria-labelledby="concept-title">
-  <div class="container">
-    <div class="section-head center">
-      <span class="eyebrow">Concept d’interface</span>
-      <h2 id="concept-title">Une même expérience sur ordinateur et sur mobile</h2>
-      <p class="lead">Maquettes conceptuelles, avec des montants inventés : l’interface définitive peut différer. Elles montrent l’intention, pas un produit publié.</p>
-    </div>
-    <div class="concept-wrap">
-      <figure class="concept-fig" role="img" aria-label="Maquette conceptuelle d’un ordinateur affichant un tableau de bord avec des montants fictifs">
-        <div class="frame-laptop">
-          <div class="screen screen-side">
-            <div class="screen-nav">
-              <span class="screen-logo">{{brandmark}}KALIX</span>
-              <span class="on">Tableau de bord</span><span>Comptes</span><span>Budgets</span><span>Objectifs</span><span>Statistiques</span>
-            </div>
-            <div class="screen-main">
-              <div class="row-between"><strong class="screen-title">Tableau de bord</strong><span class="badge badge-fict">Concept</span></div>
-              <div class="console-kpis">
-                <div class="kpi main"><div class="kpi-label">Solde total</div><div class="kpi-value">4 285,60 €</div></div>
-                <div class="kpi pos"><div class="kpi-label">Revenus</div><div class="kpi-value">+ 2 450 €</div></div>
-                <div class="kpi neg"><div class="kpi-label">Dépenses</div><div class="kpi-value">− 1 712 €</div></div>
-              </div>
-              <div class="screen-cols">
-                <div class="card card-flat"><div class="row-between small"><strong>Alimentation</strong><span class="num">312 / 420 €</span></div><div class="progress" style="margin:7px 0 10px"><span style="width:74%"></span></div><div class="row-between small"><strong>Transport</strong><span class="num">75 / 90 €</span></div><div class="progress" style="margin-top:7px"><span style="width:83%"></span></div></div>
-                <div class="card card-flat"><div class="row-between small"><strong>Vacances d’été</strong><span class="num">450 / 1 200 €</span></div><div class="progress" style="margin-top:7px"><span style="width:37%"></span></div><p class="small muted" style="margin:8px 0 0">Objectif d’épargne (exemple)</p></div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="frame-laptop-base" aria-hidden="true"></div>
-      </figure>
-      <figure class="concept-fig" role="img" aria-label="Maquette conceptuelle d’un téléphone affichant un résumé du mois avec des montants fictifs">
-        <div class="frame-phone">
-          <div class="screen">
-            <div class="row-between"><strong class="screen-title">Ce mois-ci</strong><span class="badge badge-fict">Concept</span></div>
-            <div class="kpi main"><div class="kpi-label">Reste à dépenser</div><div class="kpi-value">737,60 €</div><div class="kpi-hint">sur 2 450 € de revenus</div></div>
-            <ul class="screen-list">
-              <li><span>Supermarché</span><span class="num neg-text">− 54,20 €</span></li>
-              <li><span>Salaire</span><span class="num pos-text">+ 2 450,00 €</span></li>
-              <li><span>Abonnement musique</span><span class="num neg-text">− 9,99 €</span></li>
-            </ul>
-          </div>
-        </div>
-      </figure>
-    </div>
-  </div>
-</section>
-
 <section class="section section-alt" aria-labelledby="apercu-title">
   <div class="container">
     <div class="section-head">
@@ -196,69 +148,6 @@
   </div>
 </section>
 
-<section class="section" aria-labelledby="ia-title">
-  <div class="container split-2">
-    <div>
-      <span class="eyebrow">IA KALIX</span>
-      <h2 id="ia-title">Une aide pour comprendre, pas pour décider à votre place</h2>
-      <p class="lead">L’IA KALIX est une orientation du projet : expliquer une évolution, résumer des dépenses, repérer une tendance. {{status:planned}} <strong>Elle n’est pas disponible aujourd’hui.</strong></p>
-      <p class="muted">Les calculs financiers restent déterministes : mêmes opérations, mêmes chiffres. L’IA n’aurait qu’un rôle d’explication — et peut se tromper.</p>
-      <p><a class="btn" href="{{href:ia}}">Comprendre l’approche</a></p>
-    </div>
-    <div class="flow" role="group" aria-label="Schéma de principe : vos données, calcul déterministe, explication par l’IA">
-      <div class="flow-step"><span class="feature-icon">{{icon:database}}</span><strong>Vos données</strong><span class="small muted">Opérations, budgets</span></div>
-      <span class="flow-arrow" aria-hidden="true">{{icon:arrow}}</span>
-      <div class="flow-step"><span class="feature-icon">{{icon:sliders}}</span><strong>Calcul déterministe</strong><span class="small muted">Mêmes données, mêmes résultats</span></div>
-      <span class="flow-arrow" aria-hidden="true">{{icon:arrow}}</span>
-      <div class="flow-step flow-step-soft"><span class="feature-icon">{{icon:sparkle}}</span><strong>Explication</strong><span class="small muted">Rôle visé de l’IA</span></div>
-    </div>
-  </div>
-</section>
-
-<section class="section section-alt" aria-labelledby="banque-title">
-  <div class="container split-2 split-2-rev">
-    <div class="flow" role="group" aria-label="Schéma de principe : trois façons d’obtenir ses données, dont aucune connexion bancaire imposée">
-      <div class="flow-step"><span class="feature-icon">{{icon:list}}</span><strong>Saisie manuelle</strong><span class="small muted">Principe de base</span></div>
-      <div class="flow-step"><span class="feature-icon">{{icon:upload}}</span><strong>Import de fichiers</strong><span class="small muted">{{status:planned}}</span></div>
-      <div class="flow-step flow-step-dashed"><span class="feature-icon">{{icon:bank}}</span><strong>Connexion bancaire</strong><span class="small muted">Non disponible · jamais imposée</span></div>
-    </div>
-    <div>
-      <span class="eyebrow">Banque KALIX</span>
-      <h2 id="banque-title">Votre banque, sans vous demander vos accès</h2>
-      <p class="lead">Aucune connexion bancaire n’est disponible ni annoncée, et aucun établissement compatible n’est listé. Le site ne vous demandera jamais d’identifiant bancaire.</p>
-      <p><a class="btn" href="{{href:banque}}">Voir l’état des intégrations</a></p>
-    </div>
-  </div>
-</section>
-
-<section class="section" aria-labelledby="conf-title">
-  <div class="container">
-    <div class="section-head">
-      <span class="eyebrow">Confidentialité</span>
-      <h2 id="conf-title">Des principes clairs, des statuts honnêtes</h2>
-      <p class="lead">Aucun logiciel n’est invulnérable : KALIX ne promet pas une sécurité absolue. Voici ce qui est visé, et son état réel.</p>
-    </div>
-    <div class="grid grid-3">
-      <div class="card"><span class="feature-icon">{{icon:database}}</span><h3>Stockage local</h3><p class="muted">Les données financières restent sur votre appareil.</p>{{fstatus:stockage-local}}</div>
-      <div class="card"><span class="feature-icon">{{icon:lock}}</span><h3>Chiffrement</h3><p class="muted">Protection des données au repos, documentée une fois vérifiée.</p>{{fstatus:chiffrement}}</div>
-      <div class="card"><span class="feature-icon">{{icon:download}}</span><h3>Sauvegardes</h3><p class="muted">Des copies de sécurité que vous contrôlez.</p>{{fstatus:sauvegardes}}</div>
-    </div>
-    <p style="margin-top:28px"><a class="btn" href="{{href:securite}}">Lire les principes et leur statut</a></p>
-  </div>
-</section>
-
-<section class="section section-alt" aria-labelledby="compat-title">
-  <div class="container">
-    <div class="section-head">
-      <span class="eyebrow">Compatibilité</span>
-      <h2 id="compat-title">Sept catégories d’appareils, un statut pour chacune</h2>
-      <p class="lead">Aucune date de sortie n’est annoncée : un statut ne change que lorsqu’une étape est réellement franchie.</p>
-    </div>
-    {{platforms:summary}}
-    <p style="margin-top:28px"><a class="btn" href="{{href:compatibilite}}">Détail par appareil</a></p>
-  </div>
-</section>
-
 <section class="section" aria-labelledby="sim-title">
   <div class="container">
     <div class="card card-dark sim-cta">
@@ -274,12 +163,12 @@
 
 <section class="section-tight" aria-labelledby="faq-title">
   <div class="container container-narrow">
-    <div class="section-head">
-      <span class="eyebrow">Questions fréquentes</span>
-      <h2 id="faq-title">En bref</h2>
+    <div class="card card-flat" style="text-align:center;padding:32px 24px">
+      <span class="eyebrow">Une question ?</span>
+      <h2 id="faq-title" style="margin:6px 0 10px">Posez-la à l’assistant</h2>
+      <p class="lead" style="margin:0 0 18px">Une recherche locale dans tout le site, sans IA et sans rien envoyer.</p>
+      <a class="btn btn-primary" href="{{href:faq}}">Ouvrir l’assistant</a>
     </div>
-    {{faq:home}}
-    <p style="margin-top:24px"><a class="btn" href="{{href:faq}}">Toutes les questions</a> <a class="btn btn-ghost" href="{{href:aide}}">Centre d’aide</a></p>
   </div>
 </section>
 

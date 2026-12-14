@@ -31,8 +31,8 @@
   <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
   <link rel="manifest" href="../manifest.json">
   <script src="../assets/js/theme.js"></script>
-  <link rel="stylesheet" href="../assets/css/kalix.css?v=20261212mxnlqjjh">
-  <link rel="stylesheet" href="../assets/css/kalix-v2.css?v=20261212mxnlqjjh">
+  <link rel="stylesheet" href="../assets/css/kalix.css?v=20261212mxnlvrn1">
+  <link rel="stylesheet" href="../assets/css/kalix-v2.css?v=20261212mxnlvrn1">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"KALIX","inLanguage":"en-GB","description":"KALIX est une application de gestion financière personnelle pensée pour être privée, locale et lisible. Découvrez le projet, ses fonctionnalités et essayez la démonstration interactive.","url":"https://kalix-site-presentation.pages.dev"}</script>
 </head>
 <body data-page="planificateur" data-root="../">
@@ -67,7 +67,7 @@
 <div class="card"><div class="table-wrap"><table class="pl-table"><caption class="visually-hidden">Scenario comparison</caption><thead><tr><th>Scenario</th><th>Deposit / month</th><th>Time to goal</th><th>Final capital</th><th>Total paid in</th><th>Hypothetical interest</th><th>Real value</th></tr></thead><tbody id="pl-tbody"></tbody></table></div><div class="pl-actions" style="margin-top:14px"><button type="button" class="btn btn-primary btn-sm" id="pl-csv">Export as CSV</button><button type="button" class="btn btn-sm" id="pl-print">Print / PDF</button></div></div>
 <div class="callout callout-warn"><p><strong>Good to know.</strong> Educational tool: it gives no personalised financial advice and connects to no bank. Constant return, no fees or taxes; real results vary. Formula: balance(m) = balance(m−1) × (1 + r) + deposit, with r = (1 + rate)^(1/12) − 1. Your entries never leave your browser.</p></div></div></div></div></section>
 <script type="application/json" id="pl-i18n">{"loc":"en-GB","scen":[["Cautious","70% of savings capacity, return −{e} pt"],["Central","100% of savings capacity, return as entered"],["Ambitious","capacity + 10% of spending saved, return +{e} pt"]],"kpi":["Savings capacity / month","Savings rate","Goal","Horizon"],"y":["year","years"],"w1":"Your spending reaches or exceeds your income: savings capacity is zero, so scenarios grow only through the hypothetical return.","w2":"Your starting capital already reaches the goal.","chart":"Projected capital by scenario","goal":"Goal","sum":"Central scenario: saving {save} a month, the goal of {goal} would be reached {when}, based on your assumptions (no guarantee).","now":"from the start","never":"beyond 100 years (not reached)","inD":"in {d}","done":"Already reached","ok":{"saved":"Assumptions saved in this browser only.","fail":"Could not save (private browsing?).","copied":"Link copied: it contains your assumptions, no personal data.","copy":"Copy this link:"},"csv":["Scenario","Monthly deposit (€)","Months to reach the goal","Final capital (€)","Total paid in (€)","Hypothetical interest (€)","Real value (€)"],"notReached":"not reached","fm":{"y":["year","years"],"m":["month","months"],"and":"and"}}</script>
-<script src="../assets/js/sim/engine.js?v=20261212mxnlqjjh" defer></script><script src="../assets/js/sim/chart.js?v=20261212mxnlqjjh" defer></script><script src="../assets/js/planner.js?v=20261212mxnlqjjh" defer></script>
+<script src="../assets/js/sim/engine.js?v=20261212mxnlvrn1" defer></script><script src="../assets/js/sim/chart.js?v=20261212mxnlvrn1" defer></script><script src="../assets/js/planner.js?v=20261212mxnlvrn1" defer></script>
 </main>
 <footer class="site-footer">
   <div class="container">
@@ -89,15 +89,15 @@
   </div>
 </footer>
 <script type="application/json" id="kalix-i18n">{"Réactiver les animations":"Re-enable animations","Réduire les animations":"Reduce animations","Animations réduites sur ce site.":"Animations reduced on this site.","Animations réactivées (rechargez la page pour les effets de défilement).":"Animations re-enabled (reload the page for scrolling effects).","résultats":"results","résultat":"result","élément(s) supprimé(s) de ce navigateur.":"item(s) removed from this browser.","Aucune donnée KALIX n’était enregistrée dans ce navigateur.":"No KALIX data was stored in this browser.","Aucune donnée enregistrée.":"No data stored.","Chargement du simulateur…":"Loading the simulator…","Le simulateur n’a pas pu être chargé. Vérifiez votre connexion puis réessayez.":"The simulator could not be loaded. Check your connection, then try again.","Données fictives réinitialisées : le simulateur repartira de l’exemple d’origine.":"Fictional data reset: the simulator will start again from the original example.","Données fictives réinitialisées.":"Fictional data reset.","Résumer mes dépenses de novembre":"Summarise my November spending","\u003cp>En novembre (données fictives), vos dépenses totalisent \u003cstrong>1 712,40 €\u003c/strong>. Le logement représente 780 €, l’alimentation 312 € et les loisirs 168 €.\u003c/p>\u003cp class=\"small muted\">Chiffres issus du calcul de l’application ; l’explication est rédigée par l’IA et doit être relue.\u003c/p>":"\u003cp>In November (fictional data), your spending totals \u003cstrong>1 712,40 €\u003c/strong>. Housing accounts for 780 €, groceries 312 € and leisure 168 €.\u003c/p>\u003cp class=\"small muted\">Figures come from the app’s calculation; the explanation is written by the AI and must be reread.\u003c/p>","Pourquoi mon reste a-t-il baissé ?":"Why did my remainder go down?","\u003cp>Dans cet exemple fictif, le reste passe de 905 € à 737,60 € (− 167,40 €). L’écart s’explique principalement par une facture annuelle de 120 € et par un dépassement de 18 € sur le budget Loisirs.\u003c/p>\u003cp class=\"small muted\">Exemple inventé : une explication réelle devra toujours pouvoir être vérifiée dans les opérations.\u003c/p>":"\u003cp>In this fictional example, the remainder goes from 905 € to 737,60 € (− 167,40 €). The gap is mainly explained by an annual bill of 120 € and by an 18 € overspend on the Leisure budget.\u003c/p>\u003cp class=\"small muted\">Invented example: a real explanation must always be verifiable in the transactions.\u003c/p>","Où en est mon budget Loisirs ?":"Where does my Leisure budget stand?","\u003cp>Budget Loisirs (fictif) : 168 € dépensés pour 150 € prévus, soit un \u003cstrong>dépassement de 18 €\u003c/strong>. Il reste plusieurs jours dans le mois : les prochaines dépenses de cette catégorie augmenteraient l’écart.\u003c/p>\u003cp class=\"small muted\">Illustration : aucun conseil financier.\u003c/p>":"\u003cp>Leisure budget (fictional): 168 € spent against 150 € planned, a \u003cstrong>18 € overspend\u003c/strong>. Several days remain in the month: further spending in this category would widen the gap.\u003c/p>\u003cp class=\"small muted\">Illustration: no financial advice.\u003c/p>"}</script>
-<script src="../assets/js/site.js?v=20261212mxnlqjjh" defer></script>
-<script src="../assets/js/kalix-v2.js?v=20261212mxnlqjjh" defer></script>
-<script src="../assets/js/effects.js?v=20261212mxnlqjjh" defer></script>
-<script src="../assets/js/lite.js?v=20261212mxnlqjjh" defer></script>
-<script src="../assets/js/transitions.js?v=20261212mxnlqjjh" defer></script>
-<script src="../assets/js/text-lite.js?v=20261212mxnlqjjh" defer></script>
-<script src="../assets/js/pwa.js?v=20261212mxnlqjjh" defer></script>
-<script src="../assets/js/wow.js?v=20261212mxnlqjjh" defer></script>
-<script src="../assets/js/cursor.js?v=20261212mxnlqjjh" defer></script>
-<script src="../assets/js/assistant.js?v=20261212mxnlqjjh" defer></script>
+<script src="../assets/js/site.js?v=20261212mxnlvrn1" defer></script>
+<script src="../assets/js/kalix-v2.js?v=20261212mxnlvrn1" defer></script>
+<script src="../assets/js/effects.js?v=20261212mxnlvrn1" defer></script>
+<script src="../assets/js/lite.js?v=20261212mxnlvrn1" defer></script>
+<script src="../assets/js/transitions.js?v=20261212mxnlvrn1" defer></script>
+<script src="../assets/js/text-lite.js?v=20261212mxnlvrn1" defer></script>
+<script src="../assets/js/pwa.js?v=20261212mxnlvrn1" defer></script>
+<script src="../assets/js/wow.js?v=20261212mxnlvrn1" defer></script>
+<script src="../assets/js/cursor.js?v=20261212mxnlvrn1" defer></script>
+<script src="../assets/js/assistant.js?v=20261212mxnlvrn1" defer></script>
 </body>
 </html>

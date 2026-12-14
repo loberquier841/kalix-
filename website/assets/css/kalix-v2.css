@@ -344,7 +344,7 @@ body.page-in main > section:first-child { animation:kxPageIn .9s var(--ease) bot
 @keyframes kxOut { to { opacity:0; transform:scale(.94) translateY(-24px); filter:blur(10px); } } @keyframes kxIn { from { opacity:0; transform:scale(1.05) translateY(30px); filter:blur(10px); } }
 @media (prefers-reduced-motion:reduce){ .kx-rise { opacity:1; transform:none; filter:none; transition:none; } body.page-in main > section:first-child { animation:none; } }
 body.motion-off .kx-rise { opacity:1; transform:none; filter:none; transition:none; }
-@media (max-width:820px){ .kx-rise.kx-d1,.kx-rise.kx-d2 { transform:translateY(30px) scale(.97); } }
+@media (max-width:820px){ .kx-rise.kx-d1:not(.kx-in),.kx-rise.kx-d2:not(.kx-in) { transform:translateY(30px) scale(.97); } }
 
 /* sections repliées */
 .kx-folded > .container > h2.kx-fold-h { cursor:pointer; display:inline-block; margin-right:12px; }

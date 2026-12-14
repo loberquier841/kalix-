@@ -21,6 +21,7 @@ import '../models/transaction_document.dart';
 import '../models/category.dart';
 import '../models/recurring_transaction.dart';
 import '../models/money.dart';
+import 'transaction_rule_service.dart';
 import 'crypto_service.dart';
 import 'import_service.dart';
 import '../core/platform_info.dart';
@@ -157,7 +158,7 @@ class DatabaseService {
   /// v13 catégories enrichies (couleur, icône, validation) + transactions récurrentes ;
   /// v14 module bancaire : opérations de relevé, imports multi-formats,
   /// cartes, établissements et connexions déclaratives (aucun secret stocké).
-  static const int _schemaVersion = 15;
+  static const int _schemaVersion = 16;
   static int _storedSchemaVersion = 0;
   static String? _migrationMessage;
 
@@ -192,6 +193,7 @@ class DatabaseService {
         // conversation v15 ; l'ancien saut direct v13 -> v15 l'omettait.
         if (oldVersion < 14) await _migrateToV14(db);
         if (oldVersion < 15) await _migrateToV15(db);
+        if (oldVersion < 16) await _migrateToV16(db);
 
         _storedSchemaVersion = newVersion;
         _checkAndSetMigrationMessage(oldVersion, newVersion);
@@ -376,6 +378,7 @@ class DatabaseService {
     await _createBankSchemas(db);
     // Ensure AI conversation tables exist (new in schema version 15).
     await _createAiConversationSchema(db);
+    await _createCategoryRulesSchema(db);
     // Installation neuve : les catégories système doivent exister tout de
     // suite, sans attendre une migration depuis SharedPreferences.
     await _migrateCategoriesFromPrefs(db);
@@ -432,6 +435,27 @@ class DatabaseService {
 
   Future<void> _migrateToV15(Database db) async {
     await _createAiConversationSchema(db);
+  }
+
+  Future<void> _migrateToV16(Database db) async {
+    await _createCategoryRulesSchema(db);
+  }
+
+  /// v16 — règles de catégorisation apprises localement à partir des
+  /// corrections manuelles de l'utilisateur (KALIX-F13501–13550). Aucune
+  /// donnée n'est envoyée à distance : l'apprentissage reste local.
+  Future<void> _createCategoryRulesSchema(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS category_rules (
+        id TEXT PRIMARY KEY,
+        keywords TEXT NOT NULL,
+        category TEXT NOT NULL,
+        priority INTEGER NOT NULL DEFAULT 100,
+        is_deleted INTEGER NOT NULL DEFAULT 0,
+        userId TEXT NOT NULL DEFAULT 'primary',
+        created_at TEXT NOT NULL
+      )
+    ''');
   }
 
   // v14 — module bancaire local.
@@ -1878,6 +1902,81 @@ if (await hasTable('finance_entries')) {
         undoneAt: DateTime.now().toUtc(),
       ),
       userId: userId,
+    );
+  }
+
+  // ── Règles de catégorisation apprises ─────────────────────────────────────
+  /// Ajoute une règle apprise à partir d'une correction manuelle. Les mots-clés
+  /// et la catégorie ne sont pas chiffrés : ce sont des fragments génériques
+  /// de libellés bancaires, pas des montants ni des données d'identification.
+  Future<void> insertCategoryRule(TransactionRule rule,
+      {String userId = 'primary'}) async {
+    final db = await database;
+    await db.insert(
+      'category_rules',
+      {
+        'id': 'rule_${DateTime.now().microsecondsSinceEpoch}',
+        'keywords': jsonEncode(rule.keywords),
+        'category': rule.category,
+        'priority': rule.priority,
+        'is_deleted': 0,
+        'userId': userId,
+        'created_at': DateTime.now().toUtc().toIso8601String(),
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  /// Charge les règles apprises, actives et non supprimées, triées des plus
+  /// récentes aux plus anciennes. Fusionnées avec [TransactionRuleService.defaultRules]
+  /// par l'appelant.
+  Future<List<TransactionRule>> getCategoryRules({String userId = 'primary'}) async {
+    final db = await database;
+    final rows = await db.query(
+      'category_rules',
+      where: 'userId = ? AND is_deleted = 0',
+      whereArgs: [userId],
+      orderBy: 'created_at DESC',
+    );
+    return rows.map((row) {
+      final keywords = (jsonDecode(row['keywords'] as String) as List)
+          .map((k) => '$k')
+          .toList();
+      return TransactionRule(
+        keywords: keywords,
+        category: row['category'] as String,
+        priority: (row['priority'] as num?)?.toInt() ?? 100,
+        userDefined: true,
+      );
+    }).toList();
+  }
+
+  /// Supprime (suppression douce) une règle apprise identifiée par ses
+  /// mots-clés et sa catégorie — les lignes n'exposent pas d'identifiant côté
+  /// UI de gestion des règles.
+  Future<void> deleteCategoryRuleByContent(List<String> keywords, String category,
+      {String userId = 'primary'}) async {
+    final db = await database;
+    final rows = await db.query('category_rules',
+        where: 'userId = ? AND category = ? AND is_deleted = 0',
+        whereArgs: [userId, category]);
+    for (final row in rows) {
+      final rowKeywords = (jsonDecode(row['keywords'] as String) as List)
+          .map((k) => '$k')
+          .toList();
+      if (rowKeywords.join('|') == keywords.join('|')) {
+        await db.update('category_rules', {'is_deleted': 1},
+            where: 'id = ?', whereArgs: [row['id']]);
+      }
+    }
+  }
+
+  /// Construit un [TransactionRuleService] incluant les règles système et les
+  /// règles apprises localement, triées par priorité (apprises d'abord).
+  Future<TransactionRuleService> buildRuleService({String userId = 'primary'}) async {
+    final learned = await getCategoryRules(userId: userId);
+    return TransactionRuleService(
+      rules: [...learned, ...TransactionRuleService.defaultRules],
     );
   }
 

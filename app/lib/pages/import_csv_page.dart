@@ -9,7 +9,6 @@ import '../services/csv_file_service.dart';
 import '../services/database_service.dart';
 import '../services/import_service.dart';
 import '../services/statement_import_service.dart';
-import '../services/transaction_rule_service.dart';
 import '../services/xlsx_import_service.dart';
 import '../theme/tena_theme.dart';
 import '../widgets/tena_card.dart';
@@ -395,10 +394,14 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
     if (!await _confirmImport(prepared.length, analysis)) return;
     if (!mounted) return;
 
-    // Application du moteur de catégorisation automatique (sans écraser les catégories manuelles)
+    // Application du moteur de catégorisation automatique, règles apprises
+    // localement incluses (KALIX-F13501–13550), sans écraser les catégories
+    // manuelles.
+    final ruleService = await DatabaseService.instance
+        .buildRuleService(userId: AppScope.activeUserId);
     final categorized = prepared.map((p) {
       final tx = p.toTransaction();
-      final updated = TransactionRuleService().apply(tx);
+      final updated = ruleService.apply(tx);
       return PreparedTransaction(
         id: p.id,
         amountCentsSigned: p.amountCentsSigned,

@@ -10,9 +10,9 @@ Revue domaine par domaine de `app/lib/` et `app/test/` (copie de travail de `kal
 | Comptes, identité et accès (F00001–01000) | 20 | 2 | 7 | 0 | 11 |
 | Plateformes et intégration système (F01001–03000) | 40 | 1 | 22 | 0 | 17 |
 | Banque (F03001–05000) | 40 | 5 | 26 | 0 | 9 |
-| Comptes et transactions (F05001–07000) | 40 | 14 | 12 | 0 | 14 |
-| Budgets et catégories (F07001–08000) | 20 | 6 | 4 | 0 | 10 |
-| **Total** | **160** | **28 (17,5 %)** | **71 (44,4 %)** | **0 (0 %)** | **61 (38,1 %)** |
+| Comptes et transactions (F05001–07000) | 40 | 15 | 11 | 0 | 14 |
+| Budgets et catégories (F07001–08000) | 20 | 7 | 3 | 0 | 10 |
+| **Total** | **160** | **30 (18,8 %)** | **69 (43,1 %)** | **0 (0 %)** | **61 (38,1 %)** |
 
 À retenir :
 - Le **socle local** fonctionne : profil, saisie/modification/suppression/restauration des transactions, transferts, récurrences, import CSV/XLSX/OFX/QIF/CAMT avec doublons, justificatifs, budgets mensuels et par catégorie, catégories personnalisées, alertes de dépassement internes.
@@ -191,7 +191,7 @@ Chemins relatifs à `app/` (`../` = racine du dépôt). « Preuves » = fichiers
 | 134 | KALIX-F06651–06700 | Tri des transactions | **FAIT** | `lib/pages/transactions_page.dart` (`TransactionSortField`, `_filteredTransactions`), `test/pages/transactions_page_sort_test.dart` | Corrigé le 2026-12-13 : tri par date, montant ou catégorie (menu « Trier par »), direction inversable. |
 | 135 | KALIX-F06701–06750 | Historique des modifications | **ABSENT** | — | Aucun journal des modifications. |
 | 136 | KALIX-F06751–06800 | Validation des transactions importées | **FAIT** | `lib/pages/import_csv_page.dart` (aperçu, exclusion de lignes, doublons probables), `lib/services/database_service.dart` (`commitImportPlan`), `test/services/import_pipeline_test.dart` | Rapport final après import. |
-| 137 | KALIX-F06801–06850 | Règles automatiques de transaction | **INCOMPLET** | `lib/services/transaction_rule_service.dart`, `lib/pages/import_csv_page.dart` | 5 règles par mots-clés codées en dur, appliquées seulement à l'import ; aucun écran de gestion ; `learnFromCorrection` jamais appelé. |
+| 137 | KALIX-F06801–06850 | Règles automatiques de transaction | **FAIT** | `lib/services/transaction_rule_service.dart`, `lib/services/database_service.dart` (`category_rules`, migration v16), `lib/pages/transactions_page.dart`, `lib/pages/import_csv_page.dart`, `lib/pages/category_rules_page.dart`, `test/services/category_rules_persistence_test.dart` | Corrigé le 2026-12-14 : `learnFromCorrection` est désormais appelé à chaque correction manuelle de catégorie et la règle est persistée (table `category_rules`) ; l'import et la catégorisation manuelle l'utilisent en plus des 5 règles système ; écran « Règles d'automatisation » pour consulter/supprimer les règles apprises. |
 | 138 | KALIX-F06851–06900 | Détection des abonnements | **FAIT** | `lib/services/recurring_expense_service.dart`, `lib/pages/reports_page.dart`, `lib/pages/ai_page.dart`, `test/services/recurring_expense_service_test.dart` | Dépenses récurrentes détectées à partir des données réelles, affichées dans Rapports et IA. |
 | 139 | KALIX-F06901–06950 | Détection des frais récurrents | **FAIT** | `lib/services/recurring_expense_service.dart`, `lib/pages/reports_page.dart` | Même mécanisme que la détection des abonnements. |
 | 140 | KALIX-F06951–07000 | Gestion des transactions en attente | **ABSENT** | — | Les transactions locales n'ont pas d'état « en attente ». |
@@ -212,6 +212,6 @@ Chemins relatifs à `app/` (`../` = racine du dépôt). « Preuves » = fichiers
 | 155 | KALIX-F07701–07750 | Catégories principales | **FAIT** | `lib/pages/categories_page.dart`, `lib/services/category_repository.dart`, `test/services/category_service_test.dart` | Catégories par défaut plus création. |
 | 156 | KALIX-F07751–07800 | Sous-catégories | **ABSENT** | `lib/models/category.dart` | Aucun champ parent. |
 | 157 | KALIX-F07801–07850 | Catégories personnalisées | **FAIT** | `lib/pages/categories_page.dart` (`_addCategory`, `_editCategory`, `_deleteCategory`) | Couleur, icône, règles de validation (montant min/max, note obligatoire, types autorisés). |
-| 158 | KALIX-F07851–07900 | Règles de catégorisation | **INCOMPLET** | `lib/services/transaction_rule_service.dart` | Voir Règles automatiques : règles fixes, non modifiables par l'utilisateur. |
+| 158 | KALIX-F07851–07900 | Règles de catégorisation | **FAIT** | `lib/services/transaction_rule_service.dart`, `lib/pages/category_rules_page.dart` | Corrigé le 2026-12-14 : voir Règles automatiques — les règles ne sont plus fixes, l'utilisateur en crée en corrigeant une catégorie et peut les consulter/supprimer. |
 | 159 | KALIX-F07901–07950 | Catégorisation assistée | **INCOMPLET** | `lib/services/transaction_rule_service.dart` (`suggestCategory`, `explain`), `lib/pages/import_csv_page.dart` | Suggestion par mots-clés à l'import seulement ; pas d'apprentissage des corrections. |
 | 160 | KALIX-F07951–08000 | Historique des catégories | **ABSENT** | — | Aucun code. |

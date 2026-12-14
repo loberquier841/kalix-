@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart' show databaseFactory;
 
 import '../app_info.dart';
+import 'category_rules_page.dart';
 import '../services/appearance_service.dart';
 import '../services/payment_service.dart';
 import '../services/security_service.dart';
@@ -531,6 +532,14 @@ class _SettingsPageState extends State<SettingsPage> {
               _moduleChip('Transactions', Icons.swap_vert_rounded, 2),
               _moduleChip('Patrimoine', Icons.account_balance_outlined, 6),
               _moduleChip('Notifications', Icons.notifications_none, 11),
+              _moduleActionChip(
+                'Règles d’automatisation',
+                Icons.auto_awesome_outlined,
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const CategoryRulesPage()),
+                ),
+              ),
             ],
           ),
         ],
@@ -602,10 +611,14 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Widget _moduleChip(String label, IconData icon, int pageIndex) {
+    return _moduleActionChip(label, icon, () => _open(pageIndex));
+  }
+
+  Widget _moduleActionChip(String label, IconData icon, VoidCallback onPressed) {
     return ActionChip(
       avatar: Icon(icon, size: 16, color: TenaColors.gold),
       label: Text(label),
-      onPressed: () => _open(pageIndex),
+      onPressed: onPressed,
       backgroundColor: TenaColors.surfaceRaised,
       side: const BorderSide(color: TenaColors.border),
       labelStyle: const TextStyle(

@@ -2,6 +2,11 @@
 
 Format : date — description. Les versions publiées seront ajoutées avec leur numéro.
 
+## 2026-12-14 — App : apprentissage réel des règles de catégorisation
+- **Fonctionnalité activée** (KALIX-F06801–06850, KALIX-F07851–07900) : `TransactionRuleService.learnFromCorrection` existait déjà mais n'était appelé nulle part — corriger manuellement la catégorie d'une transaction ne créait jamais de règle, et les 5 règles système codées en dur ne pouvaient donc jamais être complétées ni consultées. Désormais : corriger la catégorie d'une transaction (`transactions_page.dart`) crée une règle persistée en base (nouvelle table `category_rules`, migration v16) ; l'import CSV/OFX/QIF/CAMT (`import_csv_page.dart`) et la catégorisation manuelle utilisent maintenant les règles apprises en plus des règles système ; un nouvel écran « Règles d'automatisation » (`category_rules_page.dart`, accessible depuis Paramètres) liste et permet de supprimer les règles apprises.
+- Testé (`test/services/category_rules_persistence_test.dart`) : une règle apprise recatégorise bien une transaction similaire, et la supprimer arrête la recatégorisation.
+- Vérifié : `flutter analyze` 44 (identique), `flutter test` 426 réussis (3 nouveaux tests), migration v15→v16 vérifiée sans perte de données.
+
 ## 2026-12-14 — App : libellé des opérations bancaires importées enfin renommable
 - **Fonctionnalité ajoutée** (KALIX-F03801–03850) : `originalLabel` existait en base depuis l'import GoCardless mais n'était ni affiché ni modifiable. Dans `bank_transactions_review_page.dart`, une opération « à valider » peut maintenant être renommée (icône crayon) ; le libellé d'origine de la banque est conservé et affiché en italique sous le nouveau libellé quand il diffère. Testé (`test/pages/bank_transactions_review_page_test.dart`).
 - Vérifié : `flutter analyze` 44 (identique), `flutter test` 419 réussis (1 nouveau test).

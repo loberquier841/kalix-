@@ -13,6 +13,7 @@ import '../services/database_service.dart';
 import '../services/category_service.dart';
 import '../services/recurring_rule_service.dart';
 import '../services/transaction_filter_service.dart';
+import '../services/transaction_rule_service.dart';
 import '../theme/tena_theme.dart';
 
 /// Critère de tri de la liste des transactions. La direction (plus récent
@@ -376,8 +377,27 @@ class _TransactionsPageState extends State<TransactionsPage> {
     if (result == null) return;
 
     await _database.updateTransaction(result, userId: AppScope.activeUserId);
+    await _learnCategoryCorrection(original: transaction, corrected: result);
     await _loadTransactions();
     await _loadFilterData();
+  }
+
+  /// Apprentissage local (KALIX-F13501–13550) : quand l'utilisateur corrige
+  /// manuellement la catégorie d'une transaction, une règle est mémorisée
+  /// pour que les prochaines opérations similaires soient catégorisées
+  /// automatiquement. Aucune donnée ne quitte l'appareil.
+  Future<void> _learnCategoryCorrection({
+    required Transaction original,
+    required Transaction corrected,
+  }) async {
+    if (corrected.category.isEmpty) return;
+    if (corrected.category == original.category) return;
+    if (corrected.description.trim().isEmpty) return;
+
+    final rule = TransactionRuleService.learnFromCorrection(corrected, corrected.category);
+    if (rule.keywords.isEmpty || rule.keywords.every((k) => k.trim().isEmpty)) return;
+
+    await _database.insertCategoryRule(rule, userId: AppScope.activeUserId);
   }
 
   Future<void> _deleteTransaction(Transaction transaction) async {

@@ -13,12 +13,46 @@ class _FakeSecurity extends SecurityService {
   bool removeCalled = false;
   int authenticateCalls = 0;
 
+  /// État du compteur d'échecs, partagé entre deux instances pour simuler
+  /// la persistance dans le trousseau à travers un redémarrage de l'app.
+  final Map<String, String> lockoutState;
+
   _FakeSecurity({
+    Map<String, String>? lockoutState,
     this.pin,
     this.biometricsOn = false,
     this.biometricAvailable = false,
     this.biometricResult = false,
-  });
+  }) : lockoutState = lockoutState ?? {};
+
+  @override
+  Future<int> getFailedPinAttempts() async =>
+      int.tryParse(lockoutState['attempts'] ?? '') ?? 0;
+
+  @override
+  Future<DateTime?> getPinLockoutUntil() async {
+    final stored = lockoutState['until'];
+    return stored == null ? null : DateTime.tryParse(stored);
+  }
+
+  @override
+  Future<DateTime?> recordFailedPinAttempt() async {
+    final attempts = (int.tryParse(lockoutState['attempts'] ?? '') ?? 0) + 1;
+    lockoutState['attempts'] = '$attempts';
+    if (attempts >= 5) {
+      final delaySeconds = attempts >= 8 ? 60 : (attempts >= 6 ? 15 : 5);
+      final until = DateTime.now().add(Duration(seconds: delaySeconds));
+      lockoutState['until'] = until.toIso8601String();
+      return until;
+    }
+    return null;
+  }
+
+  @override
+  Future<void> resetFailedPinAttempts() async {
+    lockoutState.remove('attempts');
+    lockoutState.remove('until');
+  }
 
   @override
   Future<bool> hasPin() async => pin != null && pin!.isNotEmpty;
@@ -204,6 +238,54 @@ void main() {
 
       expect(security.authenticateCalls, 1);
       expect(unlocked, isTrue);
+    });
+
+    testWidgets(
+        'la temporisation après échecs survit à un redémarrage de l’écran (KALIX-F00401–00450)',
+        (tester) async {
+      _configureView(tester);
+      final sharedLockoutState = <String, String>{};
+      var unlocked = false;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: LockScreen(
+            securityService:
+                _FakeSecurity(pin: '1234', lockoutState: sharedLockoutState),
+            onUnlocked: () => unlocked = true,
+          ),
+        ),
+      );
+      await _pumpUi(tester);
+
+      for (var i = 0; i < 5; i++) {
+        await tester.enterText(find.byType(TextField), '0000');
+        await tester.tap(find.text('Déverrouiller'));
+        await _pumpUi(tester);
+      }
+      expect(sharedLockoutState['until'], isNotNull);
+
+      // Nouvel écran avec un nouveau service, mais le même trousseau sous-
+      // jacent : avant ce correctif, un redémarrage de l'app remettait le
+      // compteur à zéro (état en mémoire du widget) et la temporisation
+      // disparaissait silencieusement.
+      await tester.pumpWidget(
+        MaterialApp(
+          home: LockScreen(
+            securityService:
+                _FakeSecurity(pin: '1234', lockoutState: sharedLockoutState),
+            onUnlocked: () => unlocked = true,
+          ),
+        ),
+      );
+      await _pumpUi(tester);
+
+      await tester.enterText(find.byType(TextField), '1234');
+      await tester.tap(find.text('Déverrouiller'));
+      await _pumpUi(tester);
+
+      expect(unlocked, isFalse);
+      expect(find.textContaining('Trop de tentatives'), findsOneWidget);
     });
   });
 }

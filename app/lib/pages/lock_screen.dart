@@ -37,7 +37,6 @@ class _LockScreenState extends State<LockScreen> {
   bool _storageError = false;
   String _biometricLabel = 'Biométrie';
   String? _error;
-  int _failedAttempts = 0;
   DateTime? _lockoutUntil;
 
   @override
@@ -62,6 +61,9 @@ class _LockScreenState extends State<LockScreen> {
       final label = biometricsEnabled && biometricsAvailable
           ? await _security.biometricLabel()
           : 'Biométrie';
+      // Persisté (KALIX-F00401–00450) : un redémarrage de l'app ne doit pas
+      // remettre la temporisation à zéro.
+      final lockoutUntil = await _security.getPinLockoutUntil();
 
       if (!mounted) return;
 
@@ -69,6 +71,7 @@ class _LockScreenState extends State<LockScreen> {
         _hasPin = hasPin;
         _biometricsEnabled = biometricsEnabled && biometricsAvailable;
         _biometricLabel = label;
+        _lockoutUntil = lockoutUntil;
         _storageError = false;
         _loading = false;
       });
@@ -109,18 +112,15 @@ class _LockScreenState extends State<LockScreen> {
     if (!mounted) return;
 
     if (valid) {
-      _failedAttempts = 0;
       _lockoutUntil = null;
+      await _security.resetFailedPinAttempts();
       widget.onUnlocked();
       return;
     }
 
-    _failedAttempts++;
-    if (_failedAttempts >= 5) {
-      final delaySeconds = _failedAttempts >= 8 ? 60 : (_failedAttempts >= 6 ? 15 : 5);
-      _lockoutUntil = DateTime.now().add(Duration(seconds: delaySeconds));
-    }
+    _lockoutUntil = await _security.recordFailedPinAttempt();
 
+    if (!mounted) return;
     _pinController.clear();
     _pinFocus.requestFocus();
     setState(() {

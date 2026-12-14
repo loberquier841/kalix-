@@ -60,6 +60,8 @@ class SecurityService {
   static const _pinKey = 'tena_pin';
   static const _biometricsKey = 'tena_biometrics_enabled';
   static const _backupCodeKey = 'tena_backup_code';
+  static const _failedAttemptsKey = 'tena_pin_failed_attempts';
+  static const _lockoutUntilKey = 'tena_pin_lockout_until';
 
   final SecurityStorageBackend _storage;
   final LocalAuthentication _auth;
@@ -240,6 +242,40 @@ class SecurityService {
       await _storage.write(_pinKey, hashPin(pin));
     }
     return ok;
+  }
+
+  /// Compteur d'échecs du PIN et temporisation, persistés dans le trousseau
+  /// sécurisé (et non en mémoire du widget) pour qu'un redémarrage de l'app
+  /// ne permette pas de contourner l'attente après plusieurs échecs.
+  Future<int> getFailedPinAttempts() async {
+    final stored = await _storage.read(_failedAttemptsKey);
+    return int.tryParse(stored ?? '') ?? 0;
+  }
+
+  Future<DateTime?> getPinLockoutUntil() async {
+    final stored = await _storage.read(_lockoutUntilKey);
+    if (stored == null) return null;
+    return DateTime.tryParse(stored);
+  }
+
+  /// Enregistre un échec de PIN et calcule la temporisation éventuelle.
+  /// Retourne l'échéance de verrouillage (`null` si aucune n'est requise).
+  Future<DateTime?> recordFailedPinAttempt() async {
+    final attempts = await getFailedPinAttempts() + 1;
+    await _storage.write(_failedAttemptsKey, '$attempts');
+    DateTime? lockoutUntil;
+    if (attempts >= 5) {
+      final delaySeconds = attempts >= 8 ? 60 : (attempts >= 6 ? 15 : 5);
+      lockoutUntil = DateTime.now().add(Duration(seconds: delaySeconds));
+      await _storage.write(_lockoutUntilKey, lockoutUntil.toIso8601String());
+    }
+    return lockoutUntil;
+  }
+
+  /// Réinitialise le compteur après un déverrouillage réussi.
+  Future<void> resetFailedPinAttempts() async {
+    await _storage.delete(_failedAttemptsKey);
+    await _storage.delete(_lockoutUntilKey);
   }
 
   Future<bool> hasPin() async {

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../models/account.dart';
 import '../models/category.dart';
 import '../models/recurring_transaction.dart';
 import '../models/transaction.dart';
+import '../services/account_service.dart';
 import '../services/app_scope.dart';
 import '../services/category_repository.dart';
 import '../services/recurring_rule_service.dart';
@@ -18,6 +20,7 @@ class _RuleDraft {
   final int? dayOfMonth;
   final int? dayOfWeek;
   final bool isActive;
+  final String accountId;
 
   const _RuleDraft({
     required this.name,
@@ -30,6 +33,7 @@ class _RuleDraft {
     this.dayOfMonth,
     this.dayOfWeek,
     this.isActive = true,
+    this.accountId = 'default',
   });
 }
 
@@ -43,6 +47,7 @@ class RecurringPage extends StatefulWidget {
 class _RecurringPageState extends State<RecurringPage> {
   List<RecurringTransaction> _rules = [];
   List<Category> _categories = [];
+  List<Account> _accounts = [];
   bool _loading = true;
   bool _generating = false;
 
@@ -57,10 +62,13 @@ class _RecurringPageState extends State<RecurringPage> {
         .getRules(userId: AppScope.activeUserId);
     final categories = await CategoryRepository.instance
         .getCategories(userId: AppScope.activeUserId);
+    final accounts =
+        await AccountService.getAccounts(userId: AppScope.activeUserId);
     if (!mounted) return;
     setState(() {
       _rules = rules;
       _categories = categories;
+      _accounts = accounts;
       _loading = false;
     });
   }
@@ -96,6 +104,9 @@ class _RecurringPageState extends State<RecurringPage> {
         (_categories.isNotEmpty ? _categories.first.name : 'Autres');
     var startDate = existing?.startDate ?? DateTime.now();
     var isActive = existing?.isActive ?? true;
+    var accountId = _accounts.any((a) => a.id == existing?.accountId)
+        ? existing!.accountId
+        : (_accounts.isNotEmpty ? _accounts.first.id : 'default');
     final dayController = TextEditingController(
       text: existing?.dayOfMonth?.toString() ?? '1',
     );
@@ -176,6 +187,27 @@ class _RecurringPageState extends State<RecurringPage> {
                         onChanged: (value) {
                           if (value != null) {
                             setDialogState(() => category = value);
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        initialValue: _accounts.any((a) => a.id == accountId)
+                            ? accountId
+                            : null,
+                        decoration: const InputDecoration(
+                          labelText: 'Compte',
+                          border: OutlineInputBorder(),
+                        ),
+                        items: _accounts
+                            .map((a) => DropdownMenuItem(
+                                  value: a.id,
+                                  child: Text(a.name),
+                                ))
+                            .toList(),
+                        onChanged: (value) {
+                          if (value != null) {
+                            setDialogState(() => accountId = value);
                           }
                         },
                       ),
@@ -291,6 +323,7 @@ class _RecurringPageState extends State<RecurringPage> {
                             ? startDate.weekday
                             : null,
                         isActive: isActive,
+                        accountId: accountId,
                       ),
                     );
                   },
@@ -318,6 +351,7 @@ class _RecurringPageState extends State<RecurringPage> {
       dayOfMonth: draft.dayOfMonth,
       dayOfWeek: draft.dayOfWeek,
       isActive: draft.isActive,
+      accountId: draft.accountId,
       userId: AppScope.activeUserId,
     );
     await _load();
@@ -337,6 +371,7 @@ class _RecurringPageState extends State<RecurringPage> {
         dayOfMonth: draft.dayOfMonth,
         dayOfWeek: draft.dayOfWeek,
         isActive: draft.isActive,
+        accountId: draft.accountId,
       ),
       userId: AppScope.activeUserId,
     );

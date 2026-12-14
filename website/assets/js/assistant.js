@@ -38,7 +38,7 @@
   // Table de synonymes courants (pas une vraie IA : juste des mots que les visiteurs tapent
   // souvent à la place du mot utilisé sur le site). Élargit les mots de la question avant la recherche.
   var SYN = {
-    fr: { argent: ['finances', 'budget'], fric: ['argent', 'finances'], payant: ['prix', 'tarif', 'gratuit'], prix: ['tarif', 'payant', 'gratuit'], gratuit: ['prix', 'payant'], tel: ['telephone', 'mobile', 'smartphone'], portable: ['telephone', 'mobile'], pub: ['publicite'], securise: ['securite', 'confidentialite'], secu: ['securite'], crypte: ['chiffre', 'chiffrement'], crypter: ['chiffrer', 'chiffrement'], pirate: ['securite', 'confidentialite'], vol: ['securite', 'perte'], perdu: ['perte', 'sauvegarde'], marche: ['fonctionne', 'fonctionnement'], bug: ['probleme', 'erreur'], plante: ['probleme', 'erreur'], payer: ['prix', 'tarif'], compatible: ['compatibilite'], banque: ['bancaire', 'bancaires'], identifiant: ['identifiants', 'mot de passe'], motdepasse: ['identifiant', 'mot de passe'], offline: ['hors ligne', 'connexion'], internet: ['connexion', 'hors ligne'], exporter: ['export'], importer: ['import'], telecharger: ['telechargement'], inscription: ['compte', 'creer un compte'], compte: ['comptes'], vieprivee: ['confidentialite', 'donnees'], iphone: ['ios', 'apple'], android: ['telephone', 'mobile'], ordi: ['ordinateur'], ia: ['intelligence artificielle'] },
+    fr: { argent: ['finances', 'budget'], fric: ['argent', 'finances'], payant: ['prix', 'tarif', 'gratuit'], prix: ['tarif', 'payant', 'gratuit'], gratuit: ['prix', 'payant'], coute: ['prix', 'tarif', 'gratuit'], combien: ['prix', 'tarif'], tel: ['telephone', 'mobile', 'smartphone'], portable: ['telephone', 'mobile'], pub: ['publicite'], securise: ['securite', 'confidentialite'], secu: ['securite'], crypte: ['chiffre', 'chiffrement'], crypter: ['chiffrer', 'chiffrement'], pirate: ['securite', 'confidentialite'], vol: ['securite', 'perte'], perdu: ['perte', 'sauvegarde'], marche: ['fonctionne', 'fonctionnement'], bug: ['probleme', 'erreur'], plante: ['probleme', 'erreur'], payer: ['prix', 'tarif'], compatible: ['compatibilite'], banque: ['bancaire', 'bancaires'], identifiant: ['identifiants', 'mot de passe'], motdepasse: ['identifiant', 'mot de passe'], offline: ['hors ligne', 'connexion'], internet: ['connexion', 'hors ligne'], exporter: ['export'], importer: ['import'], telecharger: ['telechargement'], inscription: ['compte', 'creer un compte'], compte: ['comptes'], vieprivee: ['confidentialite', 'donnees'], iphone: ['ios', 'apple'], android: ['telephone', 'mobile'], ordi: ['ordinateur'], ia: ['intelligence artificielle'] },
     en: { money: ['finances', 'budget'], paid: ['price', 'pricing'], price: ['pricing', 'paid', 'free'], phone: ['mobile', 'smartphone'], secure: ['security', 'privacy'], hacked: ['security', 'privacy'], crash: ['problem', 'error'], bug: ['problem', 'error'], bank: ['banking'], login: ['password', 'credentials'], password: ['login', 'credentials'], offline: ['connection'], internet: ['connection', 'offline'], export: ['download'], import: ['upload'], download: ['export'], signup: ['account', 'create account'], account: ['accounts'], privacy: ['data', 'security'], iphone: ['ios', 'apple'], ai: ['artificial intelligence'] },
     de: { geld: ['finanzen', 'budget'], preis: ['kosten', 'bezahlt'], telefon: ['mobil', 'smartphone'], sicher: ['sicherheit', 'datenschutz'], fehler: ['problem'] },
     nl: { geld: ['financien', 'budget'], prijs: ['kosten', 'betaald'], telefoon: ['mobiel', 'smartphone'], veilig: ['beveiliging', 'privacy'], fout: ['probleem'] },
@@ -51,6 +51,23 @@
   function expand(toks) {
     var table = SYN[lang] || {}, out = toks.slice();
     for (var i = 0; i < toks.length; i++) { var alt = table[toks[i]]; if (alt) out = out.concat(alt); }
+    return out;
+  }
+  // Politesse et mots de remplissage : sans contenu propre, ils font parfois « matcher » une
+  // page au hasard (un mot comme « beaucoup » apparaît dans des réponses sans rapport).
+  // Retirés avant la recherche pour qu'une phrase purement polie reçoive la réponse honnête
+  // « pas de réponse trouvée » plutôt qu'un résultat confiant mais faux.
+  var STOP = {
+    fr: ['bonjour', 'bonsoir', 'salut', 'merci', 'beaucoup', 'svp', 'stp', 'please', 'voila', 'voilà', 'bien', 'cava', 'ca va', 'ça va', 'ok', 'okay', 'coucou', 'hello', 'hey',
+      'est', 'ce', 'ces', 'ceci', 'cela', 'que', 'qui', 'quoi', 'quel', 'quelle', 'quels', 'quelles', 'quelque', 'quelques', 'mes', 'mon', 'ma', 'ton', 'ta', 'tes', 'son', 'sa', 'ses', 'son', 'leur', 'leurs', 'notre', 'nos', 'votre', 'vos',
+      'sont', 'suis', 'es', 'sommes', 'etes', 'ete', 'etre', 'avoir', 'ont', 'ai', 'as', 'avons', 'avez', 'fait', 'faire',
+      'dans', 'pour', 'avec', 'sans', 'sur', 'sous', 'vers', 'chez', 'entre', 'par', 'donc', 'alors', 'tout', 'tous', 'toute', 'toutes', 'plus', 'moins', 'part', 'peut', 'peu', 'uns', 'une', 'des', 'les', 'aux'],
+    en: ['hello', 'hi', 'hey', 'thanks', 'thank', 'please', 'ok', 'okay', 'bye',
+      'the', 'and', 'for', 'are', 'you', 'your', 'with', 'this', 'that', 'these', 'those', 'does', 'did', 'has', 'have', 'been', 'what', 'who', 'which', 'some', 'any', 'can', 'will', 'from', 'into', 'about']
+  };
+  function dropStop(toks) {
+    var sw = STOP[lang] || STOP.fr, out = [];
+    for (var i = 0; i < toks.length; i++) { if (sw.indexOf(toks[i]) === -1) out.push(toks[i]); }
     return out;
   }
   // Racine approximative d'un mot (pas de vraie analyse linguistique) : permet de retrouver
@@ -97,7 +114,7 @@
   function ask(qText) {
     addMsg('<p>' + escHtml(qText) + '</p>', 'user');
     load(function () {
-      var toks = expand(norm(qText).split(/[^\p{L}\p{N}]+/u).filter(Boolean));
+      var toks = expand(dropStop(norm(qText).split(/[^\p{L}\p{N}]+/u).filter(Boolean)));
       var w = weights(toks);
       var best = null, bestScore = 0;
       for (var i = 0; i < faqData.length; i++) { var s = score(faqData[i], toks, w); if (s > bestScore) { bestScore = s; best = faqData[i]; } }

@@ -1,5 +1,5 @@
 /* KALIX — service worker généré. Pages : réseau d'abord, copie locale en secours ; ressources : cache d'abord. */
-const V = 'kalix-20261212mxnm7obf', CORE = ['index.html','offline.html','simulateur.html','laboratoire.html','planificateur.html','favicon.svg','assets/img/logo.svg','assets/img/icon-192.png'];
+const V = 'kalix-20261212mxnmn73o', CORE = ['index.html','offline.html','simulateur.html','laboratoire.html','planificateur.html','favicon.svg','assets/img/logo.svg','assets/img/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => Promise.allSettled(CORE.map(u => c.add(u)))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

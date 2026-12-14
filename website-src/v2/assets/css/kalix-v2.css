@@ -297,7 +297,9 @@ body.motion-off .hero::before, body.motion-off .hero::after, body.motion-off .pl
 html[data-theme="dark"] .console-bar { background:linear-gradient(180deg,#23242b,#1a1b21); color:var(--muted); border-bottom:1px solid var(--line); }
 html[data-theme="dark"] .console-bar i { opacity:.9; }
 .float-card { z-index:4; } .float-card-b { top:auto !important; bottom:-40px !important; right:-20px !important; }
-.prism-gem { z-index:2 !important; top:-120px !important; right:8% !important; opacity:.95; }
+.prism-gem { z-index:2 !important; top:-116px !important; right:8% !important; opacity:.95; }
+.hero-visual .console { margin-top:68px; }
+@media (max-width:820px){ .hero-visual .console { margin-top:0; } }
 @media (max-width:1100px){ .float-card-b { right:-6px !important; } }
 
 /* ===================== Identité : vrai logo KALIX (K doré) ===================== */

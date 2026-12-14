@@ -6,7 +6,7 @@
   var reduce = (w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches) || d.body.classList.contains('motion-off');
   var fine = w.matchMedia && w.matchMedia('(pointer: fine)').matches;
   if (reduce) return;
-  var isHome = /(^|\/)(index\.html)?$/.test(w.location.pathname) || /\/(en|de|nl|es|pt|it)\/?(index\.html)?$/.test(w.location.pathname);
+  var isHome = /(^|\/)(index\.html)?$/.test(w.location.pathname) || /\/[a-z]{2}\/?(index\.html)?$/.test(w.location.pathname);
 
   /* ---------- 1. Intro (accueil, une fois par session, passable) */
   var seen = false; try { seen = w.sessionStorage.getItem('kalix_intro') === '1'; } catch (e) {}

@@ -143,4 +143,51 @@ void main() {
     });
     expect(created, isEmpty);
   });
+
+  testWidgets(
+      'renommer le libellé conserve le libellé d’origine de la banque (KALIX-F03801–03850)',
+      (tester) async {
+    late Account account;
+    await tester.runAsync(() async {
+      account = await makeAccount();
+      await insertImported(account.id);
+      await tester.pumpWidget(MaterialApp(
+        home: BankTransactionsReviewPage(
+          accountId: account.id,
+          accountName: account.name,
+        ),
+      ));
+      await tester.pump();
+      await Future.delayed(const Duration(milliseconds: 300));
+      await tester.pump();
+    });
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.runAsync(() async {
+      await tester.tap(find.byTooltip('Renommer'));
+      await tester.pump();
+    });
+    await tester.pump();
+
+    await tester.enterText(find.byType(TextField), 'Courses de la semaine');
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Enregistrer'));
+      await tester.pump();
+      await Future.delayed(const Duration(milliseconds: 300));
+      await tester.pump();
+    });
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Courses de la semaine'), findsOneWidget);
+    expect(find.textContaining('Libellé banque : Supermarché Dupont'),
+        findsOneWidget);
+
+    late List<BankTransaction> bankRows;
+    await tester.runAsync(() async {
+      bankRows = await DatabaseService.instance
+          .getBankTransactions(accountId: account.id);
+    });
+    expect(bankRows.single.label, 'Courses de la semaine');
+    expect(bankRows.single.originalLabel, 'Supermarché Dupont');
+  });
 }

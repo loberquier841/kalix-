@@ -56,6 +56,17 @@ void main() {
       expect(provider.displayName, 'Powens');
     });
 
+    test('construit un connecteur Bridge depuis une URL valide (DEC-037, fournisseur de référence)',
+        () async {
+      final provider = await buildProvider(
+        providerId: 'bridge',
+        client: http.Client(),
+        baseUrl: 'https://bank.example.com',
+      );
+      expect(provider.providerId, 'bridge');
+      expect(provider.displayName, 'Bridge');
+    });
+
     test('lance UnsupportedError pour un fournisseur non implémenté', () async {
       expect(
         () async =>

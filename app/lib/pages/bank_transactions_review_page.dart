@@ -101,6 +101,48 @@ class _BankTransactionsReviewPageState
     }
   }
 
+  /// Permet de renommer le libellé affiché/utilisé lors de l'acceptation,
+  /// sans perdre le libellé d'origine de la banque (`originalLabel`),
+  /// jamais modifiable, conservé pour référence (KALIX-F03801–03850).
+  Future<void> _editLabel(BankTransaction tx) async {
+    final controller = TextEditingController(text: tx.label);
+    final newLabel = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Renommer l’opération'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: InputDecoration(
+            labelText: 'Libellé',
+            helperText: tx.originalLabel != null && tx.originalLabel != tx.label
+                ? 'Libellé d’origine (banque) : ${tx.originalLabel}'
+                : null,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: const Text('Enregistrer'),
+          ),
+        ],
+      ),
+    );
+    if (newLabel == null || newLabel.isEmpty || newLabel == tx.label) return;
+    await _db.updateBankTransaction(
+      tx.copyWith(
+        label: newLabel,
+        originalLabel: tx.originalLabel ?? tx.label,
+      ),
+    );
+    if (!mounted) return;
+    await _load();
+  }
+
   Future<void> _ignore(BankTransaction tx) async {
     if (_busyId) return;
     setState(() => _busyId = true);
@@ -162,6 +204,7 @@ class _BankTransactionsReviewPageState
                                   busy: _busyId,
                                   onAccept: () => _accept(tx),
                                   onIgnore: () => _ignore(tx),
+                                  onEditLabel: () => _editLabel(tx),
                                 ),
                               ),
                             const SizedBox(height: TenaSpacing.lg),
@@ -190,12 +233,14 @@ class _BankTransactionTile extends StatelessWidget {
   final bool busy;
   final VoidCallback? onAccept;
   final VoidCallback? onIgnore;
+  final VoidCallback? onEditLabel;
 
   const _BankTransactionTile({
     required this.tx,
     required this.busy,
     this.onAccept,
     this.onIgnore,
+    this.onEditLabel,
   });
 
   @override
@@ -220,10 +265,26 @@ class _BankTransactionTile extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   '${_formatDate(tx.transactionDate)} · ${tx.type.label}'
+                  ' · ${tx.status.label}'
                   '${accepted ? ' · Acceptée' : ''}',
-                  style: TenaLabels.body
-                      .copyWith(fontSize: 11, color: TenaColors.textTertiary),
+                  style: TenaLabels.body.copyWith(
+                    fontSize: 11,
+                    color: tx.status == BankTransactionStatus.pending
+                        ? TenaColors.gold
+                        : TenaColors.textTertiary,
+                  ),
                 ),
+                if (tx.originalLabel != null && tx.originalLabel != tx.label) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    'Libellé banque : ${tx.originalLabel}',
+                    style: TenaLabels.body.copyWith(
+                      fontSize: 11,
+                      fontStyle: FontStyle.italic,
+                      color: TenaColors.textTertiary,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -237,6 +298,11 @@ class _BankTransactionTile extends StatelessWidget {
           ),
           if (!accepted) ...[
             const SizedBox(width: TenaSpacing.sm),
+            IconButton(
+              tooltip: 'Renommer',
+              icon: const Icon(Icons.edit_outlined, size: 20),
+              onPressed: busy ? null : onEditLabel,
+            ),
             IconButton(
               tooltip: 'Ignorer',
               icon: const Icon(Icons.close, size: 20),

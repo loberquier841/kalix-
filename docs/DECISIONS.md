@@ -41,7 +41,7 @@ Aucun compte central obligatoire ; PIN et biométrie locaux. *(Remplace DEC-007 
 ### DEC-028 | 2026-12-06 | ACTIVE | Visibilité du dépôt
 Le dépôt `loberquier841/kalix-` est **public**, par choix explicite de Loïs. Conséquence : `SECURITY.md` (faiblesses connues) et les chemins locaux de la documentation sont lisibles par tous ; aucun secret ne doit jamais y entrer.
 
-### DEC-035 | 2026-12-13 | ACTIVE | Fournisseur bancaire de référence : Powens
+### DEC-035 | 2026-12-13 | SUPERSEDED (voir DEC-037) | Fournisseur bancaire de référence : Powens
 Décidé par Loïs : **Powens** (ex-Budget Insight) devient le fournisseur de données bancaires de référence pour KALIX (AIS, lecture seule), au lieu de GoCardless. Raison donnée : plus gros acteur français, meilleure couverture bancaire, programme Launchpad pour les startups. *(Révise DEC-018, qui ne citait Powens que comme fournisseur étudié mais refusé explicitement — `UnsupportedError` dans `bank_provider_registry.dart`.)*
 
 Conséquences :
@@ -49,6 +49,16 @@ Conséquences :
 - GoCardless reste dans le code (`connector/bin/server.dart`) : rien n'est supprimé. Le choix du fournisseur actif se fait en choisissant quel connecteur Loïs héberge (`server.dart` ou `server_powens.dart`), configuré côté app via `bank_provider_registry.dart`/l'URL du connecteur — aucun changement côté app Flutter n'est nécessaire, le protocole HTTP exposé par les deux connecteurs est identique.
 - `PowensBankProvider` (`app/lib/services/banking/powens_bank_provider.dart`) et `bank_provider_registry.dart` doivent être mis à jour pour ne plus lever `UnsupportedError` sur Powens (reste à faire, voir `docs/KNOWN_ISSUES.md`).
 - Accès production : nécessite que Loïs crée un compte développeur sur le portail Powens (console Powens), obtienne `client_id`/`client_secret` d'application, et demande l'accès production via le programme Launchpad en expliquant le projet. **Non gratuit en production** (tarif sur demande, selon le nombre de comptes connectés actifs) ; le sandbox de développement est gratuit. Claude ne demandera, ne recevra et ne saisira jamais ces identifiants lui-même.
+
+### DEC-037 | 2026-12-14 | ACTIVE | Fournisseur bancaire de référence : Bridge (remplace Powens, DEC-035)
+Décidé par Loïs : **Bridge** (bridgeapi.io, par Bankin'/Perspecteev) devient le fournisseur de données bancaires de référence, à la place de Powens. Raison : l'inscription développeur Powens (console.powens.com/auth/register) n'a jamais abouti — erreur serveur générique répétée sur deux navigateurs différents, tout au long de la session. Loïs a entre-temps créé un compte Bridge (en pensant initialement s'inscrire à Powens) et obtenu un sandbox fonctionnel ; décision de basculer plutôt que continuer à attendre Powens.
+
+Conséquences :
+- Connecteur Bridge réel dans `connector/` (`lib/bridge_client.dart`, `lib/bridge_normalizer.dart`, `bin/server_bridge.dart`), bâti sur la documentation officielle (docs.bridgeapi.io) lue le 2026-12-14 — endpoints `POST /v3/aggregation/users`, `POST /v3/aggregation/authorization/token`, `POST /v3/aggregation/connect-sessions`, `GET /v3/aggregation/accounts`, `GET /v3/aggregation/transactions`. Testé (mocks HTTP) **et testé réellement** avec le sandbox Bridge de Loïs (Demo Bank) : 6 comptes et 182 transactions lus avec succès le 2026-12-14 — première connexion bancaire réelle jamais réussie dans ce projet, tous fournisseurs confondus.
+- `BridgeBankProvider` (`app/lib/services/banking/bridge_bank_provider.dart`) et `bank_provider_registry.dart` mis à jour (`BankProviderId.bridge`), testés.
+- Powens et GoCardless restent dans le code (rien n'est supprimé) : le choix du fournisseur actif se fait en choisissant quel connecteur Loïs héberge, configuré côté app via l'URL du connecteur.
+- Bridge sépare ses applications par capacité (« Paiements » vs « Agrégation ») : seule **Agrégation** est utile à KALIX (lecture de comptes/transactions, pas d'initiation de paiement — « les gens ne paient pas, c'est juste pour lire leur banque »). Une première appli sandbox créée en « Paiements » renvoyait 403 Forbidden sur les appels d'agrégation ; une seconde appli en « Agrégation » a fonctionné.
+- Accès production : nécessite une appli Bridge de production équivalente (processus à refaire avec Bridge le moment venu). Claude ne demandera, ne recevra et ne saisira jamais les identifiants de production lui-même ; les identifiants sandbox donnés par Loïs en session n'ont jamais été écrits dans un fichier du dépôt ni affichés en clair dans les réponses.
 
 ### DEC-036 | 2026-12-13 | ACTIVE | Site : moins de pages, menu réduit à l'essentiel
 Décidé par Loïs (« les pages ça sert à rien », « moins de texte et page inutile ») : priorité donnée à un site plus court plutôt qu'à l'exhaustivité. Compromis retenu par Claude (argumenté, car Banque KALIX et IA KALIX sont des statuts produit validés par CLAUDE.md, pas du remplissage à supprimer) : les concepts validés ne sont jamais supprimés, seulement raccourcis et sortis du menu principal ; seules les pages réellement redondantes (doublons de contenu) sont supprimées. Voir `CHANGELOG.md` du 2026-12-13 pour le détail technique.

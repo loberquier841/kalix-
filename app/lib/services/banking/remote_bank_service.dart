@@ -325,6 +325,19 @@ class RemoteBankService {
         label: snapshot.label,
       );
       if (!seen.add(fingerprint) || existing.containsKey(fingerprint)) {
+        // Catalogue KALIX-F03551–03600 : une opération déjà importée en
+        // « en attente » doit passer à « comptabilisée » une fois la banque
+        // décidée, pas rester figée indéfiniment sous prétexte que son
+        // empreinte existe déjà.
+        final existingId = existing[fingerprint];
+        if (existingId != null && !snapshot.isPending) {
+          final current = await _db.getBankTransaction(existingId);
+          if (current != null && current.status == BankTransactionStatus.pending) {
+            await _db.updateBankTransaction(
+              current.copyWith(status: BankTransactionStatus.cleared),
+            );
+          }
+        }
         duplicates++;
         continue;
       }

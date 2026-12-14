@@ -17,6 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'bank_provider.dart';
 import 'bank_types.dart';
+import 'bridge_bank_provider.dart';
 import 'powens_bank_provider.dart';
 
 /// Entrée déclarative d'un fournisseur supporté.
@@ -62,6 +63,12 @@ final List<BankProviderEntry> availableBankProviders = [
     supportedFeatures: const {'balances', 'transactions', 'details'},
   ),
   BankProviderEntry(
+    id: BankProviderId.bridge,
+    displayName: 'Bridge',
+    supportedCountries: const {'FR', 'GB', 'ES', 'IT'},
+    supportedFeatures: const {'balances', 'transactions', 'details'},
+  ),
+  BankProviderEntry(
     id: BankProviderId.enableBanking,
     displayName: 'Enable Banking',
     supportedCountries: const {'FR', 'DE', 'ES', 'IT'},
@@ -90,15 +97,15 @@ class UnknownBankProviderException implements Exception {
 
 /// Construit l'instance de fournisseur actif à partir de l'ID déclaré.
 ///
-/// Supporte les fournisseurs déclarés : GoCardless, Powens et Enable Banking.
-/// Chaque fournisseur parle le même protocole HTTP générique (sessions,
-/// comptes) au connecteur auto-hébergé configuré par l'utilisateur
-/// (`baseUrl`) : GoCardless et Powens (DEC-035, fournisseur de référence)
-/// ont chacun leur propre serveur connecteur réel dans `connector/`
-/// (`bin/server.dart`, `bin/server_powens.dart`) qui traduit ce protocole
-/// générique vers l'API réelle du fournisseur. Aucun secret n'est stocké
-/// dans l'application : seule l'URL du connecteur distant est fournie par
-/// l'utilisateur.
+/// Supporte les fournisseurs déclarés : GoCardless, Powens, Bridge et Enable
+/// Banking. Chaque fournisseur parle le même protocole HTTP générique
+/// (sessions, comptes) au connecteur auto-hébergé configuré par
+/// l'utilisateur (`baseUrl`) : GoCardless, Powens et Bridge (DEC-037,
+/// fournisseur de référence) ont chacun leur propre serveur connecteur réel
+/// dans `connector/` (`bin/server.dart`, `bin/server_powens.dart`,
+/// `bin/server_bridge.dart`) qui traduit ce protocole générique vers l'API
+/// réelle du fournisseur. Aucun secret n'est stocké dans l'application :
+/// seule l'URL du connecteur distant est fournie par l'utilisateur.
 Future<BankProvider> buildProvider({
   required String providerId,
   required http.Client client,
@@ -116,6 +123,12 @@ Future<BankProvider> buildProvider({
       );
     case BankProviderId.powens:
       return PowensBankProvider(
+        client: client,
+        baseUrl: baseUrl,
+        timeout: timeout,
+      );
+    case BankProviderId.bridge:
+      return BridgeBankProvider(
         client: client,
         baseUrl: baseUrl,
         timeout: timeout,

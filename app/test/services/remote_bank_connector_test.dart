@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:kalix/models/banking/bank_connection.dart';
+import 'package:kalix/models/banking/bank_transaction.dart';
 import 'package:kalix/services/banking/remote_bank_connector.dart';
 import 'package:kalix/services/banking/remote_bank_service.dart';
 import 'package:kalix/services/crypto_service.dart';
@@ -193,5 +194,81 @@ void main() {
     expect(purged, 2);
     expect(await service.getConnections(), isEmpty);
     expect(requests, contains('DELETE /sessions/req_1'));
+  });
+
+  test(
+      'une opération « en attente » passe à « comptabilisée » lors d’un nouvel import (KALIX-F03551–03600)',
+      () async {
+    var bookingStatus = 'pending';
+    final client = MockClient((request) async {
+      switch (request.method) {
+        case 'POST':
+          return http.Response(
+            '{"sessionId":"req_1","requisitionId":"req_1",'
+            '"link":"https://bank.example.com/auth/req_1","status":"CR"}',
+            201,
+            headers: {'content-type': 'application/json'},
+          );
+        default:
+          break;
+      }
+      if (request.url.path == '/sessions/req_1') {
+        return http.Response(
+          '{"status":"ln","rawStatus":"LN","accounts":["ACC1"]}',
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      if (request.url.path == '/accounts/ACC1/details') {
+        return http.Response(
+          '{"id":"ACC1","name":"Compte test","iban":"FR76XXXX",'
+          '"currency":"EUR","ownerName":"Titulaire","status":"READY"}',
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      if (request.url.path == '/accounts/ACC1/transactions') {
+        return http.Response(
+          '{"transactions":['
+          '{"id":"tx1","label":"Virement","bookingDate":"2026-01-02",'
+          '"amount":-450,"currency":"EUR","bookingStatus":"$bookingStatus","fingerprint":"a"}'
+          '],"bookedCount":0,"pendingCount":0,"duplicateCount":0}',
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      return http.Response('{"error":{"detail":"Inconnu"}}', 404,
+          headers: {'content-type': 'application/json'});
+    });
+
+    final service = await RemoteBankService.configureAndCreate(
+      url: 'https://bank.example.com',
+      client: client,
+    );
+    final connection = await service.beginSession(
+      institutionId: 'SANDBOXFINANCE_SFIN0000',
+      reference: 'TEST-REF',
+    );
+    await service.refreshSession(connection.id);
+
+    final first = await service.importTransactions(
+      connectionId: connection.id,
+      localAccountId: 'default',
+    );
+    expect(first.imported, 1);
+
+    final pendingList = await DatabaseService.instance.getBankTransactions();
+    expect(pendingList.single.status, BankTransactionStatus.pending);
+
+    bookingStatus = 'booked';
+    final second = await service.importTransactions(
+      connectionId: connection.id,
+      localAccountId: 'default',
+    );
+    expect(second.imported, 0);
+    expect(second.duplicates, 1);
+
+    final clearedList = await DatabaseService.instance.getBankTransactions();
+    expect(clearedList.single.status, BankTransactionStatus.cleared);
   });
 }

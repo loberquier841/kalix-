@@ -1,5 +1,9 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 
+import '../models/banking/bank_import.dart';
 import '../services/app_scope.dart';
 import '../services/csv_file_service.dart';
 import '../services/database_service.dart';
@@ -9,6 +13,7 @@ import '../services/transaction_rule_service.dart';
 import '../services/xlsx_import_service.dart';
 import '../theme/tena_theme.dart';
 import '../widgets/tena_card.dart';
+import 'import_history_page.dart';
 
 class ImportCsvPage extends StatefulWidget {
   final String? initialFilePath;
@@ -240,6 +245,18 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
     }
   }
 
+  /// Déduit le format pour l'historique à partir du nom de fichier source ;
+  /// un collé manuel sans fichier est classé CSV (format de l'aperçu).
+  BankImportFormat _detectedFormat() {
+    final source = _sourceLabel?.toLowerCase() ?? '';
+    for (final format in BankImportFormat.values) {
+      if (format.extensions.any((ext) => source.endsWith('.$ext'))) {
+        return format;
+      }
+    }
+    return BankImportFormat.csv;
+  }
+
   String _sepLabel(String s) {
     if (s == '\t') return 'tabulation';
     if (s == ';') return 'point-virgule';
@@ -394,6 +411,9 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
         canonicalIdUpdate: p.canonicalIdUpdate,
         preserveSignedAmount: p.preserveSignedAmount,
         fingerprint: p.fingerprint,
+        accountId: p.accountId,
+        transferAccountId: p.transferAccountId,
+        isReconciled: p.isReconciled,
       );
     }).toList();
 
@@ -404,6 +424,30 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
     try {
       final res = await DatabaseService.instance.commitImportPlan(
         categorized,
+        userId: AppScope.activeUserId,
+      );
+      // Historique des imports (KALIX-F04401–04450) : jamais écrit avant ce
+      // correctif, donc `bank_imports` restait toujours vide.
+      await DatabaseService.instance.insertBankImportRecord(
+        BankImportRecord(
+          id: 'imp_${DateTime.now().microsecondsSinceEpoch}',
+          fileName: _sourceLabel ?? 'Collé manuellement',
+          format: _detectedFormat(),
+          accountId: categorized.isNotEmpty ? categorized.first.accountId : 'default',
+          status: BankImportStatus.completed,
+          totalRows: analysis.report.totalRows,
+          readyRows: prepared.length,
+          importedRows: res.imported,
+          duplicateRows: analysis.report.duplicateProbable,
+          errorRows: analysis.report.errors,
+          skippedRows: res.skipped,
+          transactionIds: res.insertedIds,
+          payloadSha256: sha256
+              .convert(utf8.encode(_csvTextController.text))
+              .toString(),
+          createdAt: DateTime.now().toUtc(),
+          completedAt: DateTime.now().toUtc(),
+        ),
         userId: AppScope.activeUserId,
       );
       if (!mounted) return;
@@ -431,6 +475,15 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
         title: const Text('Importer un fichier CSV'),
         backgroundColor: Colors.transparent,
         elevation: 0,
+        actions: [
+          IconButton(
+            tooltip: 'Historique des imports',
+            icon: const Icon(Icons.history_rounded),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const ImportHistoryPage()),
+            ),
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(TenaSpacing.lg),

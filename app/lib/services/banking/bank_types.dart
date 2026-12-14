@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 abstract class BankProviderId {
   static const String gocardless = 'gocardless';
   static const String powens = 'powens';
+  static const String bridge = 'bridge';
   static const String enableBanking = 'enable_banking';
 }
 

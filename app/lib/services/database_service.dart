@@ -98,8 +98,19 @@ class ImportCommitResult {
   final int updated;
   final int skipped;
   final List<String> conflicts;
-  const ImportCommitResult(
-      {this.imported = 0, this.updated = 0, this.skipped = 0, this.conflicts = const []});
+
+  /// Identifiants des lignes réellement créées (hors mises à jour par ID
+  /// canonique) : seules celles-ci peuvent être supprimées sans risque par
+  /// une annulation d'import (KALIX-F04401–04450).
+  final List<String> insertedIds;
+
+  const ImportCommitResult({
+    this.imported = 0,
+    this.updated = 0,
+    this.skipped = 0,
+    this.conflicts = const [],
+    this.insertedIds = const [],
+  });
 }
 
 class DatabaseService {
@@ -1852,6 +1863,24 @@ if (await hasTable('finance_entries')) {
     return out;
   }
 
+  /// Annule un import terminé : supprime (suppression douce, comme
+  /// [deleteTransaction]) les seules transactions qu'il a créées, jamais une
+  /// donnée saisie manuellement ni une mise à jour. Catalogue KALIX-F04401–04450.
+  Future<void> undoBankImportRecord(String id, {String userId = 'primary'}) async {
+    final record = await getBankImportRecord(id, userId: userId);
+    if (record == null || !record.status.canUndo) return;
+    for (final txId in record.transactionIds) {
+      await deleteTransaction(txId, userId: userId);
+    }
+    await updateBankImportRecord(
+      record.copyWith(
+        status: BankImportStatus.undone,
+        undoneAt: DateTime.now().toUtc(),
+      ),
+      userId: userId,
+    );
+  }
+
   // ── Connexions déclaratives ───────────────────────────────────────────────
   Future<Map<String, Object?>> _connectionToRow(BankConnection connection,
       {String userId = 'primary'}) async {
@@ -2606,6 +2635,7 @@ if (await hasTable('finance_entries')) {
   Future<ImportCommitResult> commitImportPlan(List<PreparedTransaction> prepared, {String userId = 'primary'}) async {
     int imported = 0, updated = 0, skipped = 0;
     final conflicts = <String>[];
+    final insertedIds = <String>[];
     final db = await database;
     await db.transaction((txn) async {
       for (final p in prepared) {
@@ -2621,9 +2651,10 @@ if (await hasTable('finance_entries')) {
         }
         await txn.insert('transactions', await _toRow(tx, userId: userId), conflictAlgorithm: ConflictAlgorithm.abort);
         imported++;
+        insertedIds.add(p.id);
       }
     });
-    return ImportCommitResult(imported: imported, updated: updated, skipped: skipped, conflicts: conflicts);
+    return ImportCommitResult(imported: imported, updated: updated, skipped: skipped, conflicts: conflicts, insertedIds: insertedIds);
   }
 
   static void _checkAndSetMigrationMessage(int oldVersion, int newVersion) {

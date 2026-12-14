@@ -42,7 +42,39 @@ class _NotificationsPageState extends State<NotificationsPage> {
       }
       final alerts = NotificationRules.checkBudgets(
         spentByCategory: spent, budgetByCategory: budgetMap, now: now);
-      await NotificationService.pushNew(alerts, userId: userId);
+
+      // Solde négatif (KALIX-F04251–04300) et objectifs (jamais appelées
+      // avant le 2026-12-14 : la règle existait mais rien ne la déclenchait).
+      final monthTxs = txs.where(
+          (t) => t.date.year == now.year && t.date.month == now.month);
+      var income = 0.0;
+      var expenses = 0.0;
+      for (final t in monthTxs) {
+        if (t.type == TransactionType.income || t.type == TransactionType.refund) {
+          income += t.amount.abs();
+        } else if (t.type == TransactionType.expense) {
+          expenses += t.amount.abs();
+        }
+      }
+      final negativeBalanceAlerts = NotificationRules.checkNegativeBalance(
+        income: income, expenses: expenses, now: now);
+
+      final goals = await DatabaseService.instance.getGoals(userId: userId);
+      final goalAlerts = NotificationRules.checkGoals(
+        goals: goals
+            .map((g) => (
+                  name: g.name,
+                  targetEuros: g.targetCents / 100.0,
+                  savedEuros: g.savedCents / 100.0,
+                ))
+            .toList(),
+        now: now,
+      );
+
+      await NotificationService.pushNew(
+        [...alerts, ...negativeBalanceAlerts, ...goalAlerts],
+        userId: userId,
+      );
     } catch (_) {}
     final list = await NotificationService.getNotifications(userId: userId);
     if (!mounted) return;

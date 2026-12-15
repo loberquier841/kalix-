@@ -2,6 +2,12 @@
 
 Format : date — description. Les versions publiées seront ajoutées avec leur numéro.
 
+## 2026-12-15 — App : `SecurePairingService` (appairage Wi-Fi local, sans serveur) corrigé — 4 bugs qui le rendaient inutilisable
+- **Bugs corrigés** (KALIX-F00701–00750) : en évaluant une piste de synchronisation locale sans serveur (Loïs n'a pas de budget pour héberger quoi que ce soit), trouvé que `SecurePairingService` — jamais appelé nulle part — plantait en réalité au premier appel : singleton qui se référence lui-même (débordement de pile), code d'appairage généré comme du texte concaténé au lieu d'un nombre, stocké dans un magasin que `CryptoPairingService` ne lit jamais, clé publique Ed25519 toujours vide (rejetée), utilisateur jamais transmis. Corrigé en unifiant le magasin du code d'appairage (délégué à `LocalSyncService`) et en exigeant la vraie clé publique distante.
+- Testé de bout en bout (`test/connect/secure_pairing_service_test.dart`) avec une vraie paire de clés Ed25519 : génération du code, appairage complet, appareil retrouvé dans la liste, révocation. Documenté dans `docs/KNOWN_ISSUES.md`.
+- **Important** : ce correctif rend le service *utilisable*, il ne crée pas de fonctionnalité de synchronisation. Il manque encore un écran d'appairage (QR code), la découverte des appareils sur le réseau, le transport des données et la résolution de conflits.
+- Vérifié : `flutter analyze` 44 (identique), `flutter test` 431 réussis (4 nouveaux tests).
+
 ## 2026-12-15 — App : le code de secours partage désormais la temporisation anti-force-brute du PIN
 - **Faille corrigée** (KALIX-F00901–00950) : le code de secours (`lock_screen.dart`) n'avait aucune limite de tentatives — contrairement au PIN, corrigé le 2026-12-14 (KALIX-F00401–00450) — ce qui permettait de le tester indéfiniment pour contourner la protection anti-force-brute. Corrigé en lui faisant partager le même compteur d'échecs et la même temporisation persistée que le PIN.
 - Testé (`test/security_flow_test.dart`) : 4 codes faux puis blocage au 5e, et vérification que le bon PIN ne contourne pas ce verrouillage partagé. Documenté dans `docs/KNOWN_ISSUES.md`.

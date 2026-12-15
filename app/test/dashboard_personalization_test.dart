@@ -88,4 +88,38 @@ void main() {
 
     expect(find.text('Revenus et dépenses'), findsNothing);
   });
+
+  testWidgets(
+      '"forecast" choisi au questionnaire affiche la carte Prévisions (KALIX-F07651–07700)',
+      (tester) async {
+    await tester.runAsync(() async {
+      await _saveProfile({'spending', 'goals', 'recent-transactions', 'alerts', 'forecast'});
+      await tester.pumpWidget(MaterialApp(
+        home: DashboardPage(period: PeriodState(), onNavigate: (_) {}),
+      ));
+      await tester.pump();
+      await Future.delayed(const Duration(milliseconds: 300));
+      await tester.pump();
+    });
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Prévisions de fin de mois'), findsOneWidget);
+  });
+
+  testWidgets(
+      '"forecast" retiré au questionnaire masque la carte Prévisions',
+      (tester) async {
+    await tester.runAsync(() async {
+      await _saveProfile({'spending', 'goals', 'recent-transactions', 'alerts'});
+      await tester.pumpWidget(MaterialApp(
+        home: DashboardPage(period: PeriodState(), onNavigate: (_) {}),
+      ));
+      await tester.pump();
+      await Future.delayed(const Duration(milliseconds: 300));
+      await tester.pump();
+    });
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Prévisions de fin de mois'), findsNothing);
+  });
 }

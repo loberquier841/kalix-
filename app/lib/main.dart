@@ -53,7 +53,9 @@ import 'services/payment_service.dart';
 import 'services/secure_key_store.dart';
 import 'services/security_service.dart';
 import 'services/recurring_rule_service.dart';
+import 'services/statistics_service.dart';
 import 'services/user_profile_service.dart';
+import 'models/money.dart';
 import 'state/period_state.dart';
 import 'theme/tena_app_theme.dart';
 import 'theme/tena_theme.dart';
@@ -2048,6 +2050,15 @@ class _DashboardPageState extends State<DashboardPage> {
                     const SizedBox(height: TenaSpacing.xl),
                   ],
 
+                  // KALIX : la carte « forecast » était proposée au
+                  // questionnaire de démarrage et enregistrée dans le profil
+                  // sans qu'aucune section du tableau de bord n'y corresponde
+                  // (constaté 2026-12-13, corrigé 2026-12-15).
+                  if (_showCard('forecast')) ...[
+                    _forecastSection(summary),
+                    const SizedBox(height: TenaSpacing.xl),
+                  ],
+
                   _bottomColumns(context, summary),
 
                   const SizedBox(height: TenaSpacing.xl),
@@ -2382,6 +2393,83 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
+  /// Section « Prévisions de fin de mois » : extrapolation du mois
+  /// sélectionné à partir de la moyenne journalière réellement constatée
+  /// (même moteur que la page Statistiques, [StatisticsService.projectMonth]).
+  /// Aucune projection n'est inventée pour un mois qui n'a pas commencé.
+  Widget _forecastSection(FinanceSummary summary) {
+    final projection = StatisticsService.projectMonth(
+      month: widget.period.selectedMonth,
+      incomeCents: Money.fromEuros(summary.income).cents,
+      expenseCents: Money.fromEuros(summary.expenses).cents,
+    );
+
+    if (projection.status == ProjectionStatus.noData) {
+      return const SizedBox.shrink();
+    }
+
+    final isRealized = projection.status == ProjectionStatus.realized;
+    final projectedBalance = isRealized
+        ? projection.balanceCents
+        : projection.projectedBalanceCents;
+
+    return TenaCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Prévisions de fin de mois',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                ),
+              ),
+              Text(
+                isRealized
+                    ? 'Mois échu'
+                    : '${projection.totalDays - projection.elapsedDays} j. restants',
+                style: const TextStyle(fontSize: 12, color: TenaColors.textTertiary),
+              ),
+            ],
+          ),
+          const SizedBox(height: TenaSpacing.md),
+          Row(
+            children: [
+              Expanded(
+                child: _ForecastStat(
+                  label: isRealized ? 'Dépenses réalisées' : 'Dépenses projetées',
+                  value: tenaMoney(
+                    Money.fromCents(
+                      isRealized ? projection.expenseCents : projection.projectedExpenseCents,
+                    ).euros,
+                  ),
+                  color: TenaColors.danger,
+                ),
+              ),
+              const SizedBox(width: TenaSpacing.md),
+              Expanded(
+                child: _ForecastStat(
+                  label: isRealized ? 'Solde réalisé' : 'Solde projeté',
+                  value: tenaMoney(Money.fromCents(projectedBalance).euros),
+                  color: projectedBalance >= 0 ? TenaColors.success : TenaColors.danger,
+                ),
+              ),
+            ],
+          ),
+          if (!isRealized) ...[
+            const SizedBox(height: TenaSpacing.sm),
+            Text(
+              'Extrapolation indicative sur la base des '
+              '${projection.elapsedDays} jours déjà écoulés — non contractuelle.',
+              style: const TextStyle(fontSize: 11, color: TenaColors.textTertiary),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   /// Section « Objectifs » : aperçu des objectifs en cours.
   ///
   /// Les données proviennent de [GoalService] : aucun objectif n'est
@@ -2621,6 +2709,41 @@ class _AlertRow extends StatelessWidget {
 }
 
 /// Apercu d'un objectif dans le tableau de bord.
+/// Une statistique compacte (libellé + montant) de la section prévisions.
+class _ForecastStat extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color color;
+
+  const _ForecastStat({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(fontSize: 12, color: TenaColors.textSecondary),
+        ),
+        const SizedBox(height: 2),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            value,
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: color),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _GoalPreviewRow extends StatelessWidget {
   final String name;
   final double saved;

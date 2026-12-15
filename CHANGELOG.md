@@ -2,6 +2,11 @@
 
 Format : date — description. Les versions publiées seront ajoutées avec leur numéro.
 
+## 2026-12-15 — App : la carte « Prévisions de fin de mois » du tableau de bord fonctionne enfin
+- **Bug corrigé** (KALIX-F07651–07700) : le questionnaire de démarrage proposait de garder la carte `forecast`, et l'enregistrait, mais `DashboardPage` n'avait aucune section correspondante — le choix de l'utilisateur n'avait jamais d'effet (constaté le 2026-12-13, en auditant toutes les cartes du questionnaire). Corrigé en ajoutant une vraie section au tableau de bord, qui réutilise `StatisticsService.projectMonth` (même moteur que la page Statistiques) : extrapolation sur la moyenne journalière déjà écoulée, rien n'est inventé pour un mois à venir.
+- Testé (`test/dashboard_personalization_test.dart`, 2 nouveaux tests) : la carte apparaît avec `forecast` choisi, disparaît sans. Documenté dans `docs/KNOWN_ISSUES.md`.
+- Vérifié : `flutter analyze` 44 (identique), `flutter test` 433 réussis (2 nouveaux tests).
+
 ## 2026-12-15 — App : `SecurePairingService` (appairage Wi-Fi local, sans serveur) corrigé — 4 bugs qui le rendaient inutilisable
 - **Bugs corrigés** (KALIX-F00701–00750) : en évaluant une piste de synchronisation locale sans serveur (Loïs n'a pas de budget pour héberger quoi que ce soit), trouvé que `SecurePairingService` — jamais appelé nulle part — plantait en réalité au premier appel : singleton qui se référence lui-même (débordement de pile), code d'appairage généré comme du texte concaténé au lieu d'un nombre, stocké dans un magasin que `CryptoPairingService` ne lit jamais, clé publique Ed25519 toujours vide (rejetée), utilisateur jamais transmis. Corrigé en unifiant le magasin du code d'appairage (délégué à `LocalSyncService`) et en exigeant la vraie clé publique distante.
 - Testé de bout en bout (`test/connect/secure_pairing_service_test.dart`) avec une vraie paire de clés Ed25519 : génération du code, appairage complet, appareil retrouvé dans la liste, révocation. Documenté dans `docs/KNOWN_ISSUES.md`.

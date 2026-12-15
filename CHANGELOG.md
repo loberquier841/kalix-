@@ -2,6 +2,12 @@
 
 Format : date — description. Les versions publiées seront ajoutées avec leur numéro.
 
+## 2026-12-15 — App : `StatisticsService` (moteur des prévisions) testé directement — aucun bug trouvé
+- Le cahier des charges transmis par Loïs demande explicitement de tester les cas limites de dates (années bissextiles, changement d'année, fuseaux). `StatisticsService` n'avait jusqu'ici aucun test direct (signalé dans `docs/FUNCTIONAL_CATALOGUE.md`), alors qu'il sert à la fois la page Statistiques et, depuis aujourd'hui, la carte « Prévisions » du tableau de bord.
+- 15 nouveaux tests (`test/services/statistics_service_test.dart`) : `daysInMonth` sur années bissextiles (2024, 2028) et non bissextiles (2025, 2100), `monthKey`/`monthFromKey` autour du changement d'année (décembre → janvier, le cas qui aurait pu déborder), `elapsedDays` et `projectMonth` sur mois passé/en cours/futur, y compris une projection sur février bissextile.
+- **Résultat : aucun bug trouvé.** Le code gère déjà correctement ces cas (`DateTime(year, month+1, 0).day` calcule nativement les bons jours de mois). Ce lot est donc de la vérification, pas une correction.
+- Vérifié : `flutter analyze` 44 (identique), `flutter test` 448 réussis (15 nouveaux tests).
+
 ## 2026-12-15 — App : la carte « Prévisions de fin de mois » du tableau de bord fonctionne enfin
 - **Bug corrigé** (KALIX-F07651–07700) : le questionnaire de démarrage proposait de garder la carte `forecast`, et l'enregistrait, mais `DashboardPage` n'avait aucune section correspondante — le choix de l'utilisateur n'avait jamais d'effet (constaté le 2026-12-13, en auditant toutes les cartes du questionnaire). Corrigé en ajoutant une vraie section au tableau de bord, qui réutilise `StatisticsService.projectMonth` (même moteur que la page Statistiques) : extrapolation sur la moyenne journalière déjà écoulée, rien n'est inventé pour un mois à venir.
 - Testé (`test/dashboard_personalization_test.dart`, 2 nouveaux tests) : la carte apparaît avec `forecast` choisi, disparaît sans. Documenté dans `docs/KNOWN_ISSUES.md`.

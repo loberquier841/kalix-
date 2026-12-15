@@ -81,6 +81,15 @@ Sur instruction de Loïs (« faire l'app »), `flutter_llama` 1.2.1 est retiré 
 - DEC-011 (versions) : SemVer `x.y.z+build`, tags annotés, CHANGELOG, artefacts sur GitHub Releases après accord.
 - DEC-008 (design) : un seul système de tokens ; palette noir profond, anthracite, blanc, gris clair, or discret ; Outfit / Work Sans / Fira Code.
 
+### DEC-039 | 2026-12-15 | ACTIVE | Cahier des charges KALIX V3 (80 lots) adopté comme référence de priorité, sans dupliquer la documentation existante
+Loïs a transmis `KALIX_Cahier_des_Charges_MAITRE_V3_Complet.docx` (identique en deux exemplaires, même hash) : vision, architecture cible, 80 lots ordonnés par dépendance, et une annexe V3 (NFC, connecteurs bancaires, moteur d'automatisation, parcours écran par écran, matrice de tests). Lu en entier.
+
+Ce document décrit une **cible**, pas un état constaté — il le dit lui-même (« il ne prouve pas que ces fonctions existent déjà »). Il ne remplace donc aucune décision ni aucun document déjà en vigueur ; il sert de grille de priorité et de check-list de complétude pour le travail déjà en cours (audit → correction vérifiée → test → documentation), qui suit déjà sa méthode (jamais de résultat de test inventé, jamais de fonction présentée comme opérationnelle sans preuve, aucun `git reset`/`clean`/`commit`/`push` sans autorisation précise).
+
+**Décision : ne pas créer les fichiers `docs/SYNC_PROTOCOL.md`, `docs/DATA_MODEL.md` ni `docs/SESSION_HANDOFF.md` que le document suggère.** CLAUDE.md fixe déjà la structure documentaire du dépôt (« une information = un seul endroit ») : l'architecture et le modèle de données vont dans `docs/ARCHITECTURE.md`, la sécurité (y compris le protocole de sync) dans `SECURITY.md`, l'avancement dans `docs/ROADMAP.md`/`docs/SPECIFICATIONS.md`. Créer des fichiers parallèles fragmenterait l'information plutôt que de la centraliser. Si le protocole de synchronisation devient suffisamment détaillé pour mériter son propre fichier, il sera ajouté à la table de CLAUDE.md, pas créé silencieusement.
+
+Priorité confirmée par ce document et déjà suivie sans qu'il soit nécessaire de le relire à chaque session : intégrité des données > sécurité > synchronisation Mac-Android > modules financiers > automatisations > IA locale > UX > autres plateformes. Les 80 lots ne seront pas traités comme 80 tâches mécaniques à cocher une par une (ce serait du théâtre, contraire à l'esprit du document lui-même : « ne jamais annoncer tout terminé si seuls des documents ou écrans ont été créés ») ; le vrai travail (ex. correction de `SecurePairingService`, carte « Prévisions de fin de mois ») continue d'être rattaché aux identifiants réels de `docs/FUNCTIONAL_CATALOGUE.md`.
+
 ## Décisions ouvertes
 | # | Sujet | Options | Recommandation |
 |---|---|---|---|

@@ -7,6 +7,7 @@ import 'package:kalix/services/security_service.dart';
 /// Service en mémoire : aucun plugin système n'est sollicité.
 class _FakeSecurity extends SecurityService {
   String? pin;
+  String? backupCode;
   bool biometricsOn;
   bool biometricAvailable;
   bool biometricResult;
@@ -20,6 +21,7 @@ class _FakeSecurity extends SecurityService {
   _FakeSecurity({
     Map<String, String>? lockoutState,
     this.pin,
+    this.backupCode,
     this.biometricsOn = false,
     this.biometricAvailable = false,
     this.biometricResult = false,
@@ -82,7 +84,13 @@ class _FakeSecurity extends SecurityService {
   Future<bool> canUseBiometrics() async => biometricAvailable;
 
   @override
-  Future<bool> hasBackupCode() async => false;
+  Future<bool> hasBackupCode() async => backupCode != null && backupCode!.isNotEmpty;
+
+  @override
+  Future<void> setBackupCode(String code) async => backupCode = code;
+
+  @override
+  Future<bool> verifyBackupCode(String code) async => backupCode == code;
 
   @override
   Future<String> biometricLabel() async => 'Empreinte digitale';
@@ -284,6 +292,61 @@ void main() {
       await tester.tap(find.text('Déverrouiller'));
       await _pumpUi(tester);
 
+      expect(unlocked, isFalse);
+      expect(find.textContaining('Trop de tentatives'), findsOneWidget);
+    });
+
+    testWidgets(
+        'le code de secours partage la temporisation du PIN et se bloque après 5 échecs (KALIX-F00901–00950)',
+        (tester) async {
+      _configureView(tester);
+      final security = _FakeSecurity(pin: '1234', backupCode: 'ABCD1234');
+      var unlocked = false;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: LockScreen(
+            securityService: security,
+            onUnlocked: () => unlocked = true,
+          ),
+        ),
+      );
+      await _pumpUi(tester);
+
+      Future<void> tryWrongBackupCode() async {
+        await tester.tap(find.text('Utiliser un code de secours'));
+        await _pumpUi(tester);
+        await tester.enterText(
+          find.descendant(
+              of: find.byType(AlertDialog), matching: find.byType(TextField)),
+          'mauvais',
+        );
+        await tester.tap(find.descendant(
+            of: find.byType(AlertDialog), matching: find.text('Déverrouiller')));
+        await _pumpUi(tester);
+      }
+
+      // Avant le correctif, le code de secours n'avait aucune limite de
+      // tentatives : seul le compteur du PIN se bloquait, jamais celui-ci.
+      for (var i = 0; i < 4; i++) {
+        await tryWrongBackupCode();
+        expect(find.text('Code incorrect'), findsOneWidget);
+        await tester.tap(find.descendant(
+            of: find.byType(AlertDialog), matching: find.text('Annuler')));
+        await _pumpUi(tester);
+      }
+
+      // 5e échec : la même temporisation que le PIN se déclenche désormais,
+      // et le dialogue se ferme automatiquement.
+      await tryWrongBackupCode();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.textContaining('Trop de tentatives'), findsOneWidget);
+
+      // Le bon PIN ne contourne pas la temporisation déclenchée par le code
+      // de secours : les deux partagent le même compteur.
+      await tester.enterText(find.byType(TextField), '1234');
+      await tester.tap(find.text('Déverrouiller'));
+      await _pumpUi(tester);
       expect(unlocked, isFalse);
       expect(find.textContaining('Trop de tentatives'), findsOneWidget);
     });

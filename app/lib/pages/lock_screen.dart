@@ -157,8 +157,21 @@ class _LockScreenState extends State<LockScreen> {
     });
   }
 
+  /// KALIX-F00901–00950 : le code de secours n'avait aucune limite de
+  /// tentatives (contrairement au PIN) — un attaquant avec accès physique
+  /// pouvait l'essayer indéfiniment. Partage désormais le même compteur et la
+  /// même temporisation persistée que le PIN (`SecurityService`), pour
+  /// qu'on ne puisse pas contourner la protection anti-force-brute en
+  /// passant par le code de secours.
   Future<void> _unlockWithBackupCode() async {
     if (_busy) return;
+
+    if (_lockoutUntil != null && DateTime.now().isBefore(_lockoutUntil!)) {
+      final secondsLeft = _lockoutUntil!.difference(DateTime.now()).inSeconds + 1;
+      setState(() => _error = 'Trop de tentatives. Réessaie dans $secondsLeft s.');
+      return;
+    }
+
     final code = await showDialog<String>(
       context: context,
       builder: (ctx) {
@@ -179,7 +192,16 @@ class _LockScreenState extends State<LockScreen> {
                   final ok = await _security.verifyBackupCode(c.text);
                   if (!ctx.mounted) return;
                   if (ok) {
+                    await _security.resetFailedPinAttempts();
+                    if (!ctx.mounted) return;
                     Navigator.pop(ctx, c.text);
+                    return;
+                  }
+                  final lockoutUntil = await _security.recordFailedPinAttempt();
+                  if (!ctx.mounted) return;
+                  _lockoutUntil = lockoutUntil;
+                  if (lockoutUntil != null) {
+                    Navigator.pop(ctx, null);
                   } else {
                     setS(() => err = 'Code incorrect');
                   }
@@ -191,7 +213,19 @@ class _LockScreenState extends State<LockScreen> {
         });
       },
     );
-    if (code != null && mounted) widget.onUnlocked();
+
+    if (!mounted) return;
+
+    if (code != null) {
+      _lockoutUntil = null;
+      widget.onUnlocked();
+      return;
+    }
+
+    if (_lockoutUntil != null) {
+      final sec = _lockoutUntil!.difference(DateTime.now()).inSeconds + 1;
+      setState(() => _error = 'Trop de tentatives. Attente de $sec s requise.');
+    }
   }
 
   @override

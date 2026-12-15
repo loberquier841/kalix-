@@ -382,7 +382,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
     await _loadFilterData();
   }
 
-  /// Apprentissage local (KALIX-F13501–13550) : quand l'utilisateur corrige
+  /// Apprentissage local (KALIX-F06801–06850) : quand l'utilisateur corrige
   /// manuellement la catégorie d'une transaction, une règle est mémorisée
   /// pour que les prochaines opérations similaires soient catégorisées
   /// automatiquement. Aucune donnée ne quitte l'appareil.
@@ -1038,6 +1038,25 @@ class _TransactionDialogState extends State<_TransactionDialog> {
     if (!_formKey.currentState!.validate()) return;
 
     final amount = double.parse(_amountController.text.replaceAll(',', '.'));
+    final notes = _notesController.text.trim();
+
+    // Les règles de validation d'une catégorie (montant min/max, note
+    // obligatoire, types autorisés) n'étaient appliquées que dans la feuille
+    // de saisie rapide : ce dialogue (seul chemin pour modifier une
+    // transaction existante) les ignorait entièrement, rendant les règles
+    // contournables selon l'écran utilisé.
+    final validationError = _selectedCategory?.validationRules
+        ?.validateTransaction(
+          amountCents: (amount * 100).round(),
+          type: _type,
+          notes: notes,
+        );
+    if (validationError != null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(validationError)));
+      return;
+    }
 
     final transaction = Transaction(
       id:
@@ -1052,7 +1071,7 @@ class _TransactionDialogState extends State<_TransactionDialog> {
       transferAccountId:
           _type == TransactionType.transfer ? _transferAccountId : null,
       isReconciled: _isReconciled,
-      notes: _notesController.text.trim(),
+      notes: notes,
       // Une transaction supprimée puis restaurée conserve son état d'origine :
       // sans cela, la ré-enregistrement la ferait repasser pour supprimée.
       isDeleted: widget.transaction?.isDeleted ?? false,

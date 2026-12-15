@@ -395,7 +395,7 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
     if (!mounted) return;
 
     // Application du moteur de catégorisation automatique, règles apprises
-    // localement incluses (KALIX-F13501–13550), sans écraser les catégories
+    // localement incluses (KALIX-F06801–06850), sans écraser les catégories
     // manuelles.
     final ruleService = await DatabaseService.instance
         .buildRuleService(userId: AppScope.activeUserId);

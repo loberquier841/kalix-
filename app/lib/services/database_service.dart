@@ -442,7 +442,7 @@ class DatabaseService {
   }
 
   /// v16 — règles de catégorisation apprises localement à partir des
-  /// corrections manuelles de l'utilisateur (KALIX-F13501–13550). Aucune
+  /// corrections manuelles de l'utilisateur (KALIX-F06801–06850). Aucune
   /// donnée n'est envoyée à distance : l'apprentissage reste local.
   Future<void> _createCategoryRulesSchema(Database db) async {
     await db.execute('''

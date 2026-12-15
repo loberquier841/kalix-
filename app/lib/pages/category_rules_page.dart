@@ -6,7 +6,7 @@ import '../services/transaction_rule_service.dart';
 import '../theme/tena_theme.dart';
 import '../widgets/tena_card.dart';
 
-/// Règles de catégorisation automatique (catalogue KALIX-F13501–13550).
+/// Règles de catégorisation automatique (catalogue KALIX-F06801–06850).
 ///
 /// Liste les règles système (fixes, non supprimables) et les règles apprises
 /// localement à partir des corrections manuelles de l'utilisateur, avec la

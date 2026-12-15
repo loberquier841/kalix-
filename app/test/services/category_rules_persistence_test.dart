@@ -12,7 +12,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart' hide Transaction;
 
 import '../helpers/memory_key_store.dart';
 
-/// Catalogue KALIX-F13501–13550 : `TransactionRuleService.learnFromCorrection`
+/// Catalogue KALIX-F06801–06850 : `TransactionRuleService.learnFromCorrection`
 /// existait depuis longtemps mais n'était jamais appelé ni persisté — aucune
 /// règle n'était donc réellement apprise avant le 2026-12-14. Vérifie que les
 /// règles apprises survivent en base et sont réellement utilisées par

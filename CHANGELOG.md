@@ -2,6 +2,13 @@
 
 Format : date — description. Les versions publiées seront ajoutées avec leur numéro.
 
+## 2026-12-15 — App : les plafonds de dépenses par catégorie étaient contournables en modifiant une transaction
+- **Bug corrigé** (KALIX-F07801–07850) : le dialogue complet « Nouvelle transaction / Modifier la transaction » (`_TransactionDialog`, seul moyen de modifier une transaction existante) n'appliquait jamais les règles de validation d'une catégorie (montant max, note obligatoire, types autorisés) — seule la feuille de saisie rapide les appliquait. Un plafond réglé par l'utilisateur pouvait donc être contourné en modifiant une transaction plutôt qu'en la créant.
+- Corrigé en appelant la même validation (`CategoryValidationRules.validateTransaction`) dans `_save()` du dialogue complet, avec le même message d'erreur.
+- En passant, corrigé 5 identifiants de catalogue invalides laissés dans des commentaires de code (`KALIX-F13501–13550`, inventé par erreur le 2026-12-14) : remplacés par le vrai identifiant `KALIX-F06801–06850`.
+- Testé (`test/pages/transactions_page_category_validation_test.dart`) : un montant dépassant le plafond de la catégorie est refusé, rien n'est inséré en base. Documenté dans `docs/KNOWN_ISSUES.md`.
+- Vérifié : `flutter analyze` 44 (identique), `flutter test` 449 réussis (1 nouveau test).
+
 ## 2026-12-15 — App : `StatisticsService` (moteur des prévisions) testé directement — aucun bug trouvé
 - Le cahier des charges transmis par Loïs demande explicitement de tester les cas limites de dates (années bissextiles, changement d'année, fuseaux). `StatisticsService` n'avait jusqu'ici aucun test direct (signalé dans `docs/FUNCTIONAL_CATALOGUE.md`), alors qu'il sert à la fois la page Statistiques et, depuis aujourd'hui, la carte « Prévisions » du tableau de bord.
 - 15 nouveaux tests (`test/services/statistics_service_test.dart`) : `daysInMonth` sur années bissextiles (2024, 2028) et non bissextiles (2025, 2100), `monthKey`/`monthFromKey` autour du changement d'année (décembre → janvier, le cas qui aurait pu déborder), `elapsedDays` et `projectMonth` sur mois passé/en cours/futur, y compris une projection sur février bissextile.

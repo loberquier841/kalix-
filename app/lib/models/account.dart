@@ -14,7 +14,8 @@ enum AccountType {
   cash('Espèces'),
   creditCard('Carte de crédit'),
   investment('Investissement'),
-  loan('Prêt / crédit');
+  loan('Prêt / crédit'),
+  termDeposit('Compte à terme');
 
   const AccountType(this.label);
 

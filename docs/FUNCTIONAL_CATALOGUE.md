@@ -9,10 +9,10 @@ Revue domaine par domaine de `app/lib/` et `app/test/` (copie de travail de `kal
 |---|---|---|---|---|---|
 | Comptes, identité et accès (F00001–01000) | 20 | 2 | 7 | 0 | 11 |
 | Plateformes et intégration système (F01001–03000) | 40 | 1 | 22 | 0 | 17 |
-| Banque (F03001–05000) | 40 | 5 | 26 | 0 | 9 |
+| Banque (F03001–05000) | 40 | 5 | 27 | 0 | 8 |
 | Comptes et transactions (F05001–07000) | 40 | 15 | 11 | 0 | 14 |
 | Budgets et catégories (F07001–08000) | 20 | 7 | 3 | 0 | 10 |
-| **Total** | **160** | **30 (18,8 %)** | **69 (43,1 %)** | **0 (0 %)** | **61 (38,1 %)** |
+| **Total** | **160** | **30 (18,8 %)** | **70 (43,8 %)** | **0 (0 %)** | **60 (37,5 %)** |
 
 À retenir :
 - Le **socle local** fonctionne : profil, saisie/modification/suppression/restauration des transactions, transferts, récurrences, import CSV/XLSX/OFX/QIF/CAMT avec doublons, justificatifs, budgets mensuels et par catégorie, catégories personnalisées, alertes de dépassement internes.
@@ -137,7 +137,7 @@ Chemins relatifs à `app/` (`../` = racine du dépôt). « Preuves » = fichiers
 | 80 | KALIX-F03951–04000 | Gestion des comptes épargne bancaires | **INCOMPLET** | `lib/models/account.dart` (`AccountType.savings`) | Type local seulement, sans lien bancaire opérationnel. |
 | 81 | KALIX-F04001–04050 | Gestion des cartes bancaires | **INCOMPLET** | `lib/pages/wallet_page.dart`, `lib/services/wallet_service.dart`, `lib/models/banking/bank_card.dart` | Fiche « Moyen de paiement (suivi) » dans le Portefeuille ; table `bank_cards` inutilisée par l'UI ; aucun lien carte ↔ compte ↔ opérations. |
 | 82 | KALIX-F04051–04100 | Gestion des comptes courants | **INCOMPLET** | `lib/pages/banking_page.dart` (`_addAccount`, bouton « Gérer les comptes »), `lib/pages/accounts_page.dart`, `lib/services/account_service.dart` | Création, consultation, modification, archivage et restauration accessibles depuis l'écran Comptes (**corrigé le 2026-12-13**, testé : `banking_page_test.dart`) ; reste incomplet par rapport à une vraie gestion bancaire (pas de co-titulaire, pas de lien temps réel avec la banque). |
-| 83 | KALIX-F04101–04150 | Gestion des comptes à terme | **ABSENT** | — | Aucun type de compte à terme. |
+| 83 | KALIX-F04101–04150 | Gestion des comptes à terme | **INCOMPLET** | `lib/models/account.dart` (`AccountType.termDeposit`), `lib/pages/accounts_page.dart` | Ajouté le 2026-12-15 : type « Compte à terme » sélectionnable et son icône propre. Reste incomplet : pas de date d'échéance, de taux ni de blocage des retraits — simple étiquette pour l'instant, comme les autres types de compte. |
 | 84 | KALIX-F04151–04200 | Gestion des crédits bancaires | **INCOMPLET** | `lib/models/account.dart` (`loan`, `creditCard`), `lib/pages/patrimoine_page.dart` (passifs « Prêt », « Crédit ») | Saisie d'un encours ; aucun échéancier, taux ni capital restant dû. |
 | 85 | KALIX-F04201–04250 | Gestion des prêts immobiliers | **INCOMPLET** | `lib/pages/patrimoine_page.dart` (passif « Prêt ») | Uniquement un montant de dette générique ; aucun tableau d'amortissement. |
 | 86 | KALIX-F04251–04300 | Gestion des découverts | **INCOMPLET** | `lib/services/notification_service.dart` (`checkNegativeBalance`), `lib/pages/notifications_page.dart` | Corrigé le 2026-12-14 : l'alerte de solde négatif se déclenche enfin (elle existait depuis toujours mais n'était appelée nulle part). Reste absent : pas d'autorisation de découvert par compte. |

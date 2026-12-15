@@ -283,6 +283,8 @@ class _AccountsPageState extends State<AccountsPage> {
         return Icons.trending_up_outlined;
       case AccountType.loan:
         return Icons.remove_circle_outlined;
+      case AccountType.termDeposit:
+        return Icons.hourglass_bottom_outlined;
     }
   }
 

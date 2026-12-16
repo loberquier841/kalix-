@@ -6,6 +6,7 @@ import 'transaction_documents_page.dart';
 import '../models/account.dart';
 import '../models/category.dart';
 import '../models/transaction.dart';
+import '../services/spending_cap_service.dart';
 import '../services/account_service.dart';
 import '../services/app_scope.dart';
 import '../services/csv_file_service.dart';
@@ -367,10 +368,25 @@ class _TransactionsPageState extends State<TransactionsPage> {
   }
 
   Future<void> _addTransaction() async {
-    final result = await showDialog<Transaction>(
+    var result = await showDialog<Transaction>(
       context: context,
       builder: (context) => const _TransactionDialog(),
     );
+
+    // Plafond bloquant : le formulaire revient rempli, pour corriger.
+    while (result != null) {
+      final blocked =
+          await SpendingCapService.check(result, userId: AppScope.activeUserId);
+      if (!mounted) return;
+      if (blocked == null) break;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(blocked)));
+      final draft = result;
+      result = await showDialog<Transaction>(
+        context: context,
+        builder: (context) => _TransactionDialog(draft: draft),
+      );
+    }
 
     if (result == null) return;
 
@@ -401,6 +417,15 @@ class _TransactionsPageState extends State<TransactionsPage> {
         );
         return;
       }
+    }
+
+    final blocked =
+        await SpendingCapService.check(result, userId: AppScope.activeUserId);
+    if (blocked != null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(blocked)));
+      return;
     }
 
     await _database.updateTransaction(result, userId: AppScope.activeUserId);
@@ -634,6 +659,14 @@ class _TransactionsPageState extends State<TransactionsPage> {
       notes: transaction.notes,
       tags: transaction.tags,
     );
+    final blocked =
+        await SpendingCapService.check(copy, userId: AppScope.activeUserId);
+    if (blocked != null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(blocked)));
+      return;
+    }
     await _database.insertTransaction(copy, userId: AppScope.activeUserId);
     await _loadTransactions();
 

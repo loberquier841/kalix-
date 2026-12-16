@@ -2,6 +2,9 @@
 
 Chaque entrée indique comment elle a été constatée. Priorité : P0 bloquant, P1 important, P2 dette.
 
+## Corrigé (2026-12-16) — dates des relevés QIF inversées
+Une date `05/12/2026` était importée au 12 mai. Les relevés QIF importés avant ce correctif peuvent contenir des opérations mal datées, à vérifier.
+
 ## Synchronisation automatique : limites (2026-12-16)
 
 - Non synchronisés : catégories personnalisées, récurrences, règles de catégorisation, documents, réglages.

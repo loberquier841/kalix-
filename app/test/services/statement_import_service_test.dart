@@ -136,4 +136,25 @@ PSalaire
       if (dir.existsSync()) await dir.delete(recursive: true);
     }
   });
+
+  group('dates QIF des banques françaises', () {
+    List<DateTime> dates(List<String> raw) => StatementImportService.parse(
+          '!Type:Bank\n${[for (final d in raw) 'D$d\nT-12,50\nPCARTE\n^'].join('\n')}',
+          fileName: 'releve.qif',
+        ).entries.map((e) => e.date).toList();
+
+    test('une date ambiguë se lit jour/mois', () {
+      expect(dates(['05/12/2026']), [DateTime(2026, 12, 5)]);
+    });
+
+    test('un jour supérieur à 12 ailleurs dans le fichier confirme jour/mois', () {
+      expect(dates(['03/11/2026', '28/11/2026']),
+          [DateTime(2026, 11, 3), DateTime(2026, 11, 28)]);
+    });
+
+    test('un fichier manifestement américain reste mois/jour', () {
+      expect(dates(['11/03/2026', '11/28/2026']),
+          [DateTime(2026, 11, 3), DateTime(2026, 11, 28)]);
+    });
+  });
 }

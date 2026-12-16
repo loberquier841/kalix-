@@ -8,6 +8,8 @@ import 'package:sqflite/sqflite.dart' show databaseFactory;
 
 import '../app_info.dart';
 import 'category_rules_page.dart';
+import '../services/spending_cap_service.dart';
+import '../services/app_scope.dart';
 import '../services/appearance_service.dart';
 import '../services/notification_service.dart';
 import '../services/payment_service.dart';
@@ -51,6 +53,7 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _loading = true;
   bool _hasLock = false;
   Set<NotificationKind> _mutedKinds = {};
+  bool _blockingCaps = false;
   String? _dataPath;
   String? _databasePath;
 
@@ -81,6 +84,12 @@ class _SettingsPageState extends State<SettingsPage> {
       mutedKinds = {};
     }
 
+    var blockingCaps = false;
+    try {
+      blockingCaps =
+          await SpendingCapService.isEnabled(userId: AppScope.activeUserId);
+    } catch (_) {}
+
     String? dataPath;
 
     try {
@@ -105,6 +114,7 @@ class _SettingsPageState extends State<SettingsPage> {
     setState(() {
       _hasLock = hasLock;
       _mutedKinds = mutedKinds;
+      _blockingCaps = blockingCaps;
       _dataPath = dataPath;
       _databasePath = databasePath;
       _loading = false;
@@ -498,6 +508,20 @@ class _SettingsPageState extends State<SettingsPage> {
                   if (mounted) setState(() => _mutedKinds = muted);
                 },
               ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Bloquer au-delà d’un plafond'),
+              subtitle: const Text(
+                'Refuse une dépense saisie à la main si elle dépasse un plafond '
+                'semaine ou année. Les imports ne sont pas bloqués.',
+              ),
+              value: _blockingCaps,
+              onChanged: (enabled) async {
+                await SpendingCapService.setEnabled(enabled,
+                    userId: AppScope.activeUserId);
+                if (mounted) setState(() => _blockingCaps = enabled);
+              },
+            ),
           ],
         ),
       ),

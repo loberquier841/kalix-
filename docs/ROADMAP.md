@@ -31,7 +31,7 @@ Travail non-stop, un lot à la fois, chaque lot sur un chantier différent pour 
 - [x] `getAccountBalanceHistory` ignorait les remboursements (corrigé 2026-12-16)
 - [x] Même oubli des remboursements dans 4 services réellement utilisés (corrigé 2026-12-16)
 - [x] « Reports de budget » — ajouté 2026-12-16, limité au seul mois précédent (pas de chaînage multi-mois)
-- [ ] Plafond de dépenses « bloquant » (empêcher réellement de dépasser, pas seulement avertir)
+- [x] Plafond de dépenses « bloquant » : réglage facultatif sur les plafonds semaine/année, saisie manuelle (2026-12-16)
 - [ ] Compte à terme : champs échéance / taux / blocage de retrait manquants
 - [x] Sous-catégories, un niveau (2026-12-16) ; totaux par parent restent à faire
 - [x] Étiquettes de transaction — saisie, recherche, sauvegarde (2026-12-16) ; filtre dédié et export CSV restent à faire

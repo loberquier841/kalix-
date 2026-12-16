@@ -7,7 +7,9 @@ import '../models/transaction.dart';
 import '../services/account_service.dart';
 import '../services/app_scope.dart';
 import '../services/category_repository.dart';
+import '../services/database_service.dart';
 import '../services/recurring_rule_service.dart';
+import '../services/subscription_suggestion_service.dart';
 
 class _RuleDraft {
   final String name;
@@ -71,6 +73,86 @@ class _RecurringPageState extends State<RecurringPage> {
       _accounts = accounts;
       _loading = false;
     });
+  }
+
+  Future<void> _findSubscriptions() async {
+    final userId = AppScope.activeUserId;
+    final suggestions = SubscriptionSuggestionService.suggest(
+      transactions:
+          await DatabaseService.instance.getTransactions(userId: userId),
+      rules: await RecurringRuleService.instance.getRules(userId: userId),
+      now: DateTime.now(),
+    );
+    if (!mounted) return;
+    String date(DateTime d) => '${d.day.toString().padLeft(2, '0')}/'
+        '${d.month.toString().padLeft(2, '0')}/${d.year}';
+    final added = <SubscriptionSuggestion>{};
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Abonnements repérés'),
+          content: SizedBox(
+            width: 480,
+            child: suggestions.isEmpty
+                ? const Text('Aucun nouvel abonnement repéré. Il faut au moins '
+                    'deux paiements semblables, sur deux mois différents.')
+                : SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Text('Une fois ajouté, KALIX crée la dépense tout '
+                            'seul à chaque échéance. Si tu importes aussi tes '
+                            'relevés bancaires, elle apparaîtrait deux fois.'),
+                        for (final s in suggestions)
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(s.name),
+                            subtitle: Text('${_formatAmount(s.amountCents)} · '
+                                '${s.frequency.label} · prochaine le '
+                                '${date(s.nextDate)}'),
+                            trailing: added.contains(s)
+                                ? const Icon(Icons.check)
+                                : IconButton(
+                                    tooltip: 'Ajouter',
+                                    icon: const Icon(Icons.add_circle_outline),
+                                    onPressed: () async {
+                                      setDialogState(() => added.add(s));
+                                      await RecurringRuleService.instance.add(
+                                        name: s.name,
+                                        amountCents: s.amountCents,
+                                        category: s.category,
+                                        type: TransactionType.expense,
+                                        frequency: s.frequency,
+                                        startDate: s.nextDate,
+                                        dayOfMonth: s.frequency ==
+                                                RecurrenceFrequency.weekly
+                                            ? null
+                                            : s.nextDate.day,
+                                        dayOfWeek: s.frequency ==
+                                                RecurrenceFrequency.weekly
+                                            ? s.nextDate.weekday
+                                            : null,
+                                        userId: userId,
+                                      );
+                                    },
+                                  ),
+                          ),
+                      ],
+                    ),
+                  ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Fermer'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (mounted) await _load();
   }
 
   Future<void> _generateDue() async {
@@ -459,7 +541,13 @@ class _RecurringPageState extends State<RecurringPage> {
                 ),
               ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: _findSubscriptions,
+              icon: const Icon(Icons.auto_awesome_outlined, size: 18),
+              label: const Text('Repérer mes abonnements'),
+            ),
+            const SizedBox(height: 16),
             Expanded(
               child: _loading
                   ? const Center(child: CircularProgressIndicator())

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../models/category.dart';
 import '../models/money.dart';
 import '../models/transaction.dart';
+import '../services/spending_cap_service.dart';
 import '../services/app_scope.dart';
 import '../services/category_repository.dart';
 import '../services/database_service.dart';
@@ -205,6 +206,18 @@ class _TenaQuickTransactionSheetState extends State<TenaQuickTransactionSheet>
     );
 
     try {
+      final blocked = await SpendingCapService.check(
+        transaction,
+        userId: AppScope.activeUserId,
+      );
+      if (blocked != null) {
+        if (mounted) {
+          setState(() => _saving = false);
+          tenaShowSnack(context, blocked);
+        }
+        return;
+      }
+
       await _database.insertTransaction(
         transaction,
         userId: AppScope.activeUserId,

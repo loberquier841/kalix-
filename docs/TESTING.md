@@ -1,5 +1,11 @@
 # Tests KALIX
 
+## 2026-12-16 (suite) — QIF, abonnements, plafond bloquant
+
+- `flutter analyze` : 0 erreur. `flutter test` : 584 réussis, 1 ignoré. `flutter build macos --debug` et `flutter build apk --debug` relancés.
+- Le bug des dates QIF a été reproduit par deux tests en échec avant correction.
+- **Non testé** : ces trois écrans au clic ; aucun vrai fichier QIF du Crédit Agricole.
+
 ## 2026-12-16 (nuit) — synchro complétée, alertes, étiquettes
 
 - `flutter analyze` : 0 erreur (43 avertissements/infos). `flutter test` : 574 réussis, 1 ignoré. Migration v23 → v24 testée avec un plafond existant.

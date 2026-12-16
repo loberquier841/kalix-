@@ -2,6 +2,12 @@
 
 Format : date — description. Les versions publiées seront ajoutées avec leur numéro.
 
+## 2026-12-16 — Relevés QIF français, abonnements en un clic, plafond bloquant
+
+- Corrigé : les dates des relevés QIF étaient lues mois/jour (le 05/12 devenait le 12 mai). Jour/mois par défaut, mois/jour seulement si le fichier ne peut pas se lire autrement.
+- Récurrences : « Repérer mes abonnements » propose les dépenses qui reviennent et les ajoute en un clic, première échéance dans le futur.
+- Réglage « Bloquer au-delà d'un plafond » (coupé par défaut) : refuse une dépense saisie à la main qui dépasse un plafond semaine ou année.
+
 ## 2026-12-16 — Synchro complétée, alertes à l'ouverture, étiquettes à l'import
 
 - Corrigé : la synchronisation écrasait le compte principal (nom, solde de départ) par celui, vide, d'un appareil fraîchement installé, et un appareil neuf ne recevait pas le compte réglé.

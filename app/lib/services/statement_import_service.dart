@@ -277,6 +277,7 @@ class StatementImportService {
     final lines = content.split(RegExp(r'\r?\n'));
     final fields = <String, String>{};
     var records = 0;
+    final monthFirst = _qifIsMonthFirst(lines);
 
     void flush() {
       if (fields.isEmpty) return;
@@ -288,7 +289,7 @@ class StatementImportService {
       final category = fields['L'];
       final reference = fields['N'];
 
-      final date = _parseQifDate(dateRaw);
+      final date = _parseQifDate(dateRaw, monthFirst: monthFirst);
       final cents = amountRaw == null ? null : Money.tryParseToCents(amountRaw);
 
       if (date == null || cents == null) {
@@ -336,7 +337,22 @@ class StatementImportService {
     }
   }
 
-  static DateTime? _parseQifDate(String? raw) {
+  /// Le QIF ne dit pas dans quel ordre sont écrites ses dates. Les banques
+  /// françaises écrivent jour/mois ; on ne lit mois/jour que si le fichier
+  /// contient une date qui ne peut pas se lire autrement (11/28/2026).
+  static bool _qifIsMonthFirst(List<String> lines) {
+    final pattern = RegExp(r"^D\s*(\d{1,2})/(\d{1,2})[/']\d{2,4}\s*$");
+    for (final line in lines) {
+      final match = pattern.firstMatch(line);
+      if (match == null) continue;
+      if (int.parse(match.group(1)!) <= 12 && int.parse(match.group(2)!) > 12) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  static DateTime? _parseQifDate(String? raw, {required bool monthFirst}) {
     if (raw == null) return null;
     final value = raw.trim();
     if (value.isEmpty) return null;
@@ -355,8 +371,8 @@ class StatementImportService {
       }
     }
 
-    // Formats MM/DD/YYYY, MM/DD/YY, MM/DD'YY (standard QIF) avec repli
-    // DD/MM/YYYY lorsque le premier nombre dépasse 12.
+    // Formats JJ/MM/AAAA ou MM/JJ/AAAA selon le fichier (année sur 2 ou 4
+    // chiffres, séparateur « ' » accepté).
     final cleaned = value.replaceAll("'", '/');
     final slash = RegExp(r'^(\d{1,2})/(\d{1,2})/(\d{2,4})$').firstMatch(cleaned);
     if (slash != null) {
@@ -368,14 +384,14 @@ class StatementImportService {
 
       int day;
       int month;
-      if (a > 12 && b <= 12) {
-        day = a;
-        month = b;
-      } else {
-        // Standard QIF : mois/jour.
+      if (monthFirst && a <= 12) {
         month = a;
         day = b;
+      } else {
+        day = a;
+        month = b;
       }
+      if (month < 1 || month > 12 || day < 1 || day > 31) return null;
       try {
         return DateTime(y, month, day);
       } catch (_) {

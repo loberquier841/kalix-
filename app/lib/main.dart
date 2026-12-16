@@ -43,6 +43,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models/transaction.dart';
 import 'services/alert_service.dart';
+import 'services/auto_backup_service.dart';
 import 'services/linked_sync_service.dart';
 import 'services/appearance_service.dart';
 import 'services/backup_service.dart';
@@ -653,6 +654,15 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
       );
     } catch (_) {}
     unawaited(_announceAlerts());
+    unawaited(_autoBackup());
+  }
+
+  Future<void> _autoBackup() async {
+    try {
+      await AutoBackupService.runIfDue(userId: AppScope.activeUserId);
+    } catch (_) {
+      // Nouvel essai à la prochaine ouverture.
+    }
   }
 
   /// Alertes déjà annoncées depuis le lancement : pas deux fois le même message.

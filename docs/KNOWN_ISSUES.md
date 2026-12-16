@@ -2,12 +2,16 @@
 
 Chaque entrée indique comment elle a été constatée. Priorité : P0 bloquant, P1 important, P2 dette.
 
+## Corrigé (2026-12-16) — « Tout effacer » des notifications était sans effet
+La page recalculait les alertes juste après l'effacement et les recréait. Les identifiants effacés sont désormais retenus (chiffrés).
+
 ## Corrigé (2026-12-16) — dates des relevés QIF inversées
 Une date `05/12/2026` était importée au 12 mai. Les relevés QIF importés avant ce correctif peuvent contenir des opérations mal datées, à vérifier.
 
 ## Synchronisation automatique : limites (2026-12-16)
 
-- Non synchronisés : catégories personnalisées, récurrences, règles de catégorisation, documents, réglages.
+- Non synchronisés : règles de catégorisation, documents, réglages.
+- Les catégories sont rapprochées par nom : en renommer une peut la faire apparaître en double sur l'autre appareil.
 - Restaurer une sauvegarde redate les transactions restaurées : elles peuvent alors l'emporter sur des versions plus récentes de l'autre appareil.
 - Une transaction purgée définitivement sur un appareil peut revenir depuis l'autre.
 - En cas de modification des deux côtés, la plus récente gagne : dépend des horloges des appareils.

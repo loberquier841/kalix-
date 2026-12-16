@@ -2,6 +2,13 @@
 
 Format : date — description. Les versions publiées seront ajoutées avec leur numéro.
 
+## 2026-12-16 — Sauvegarde automatique, annuler une suppression, synchro des catégories et abonnements
+
+- Sauvegarde automatique chiffrée (clé de l'appareil) : une par jour à l'ouverture, 7 conservées, réglable dans Paramètres (`auto_backup_service.dart`).
+- Supprimer une transaction affiche un bouton « Annuler ».
+- Corrigé : « Tout effacer » dans les notifications recréait aussitôt les mêmes alertes.
+- La synchronisation inclut les catégories (rapprochées par nom) et les récurrences.
+
 ## 2026-12-16 — Relevés QIF français, abonnements en un clic, plafond bloquant
 
 - Corrigé : les dates des relevés QIF étaient lues mois/jour (le 05/12 devenait le 12 mai). Jour/mois par défaut, mois/jour seulement si le fichier ne peut pas se lire autrement.

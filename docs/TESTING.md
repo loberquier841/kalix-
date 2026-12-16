@@ -1,5 +1,11 @@
 # Tests KALIX
 
+## 2026-12-16 (suite 2) — sauvegarde automatique, notifications, synchro
+
+- `flutter analyze` : 0 erreur. `flutter test` : 594 réussis, 1 ignoré. `flutter build macos --debug` et `flutter build apk --debug` : réussis.
+- Le bug « Tout effacer » a été reproduit par un test en échec avant correction. Une sauvegarde automatique a été restaurée en test.
+- **Non testé** : au clic (interrupteur, bouton « Annuler »), et entre deux vrais appareils.
+
 ## 2026-12-16 (suite) — QIF, abonnements, plafond bloquant
 
 - `flutter analyze` : 0 erreur. `flutter test` : 584 réussis, 1 ignoré. `flutter build macos --debug` et `flutter build apk --debug` relancés.

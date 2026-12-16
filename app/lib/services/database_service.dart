@@ -489,7 +489,8 @@ class DatabaseService {
   static String _nowStamp() => DateTime.now().toUtc().toIso8601String();
 
   /// Données échangées par la synchronisation entre appareils : comptes,
-  /// transactions, budgets, plafonds et objectifs (suppressions comprises),
+  /// transactions, catégories, récurrences, budgets, plafonds et objectifs
+  /// (suppressions comprises),
   /// avec leur date de modification.
   Future<Map<String, dynamic>> syncSnapshot({String userId = 'primary'}) async {
     final db = await database;
@@ -566,6 +567,15 @@ class DatabaseService {
       'budgets': budgets,
       'goals': goals,
       'periodBudgets': periods,
+      'categories': [
+        for (final c in await getCategories(includeDeleted: true, userId: userId))
+          c.toJson(),
+      ],
+      'recurring': [
+        for (final r
+            in await getRecurringTransactions(includeDeleted: true, userId: userId))
+          r.toJson(),
+      ],
     };
   }
 
@@ -737,7 +747,67 @@ class DatabaseService {
       });
     }
 
+    // Chaque appareil crée ses catégories de base avec ses propres
+    // identifiants : une catégorie de même nom est la même catégorie.
+    final localCategories =
+        await getCategories(includeDeleted: true, userId: userId);
+    final categoryById = {for (final c in localCategories) c.id: c};
+    final categoryByName = <String, Category>{};
+    for (final c in localCategories) {
+      final key = c.name.trim().toLowerCase();
+      if (!categoryByName.containsKey(key) || !c.isDeleted) {
+        categoryByName[key] = c;
+      }
+    }
+    final incomingCategories = [
+      for (final json in incoming('categories')) Category.fromJson(json),
+    ];
+    final localIdOf = <String, String>{
+      for (final c in incomingCategories)
+        c.id: (categoryById[c.id] ?? categoryByName[c.name.trim().toLowerCase()])
+                ?.id ??
+            c.id,
+    };
+    bool pristine(Category c) => c.updatedAt.isAtSameMomentAs(c.createdAt);
+    final categoryRows = <Map<String, Object?>>[];
+    for (final c in incomingCategories) {
+      final mine = categoryById[localIdOf[c.id]];
+      if (mine != null) {
+        if (pristine(c)) continue;
+        if (!pristine(mine) && !c.updatedAt.isAfter(mine.updatedAt)) continue;
+      }
+      categoryRows.add({
+        ...await _categoryToRow(c, userId: userId),
+        'id': localIdOf[c.id],
+        'parent_id': c.parentId == null ? null : (localIdOf[c.parentId] ?? c.parentId),
+      });
+    }
+
+    final recurringRows = <Map<String, Object?>>[];
+    final localRecurring = {
+      for (final r
+          in await getRecurringTransactions(includeDeleted: true, userId: userId))
+        r.id: r.updatedAt,
+    };
+    for (final json in incoming('recurring')) {
+      final rule = RecurringTransaction.fromJson(json);
+      final mine = localRecurring[rule.id];
+      if (mine != null && !rule.updatedAt.isAfter(mine)) continue;
+      recurringRows.add(await _recurringToRow(rule, userId: userId));
+    }
+
     await db.transaction((txn) async {
+      for (final (table, rows) in [
+        ('categories', categoryRows),
+        ('recurring_transactions', recurringRows),
+      ]) {
+        for (final row in rows) {
+          final owner = await txn.query(table,
+              columns: ['userId'], where: 'id = ?', whereArgs: [row['id']], limit: 1);
+          if (owner.isNotEmpty && owner.first['userId'] != userId) continue;
+          await txn.insert(table, row, conflictAlgorithm: ConflictAlgorithm.replace);
+        }
+      }
       for (final id in replacedPeriodIds) {
         await txn.delete('period_budgets',
             where: 'id = ? AND userId = ?', whereArgs: [id, userId]);
@@ -778,7 +848,9 @@ class DatabaseService {
         txRows.length +
         budgetRows.length +
         goalRows.length +
-        periodRows.length;
+        periodRows.length +
+        categoryRows.length +
+        recurringRows.length;
   }
 
   /// v22 — plafonds de dépenses à la semaine ou à l'année.

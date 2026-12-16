@@ -41,3 +41,6 @@ Constats issus de la lecture du code le 2026-12-06 (commit `8b39e8d`).
 - Requêtes et réponses en AES-256-GCM, clé dérivée d'un code aléatoire de 80 bits ; requête refusée si rejouée ou datée de plus de 5 minutes.
 - Le code vaut accès en lecture et écriture aux comptes, transactions, budgets et objectifs : « Désactiver » puis réactiver en génère un nouveau. Il est stocké dans le trousseau système.
 - Pas de confidentialité persistante : quelqu'un qui enregistre le trafic et obtient le code plus tard peut déchiffrer ces échanges.
+
+## Sauvegarde automatique (2026-12-16)
+- Fichiers chiffrés avec la clé locale, dans le dossier de sauvegardes de l'appareil. Perdre l'appareil ou son trousseau les rend inutilisables : une copie portable (avec phrase secrète) reste nécessaire.

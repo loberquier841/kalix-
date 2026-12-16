@@ -9,6 +9,7 @@ import 'package:sqflite/sqflite.dart' show databaseFactory;
 import '../app_info.dart';
 import 'category_rules_page.dart';
 import '../services/spending_cap_service.dart';
+import '../services/auto_backup_service.dart';
 import '../services/app_scope.dart';
 import '../services/appearance_service.dart';
 import '../services/notification_service.dart';
@@ -54,6 +55,7 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _hasLock = false;
   Set<NotificationKind> _mutedKinds = {};
   bool _blockingCaps = false;
+  bool _autoBackup = true;
   String? _dataPath;
   String? _databasePath;
 
@@ -83,6 +85,12 @@ class _SettingsPageState extends State<SettingsPage> {
     } catch (_) {
       mutedKinds = {};
     }
+
+    var autoBackup = true;
+    try {
+      autoBackup =
+          await AutoBackupService.isEnabled(userId: AppScope.activeUserId);
+    } catch (_) {}
 
     var blockingCaps = false;
     try {
@@ -115,6 +123,7 @@ class _SettingsPageState extends State<SettingsPage> {
       _hasLock = hasLock;
       _mutedKinds = mutedKinds;
       _blockingCaps = blockingCaps;
+      _autoBackup = autoBackup;
       _dataPath = dataPath;
       _databasePath = databasePath;
       _loading = false;
@@ -508,6 +517,20 @@ class _SettingsPageState extends State<SettingsPage> {
                   if (mounted) setState(() => _mutedKinds = muted);
                 },
               ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Sauvegarde automatique'),
+              subtitle: const Text(
+                'Une par jour à l’ouverture, les 7 dernières gardées sur cet '
+                'appareil. Ne remplace pas une copie ailleurs.',
+              ),
+              value: _autoBackup,
+              onChanged: (enabled) async {
+                await AutoBackupService.setEnabled(enabled,
+                    userId: AppScope.activeUserId);
+                if (mounted) setState(() => _autoBackup = enabled);
+              },
+            ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Bloquer au-delà d’un plafond'),

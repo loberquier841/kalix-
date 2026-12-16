@@ -77,6 +77,7 @@ class AlertService {
           if (!muted.contains(NotificationKind.goals)) ...goalAlerts,
         ];
       await NotificationService.pushNew(current, userId: userId);
-      return current;
+      final dismissed = await NotificationService.dismissedIds(userId: userId);
+      return current.where((a) => !dismissed.contains(a.id)).toList();
   }
 }

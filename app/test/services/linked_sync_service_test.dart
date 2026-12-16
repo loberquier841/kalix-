@@ -2,7 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalix/models/account.dart';
+import 'package:kalix/models/category.dart';
 import 'package:kalix/models/period_budget.dart';
+import 'package:kalix/models/recurring_transaction.dart';
 import 'package:kalix/models/transaction.dart';
 import 'package:kalix/services/account_service.dart';
 import 'package:kalix/services/app_scope.dart';
@@ -294,6 +296,85 @@ void main() {
       await device('android');
       await db.applySyncSnapshot(deleted);
       expect(await db.getPeriodBudgets(), isEmpty);
+    });
+
+    final born = DateTime.utc(2026, 1, 1);
+    Category category(String id, String name,
+            {String color = '#111111', DateTime? updated, String? parent}) =>
+        Category(
+          id: id,
+          name: name,
+          color: color,
+          parentId: parent,
+          userId: 'primary',
+          createdAt: born,
+          updatedAt: updated ?? born,
+        );
+
+    test('catégories : même nom, identifiants différents, pas de doublon',
+        () async {
+      await db.insertCategory(category('mac_loisirs', 'Plongée',
+          color: '#ff0000', updated: DateTime.utc(2026, 6, 1)));
+      final mac = await db.syncSnapshot();
+
+      await device('android');
+      await db.insertCategory(category('tel_loisirs', 'Plongée'));
+      await db.applySyncSnapshot(mac);
+      final merged = (await db.getCategories()).singleWhere((c) => c.name == 'Plongée');
+      expect(merged.id, 'tel_loisirs');
+      expect(merged.color, '#ff0000');
+      expect(await db.applySyncSnapshot(mac), 0);
+    });
+
+    test('catégories : une catégorie jamais modifiée n’écrase pas une réglée',
+        () async {
+      await db.insertCategory(category('tel', 'Plongée'));
+      final fresh = await db.syncSnapshot();
+      await device('android');
+      await db.insertCategory(category('mac', 'Plongée',
+          color: '#00ff00', updated: DateTime.utc(2026, 6, 1)));
+      await db.applySyncSnapshot(fresh);
+      expect((await db.getCategories()).singleWhere((c) => c.name == 'Plongée').color, '#00ff00');
+    });
+
+    test('catégories : une sous-catégorie retrouve son parent local', () async {
+      await db.insertCategory(category('mac_loisirs', 'Plongée'));
+      await db.insertCategory(
+          category('mac_cine', 'Cinéma', parent: 'mac_loisirs'));
+      final mac = await db.syncSnapshot();
+      await device('android');
+      await db.insertCategory(category('tel_loisirs', 'Plongée'));
+      await db.applySyncSnapshot(mac);
+      final child =
+          (await db.getCategories()).singleWhere((c) => c.name == 'Cinéma');
+      expect(child.parentId, 'tel_loisirs');
+    });
+
+    test('abonnements : création et suppression suivent', () async {
+      await db.insertRecurringTransaction(RecurringTransaction(
+        id: 'netflix',
+        name: 'Netflix',
+        amountCents: 1349,
+        category: 'Loisirs',
+        type: TransactionType.expense,
+        accountId: 'default',
+        frequency: RecurrenceFrequency.monthly,
+        startDate: DateTime.utc(2027, 1, 5),
+        nextGenerationDate: DateTime.utc(2027, 1, 5),
+        userId: 'primary',
+        createdAt: born,
+        updatedAt: born,
+      ));
+      final created = await db.syncSnapshot();
+      await device('android');
+      await db.applySyncSnapshot(created);
+      expect((await db.getRecurringTransactions()).single.name, 'Netflix');
+
+      await db.deleteRecurringTransaction('netflix');
+      final deleted = await db.syncSnapshot();
+      await device('mac');
+      await db.applySyncSnapshot(deleted);
+      expect(await db.getRecurringTransactions(), isEmpty);
     });
 
     test('un instantané invalide ne laisse rien à moitié écrit', () async {

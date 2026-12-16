@@ -487,6 +487,21 @@ class _TransactionsPageState extends State<TransactionsPage> {
 
     await _database.deleteTransaction(transaction.id, userId: AppScope.activeUserId);
     await _loadTransactions();
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Text('Transaction supprimée.'),
+        duration: const Duration(seconds: 6),
+        persist: false,
+        action: SnackBarAction(
+          label: 'Annuler',
+          onPressed: () {
+            if (mounted) _restoreTransaction(transaction);
+          },
+        ),
+      ),
+    );
   }
 
   Future<void> _restoreTransaction(Transaction transaction) async {

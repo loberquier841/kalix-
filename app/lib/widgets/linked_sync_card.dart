@@ -81,7 +81,7 @@ class _LinkedSyncCardState extends State<LinkedSyncCard> {
               style: TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: TenaSpacing.sm),
           const Text(
-            'Comptes, transactions, budgets et objectifs se mettent à jour tout '
+            'Comptes, transactions, catégories, abonnements, budgets et objectifs se mettent à jour tout '
             'seuls entre deux appareils, quand KALIX est ouvert sur les deux et '
             'qu’ils sont sur le même Wi-Fi.',
             style: TextStyle(color: TenaColors.textSecondary, height: 1.35),

@@ -57,4 +57,29 @@ void main() {
     final alerts = await AlertService.evaluate(userId: 'primary', at: now);
     expect(alerts.where((a) => a.id.startsWith('plafond_')), isEmpty);
   });
+
+  test('« Tout effacer » ne fait pas revenir les mêmes alertes', () async {
+    await AlertService.evaluate(userId: 'primary', at: now);
+    await NotificationService.markAllRead(userId: 'primary');
+    await AlertService.evaluate(userId: 'primary', at: now);
+    expect(await NotificationService.getNotifications(userId: 'primary'), isEmpty);
+  });
+
+  test('une alerte d’une nouvelle semaine revient après un effacement', () async {
+    await AlertService.evaluate(userId: 'primary', at: now);
+    await NotificationService.markAllRead(userId: 'primary');
+    final next = now.add(const Duration(days: 7));
+    await db.insertTransaction(Transaction(
+      id: 'concert',
+      amountCents: 7000,
+      category: 'Loisirs',
+      description: 'Concert',
+      date: next,
+      type: TransactionType.expense,
+    ));
+    await AlertService.evaluate(userId: 'primary', at: next);
+    final stored = await NotificationService.getNotifications(userId: 'primary');
+    expect(stored.where((a) => a.id.startsWith('plafond_depasse')), hasLength(1));
+  });
+
 }

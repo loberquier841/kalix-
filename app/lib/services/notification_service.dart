@@ -115,6 +115,32 @@ class NotificationService {
         _mutedKey(userId), muted.map((k) => k.name).toList());
   }
 
+  static String _dismissedKey(String userId) =>
+      '${_baseKey}_dismissed_$userId';
+
+  /// Alertes que la personne a effacées : elles ne sont plus recréées. Leurs
+  /// identifiants contiennent un nom de catégorie, ils sont donc chiffrés.
+  static Future<Set<String>> dismissedIds({String? userId}) async {
+    userId ??= AppScope.activeUserId;
+    final raw = (await _prefs()).getString(_dismissedKey(userId));
+    if (raw == null) return {};
+    try {
+      return Set<String>.from(
+          jsonDecode(await CryptoService.decrypt(raw)) as List);
+    } catch (_) {
+      return {};
+    }
+  }
+
+  static Future<void> _dismiss(Iterable<String> ids,
+      {required String userId}) async {
+    if (ids.isEmpty) return;
+    final all = {...await dismissedIds(userId: userId), ...ids}.toList();
+    final kept = all.length > 500 ? all.sublist(all.length - 500) : all;
+    await (await _prefs()).setString(
+        _dismissedKey(userId), await CryptoService.encrypt(jsonEncode(kept)));
+  }
+
   /// Au-delà de ce nombre, les plus anciennes sont purgées : la liste doit
   /// rester lisible et ne pas croître indéfiniment.
   static const int _maxStored = 50;
@@ -186,7 +212,10 @@ class NotificationService {
     if (incoming.isEmpty) return;
 
     final existing = await getNotifications(userId: userId);
-    final known = existing.map((n) => n.id).toSet();
+    final known = {
+      ...existing.map((n) => n.id),
+      ...await dismissedIds(userId: userId),
+    };
 
     final fresh = incoming.where((n) => !known.contains(n.id)).toList();
 
@@ -204,6 +233,9 @@ class NotificationService {
     userId ??= AppScope.activeUserId;
     final prefs = await _prefs();
 
+    await _dismiss(
+        (await getNotifications(userId: userId)).map((n) => n.id),
+        userId: userId);
     await prefs.remove(_key(userId));
   }
 
@@ -212,6 +244,7 @@ class NotificationService {
     userId ??= AppScope.activeUserId;
     final notifications = await getNotifications(userId: userId);
 
+    await _dismiss([id], userId: userId);
     await _save(notifications.where((n) => n.id != id).toList(),
         userId: userId);
   }

@@ -439,5 +439,29 @@ void main() {
       expect(summary.expenses, 700);
       expect(summary.allTransactions.length, 3);
     });
+
+    test('un remboursement est compté comme un revenu, pas ignoré', () async {
+      await database.insertTransaction(
+        _transaction(
+          id: 'refund1',
+          amount: 50,
+          date: DateTime(2026, 3, 10),
+          type: TransactionType.refund,
+        ),
+      );
+      await database.insertTransaction(
+        _transaction(
+          id: 'expense1',
+          amount: 30,
+          date: DateTime(2026, 3, 11),
+        ),
+      );
+
+      final summary = await FinanceService.getSummary();
+
+      expect(summary.income, 50);
+      expect(summary.expenses, 30);
+      expect(summary.balance, 20);
+    });
   });
 }

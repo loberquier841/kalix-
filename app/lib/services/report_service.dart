@@ -99,7 +99,8 @@ class ReportService {  /// Calcule le bilan de [month] à partir des transaction
     final byCategory = <String, int>{};
 
     for (final transaction in monthTransactions) {
-      if (transaction.type == TransactionType.income) {
+      if (transaction.type == TransactionType.income ||
+          transaction.type == TransactionType.refund) {
         incomeCents += transaction.amountCents;
       } else if (transaction.type == TransactionType.expense) {
         expensesCents += transaction.amountCents;
@@ -220,7 +221,8 @@ class ReportService {  /// Calcule le bilan de [month] à partir des transaction
       final key = _monthKey(transaction.date);
       final values = totals.putIfAbsent(key, () => [0, 0]);
 
-      if (transaction.type == TransactionType.income) {
+      if (transaction.type == TransactionType.income ||
+          transaction.type == TransactionType.refund) {
         values[0] += transaction.amountCents;
       } else if (transaction.type == TransactionType.expense) {
         values[1] += transaction.amountCents;

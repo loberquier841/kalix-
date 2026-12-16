@@ -2,6 +2,22 @@
 
 Ordre imposé par le brief ; chaque phase se termine par `flutter analyze` sans erreur et `flutter test` entièrement vert.
 
+## File d'attente des prochains lots (2026-12-16)
+Liste de suivi pour les sessions de travail continu (audit → correction → test → documentation, sans pause) : chaque ligne devient une entrée `CHANGELOG.md`/`docs/KNOWN_ISSUES.md` une fois traitée, cochée ici en retour. Ordre de priorité fixé par DEC-039 : intégrité des données > sécurité > synchronisation Mac-Android > fonctions financières > automatisations > IA locale > UX > autres plateformes. Je choisis moi-même l'ordre exact dans cette liste ; Loïs voit juste ce qui est fait (case cochée + lien CHANGELOG).
+
+- [x] Plafonds de dépenses contournables via le dialogue complet de transaction (corrigé 2026-12-15)
+- [x] `getAccountBalanceHistory` ignorait les remboursements (corrigé 2026-12-16, code pas encore utilisé par un écran)
+- [x] Même oubli des remboursements dans 4 services réellement utilisés (tableau de bord, prévisions, rapports, IA) (corrigé 2026-12-16)
+- [ ] Plafond de dépenses « bloquant » (empêcher réellement de dépasser, pas seulement avertir) — décision produit à trancher avec Loïs avant de coder (comportement différent d'une simple validation)
+- [ ] « Reports de budget » (solde non dépensé reporté au mois suivant) — fonctionnalité absente, pas juste un bug (catalogue, ligne 152)
+- [ ] Compte à terme : champs échéance / taux / blocage de retrait manquants
+- [ ] `RecurringTransactionService` mort (227 lignes, doublon de `RecurringRuleService`) — supprimer seulement si Loïs confirme qu'aucun usage n'est prévu
+- [ ] P0 — données personnelles dans l'historique Git public : en attente d'autorisation explicite de Loïs pour une réécriture d'historique (`git filter-repo` + push forcé)
+- [ ] Étude SQLCipher (chiffrement intégral de la base) — lot à part, pas à improviser (Phase 5.4)
+- [ ] Parcours Bridge complet testé dans l'interface Flutter (seul le connecteur Dart a été exercé directement à ce jour)
+- [ ] Continuer l'audit méthode par méthode des services financiers restants (sur le modèle de `getAccountBalances`/`getAccountBalanceHistory`) pour trouver d'autres incohérences de calcul
+- [ ] Étendre la couverture de tests directs des services encore à zéro test direct (vérifier au fur et à mesure, ne pas supposer)
+
 ## Phase 1–3 — Audit, documentation, centralisation (en cours)
 - [x] Audit des emplacements, du code, des tests (2026-12-06)
 - [x] Documentation de reprise (ce dossier)

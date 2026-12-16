@@ -162,5 +162,22 @@ void main() {
       expect(analysis.budgetUsage, isNull);
       expect(analysis.budgetRemaining, isNull);
     });
+
+    test('un remboursement du mois précédent est compté comme un revenu, pas ignoré', () {
+      final analysis = AiAnalysisService.build(
+        month: DateTime(2026, 3),
+        transactions: [
+          _tx(
+            id: 'refund_feb',
+            amount: 300,
+            date: DateTime(2026, 2, 15),
+            type: TransactionType.refund,
+          ),
+          _tx(id: 'mars', amount: 50, date: DateTime(2026, 3, 1)),
+        ],
+      );
+
+      expect(analysis.report.previousIncome, 300);
+    });
   });
 }

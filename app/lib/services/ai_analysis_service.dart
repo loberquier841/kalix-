@@ -134,7 +134,8 @@ class AiAnalysisService {
     for (final transaction in previousTransactions) {
       if (transaction.type == TransactionType.expense) {
         previousExpenses += transaction.amount;
-      } else if (transaction.type == TransactionType.income) {
+      } else if (transaction.type == TransactionType.income ||
+          transaction.type == TransactionType.refund) {
         previousIncome += transaction.amount;
       }
     }

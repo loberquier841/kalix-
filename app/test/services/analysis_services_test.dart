@@ -121,6 +121,24 @@ void main() {
       expect(report.savingsRate, 0.75);
     });
 
+    test('un remboursement est compté comme un revenu, pas ignoré', () {
+      final report = _report(
+        transactions: [
+          _transaction(
+            id: 'refund',
+            amount: 150,
+            date: DateTime(2026, 3, 1),
+            type: TransactionType.refund,
+          ),
+          _transaction(id: 'expense', amount: 40, date: DateTime(2026, 3, 2)),
+        ],
+      );
+
+      expect(report.income, 150);
+      expect(report.expenses, 40);
+      expect(report.balance, 110);
+    });
+
     test('la variation est nulle sans historique comparable', () {
       final report = _report(
         transactions: [

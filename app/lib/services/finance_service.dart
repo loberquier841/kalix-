@@ -22,7 +22,8 @@ class FinanceService {
     int expensesCents = 0;
 
     for (final transaction in monthTransactions) {
-      if (transaction.type == TransactionType.income) {
+      if (transaction.type == TransactionType.income ||
+          transaction.type == TransactionType.refund) {
         incomeCents += transaction.amountCents;
       } else if (transaction.type == TransactionType.expense) {
         expensesCents += transaction.amountCents;
@@ -58,7 +59,8 @@ class FinanceService {
     int expensesCents = 0;
 
     for (final transaction in rangeTransactions) {
-      if (transaction.type == TransactionType.income) {
+      if (transaction.type == TransactionType.income ||
+          transaction.type == TransactionType.refund) {
         incomeCents += transaction.amountCents;
       } else if (transaction.type == TransactionType.expense) {
         expensesCents += transaction.amountCents;
@@ -84,7 +86,8 @@ class FinanceService {
     int expensesCents = 0;
 
     for (final transaction in transactions) {
-      if (transaction.type == TransactionType.income) {
+      if (transaction.type == TransactionType.income ||
+          transaction.type == TransactionType.refund) {
         incomeCents += transaction.amountCents;
       } else if (transaction.type == TransactionType.expense) {
         expensesCents += transaction.amountCents;

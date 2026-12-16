@@ -47,7 +47,8 @@ class ForecastService {
     for (final transaction in transactions) {
       if (transaction.type == TransactionType.expense) {
         totalExpenses += transaction.amount;
-      } else if (transaction.type == TransactionType.income) {
+      } else if (transaction.type == TransactionType.income ||
+          transaction.type == TransactionType.refund) {
         totalIncome += transaction.amount;
       }
       // TransactionType.transfer is excluded from both income and expenses

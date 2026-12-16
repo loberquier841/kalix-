@@ -83,5 +83,19 @@ void main() {
 
       expect(result.averageMonthlyExpenses, 200);
     });
+
+    test('un remboursement est compté comme un revenu, pas ignoré', () {
+      final result = ForecastService.calculate([
+        _transaction(
+          amount: 500,
+          date: DateTime(2026, 1, 10),
+          type: TransactionType.refund,
+        ),
+        _transaction(amount: 100, date: DateTime(2026, 1, 11)),
+      ]);
+
+      expect(result.averageMonthlyIncome, 500);
+      expect(result.averageMonthlyExpenses, 100);
+    });
   });
 }

@@ -2,6 +2,13 @@
 
 Format : date — description. Les versions publiées seront ajoutées avec leur numéro.
 
+## 2026-12-16 — Synchro complétée, alertes à l'ouverture, étiquettes à l'import
+
+- Corrigé : la synchronisation écrasait le compte principal (nom, solde de départ) par celui, vide, d'un appareil fraîchement installé, et un appareil neuf ne recevait pas le compte réglé.
+- La synchronisation inclut les budgets, les plafonds semaine/année et les objectifs, suppressions comprises. Schéma v24 (`period_budgets.is_deleted`, `updated_at`).
+- Les alertes sont calculées à l'ouverture de KALIX et annoncées par un message avec bouton « Voir » (`alert_service.dart`).
+- Import CSV : la colonne `tags` / `étiquettes` est reprise.
+
 ## 2026-12-16 — Synchro automatique, IA via Ollama, alertes de plafonds, accueil
 
 - Synchronisation automatique des comptes et transactions entre deux appareils sur le même Wi-Fi, KALIX ouvert et déverrouillé des deux côtés (`linked_sync_service.dart`, réglage dans « Transfert Wi-Fi »). AES-256-GCM, code de liaison de 80 bits conservé dans le trousseau, anti-rejeu. Schéma v23 (`transactions.updated_at`), la version la plus récente gagne.

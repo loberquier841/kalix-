@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalix/models/account.dart';
+import 'package:kalix/models/period_budget.dart';
 import 'package:kalix/models/transaction.dart';
 import 'package:kalix/services/account_service.dart';
 import 'package:kalix/services/app_scope.dart';
@@ -200,6 +201,99 @@ void main() {
       final copy = await db.getAccount(account.id, userId: AppScope.activeUserId);
       expect(copy?.name, 'Livret A');
       expect(copy?.initialBalanceCents, 4200);
+    });
+
+    test('un appareil neuf n’écrase pas le compte principal déjà réglé',
+        () async {
+      final account = (await db.getAccount('default'))!;
+      await db.updateAccount(account.copyWith(
+          name: 'Crédit Agricole',
+          initialBalanceCents: 50000,
+          updatedAt: DateTime.now()));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      await device('android');
+      final fresh = await db.syncSnapshot();
+
+      await device('mac');
+      await db.applySyncSnapshot(fresh);
+      final kept = await db.getAccount('default');
+      expect(kept?.name, 'Crédit Agricole');
+      expect(kept?.initialBalanceCents, 50000);
+    });
+
+    test('un appareil neuf reçoit le compte principal réglé, même plus ancien',
+        () async {
+      final account = (await db.getAccount('default'))!;
+      await db.updateAccount(account.copyWith(
+          name: 'Crédit Agricole',
+          initialBalanceCents: 50000,
+          updatedAt: DateTime.now()));
+      final configured = await db.syncSnapshot();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      await device('android');
+      await db.database;
+      await db.applySyncSnapshot(configured);
+      expect((await db.getAccount('default'))?.initialBalanceCents, 50000);
+    });
+
+    Future<void> tick() =>
+        Future<void>.delayed(const Duration(milliseconds: 20));
+
+    test('budgets : création, changement et suppression suivent', () async {
+      await db.setCategoryBudget('Loisirs', 120);
+      final created = await db.syncSnapshot();
+      await device('android');
+      await db.applySyncSnapshot(created);
+      expect(await db.getCategoryBudget('Loisirs'), 120);
+      expect(await db.applySyncSnapshot(created), 0);
+
+      await tick();
+      await db.deleteCategoryBudget('Loisirs');
+      final deleted = await db.syncSnapshot();
+      await device('mac');
+      await db.applySyncSnapshot(deleted);
+      expect(await db.getCategoryBudget('Loisirs'), 0);
+    });
+
+    test('objectifs : création et suppression suivent', () async {
+      await db.insertGoal(const GoalEntry(
+          id: 'velo', name: 'Vélo', targetCents: 90000, savedCents: 1000,
+          createdAt: '', updatedAt: ''));
+      final created = await db.syncSnapshot();
+      await device('android');
+      await db.applySyncSnapshot(created);
+      expect((await db.getGoals()).single.name, 'Vélo');
+
+      await tick();
+      await db.deleteGoal('velo');
+      final deleted = await db.syncSnapshot();
+      await device('mac');
+      await db.applySyncSnapshot(deleted);
+      expect(await db.getGoals(), isEmpty);
+    });
+
+    test('plafonds : un seul par catégorie, et la suppression suit', () async {
+      await db.setPeriodBudget('Loisirs', BudgetPeriod.weekly, 5000);
+      final mac = await db.syncSnapshot();
+      await tick();
+      await device('android');
+      await db.setPeriodBudget('Loisirs', BudgetPeriod.weekly, 7000);
+      await db.applySyncSnapshot(mac);
+      expect((await db.getPeriodBudgets()).single.amountCents, 7000);
+      final newer = await db.syncSnapshot();
+
+      await device('mac');
+      await db.applySyncSnapshot(newer);
+      expect((await db.getPeriodBudgets()).single.amountCents, 7000);
+
+      await tick();
+      await db.deletePeriodBudget((await db.getPeriodBudgets()).single.id);
+      final deleted = await db.syncSnapshot();
+      await device('android');
+      await db.applySyncSnapshot(deleted);
+      expect(await db.getPeriodBudgets(), isEmpty);
     });
 
     test('un instantané invalide ne laisse rien à moitié écrit', () async {

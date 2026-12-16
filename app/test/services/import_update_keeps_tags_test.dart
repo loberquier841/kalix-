@@ -52,4 +52,15 @@ void main() {
     expect(after.description, 'Hôtel Nice');
     expect(after.tags, ['vacances', 'été']);
   });
+
+  test('la colonne étiquettes d’un CSV est reprise', () {
+    const csv = 'date;libelle;montant;categorie;tags\n'
+        '02/07/2026;Hôtel;-120,00;Loisirs;"vacances, été"\n'
+        '03/07/2026;Pain;-1,50;Alimentation;\n';
+    final rows = ImportService.analyzeCsv(csv).rows;
+    expect(rows.first.prepared!.tags, ['vacances', 'été']);
+    expect(rows.first.prepared!.toTransaction().tags, ['vacances', 'été']);
+    expect(rows.last.prepared!.tags, isEmpty);
+  });
+
 }

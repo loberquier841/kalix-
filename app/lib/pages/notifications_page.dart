@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import '../models/transaction.dart';
 import '../services/app_scope.dart';
-import '../services/database_service.dart';
+import '../services/alert_service.dart';
 import '../services/notification_service.dart';
 import '../theme/tena_theme.dart';
 
@@ -15,7 +14,6 @@ class NotificationsPage extends StatefulWidget {
 class _NotificationsPageState extends State<NotificationsPage> {
   List<BudgetNotification> _items = const [];
   bool _loading = true;
-  Set<NotificationKind> _muted = {};
 
   @override
   void initState() { super.initState(); _refresh(); }
@@ -23,74 +21,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
   Future<void> _refresh() async {
     setState(() => _loading = true);
     final userId = AppScope.activeUserId;
-    // Évaluation réelle des alertes budget à partir des données SQLite.
     try {
-      final now = DateTime.now();
-      final txs = await DatabaseService.instance.getTransactions(userId: userId);
-      final spent = <String, double>{};
-      for (final t in txs.where((t) =>
-          t.type == TransactionType.expense &&
-          t.date.year == now.year &&
-          t.date.month == now.month)) {
-        spent[t.category] = (spent[t.category] ?? 0) + t.amount;
-      }
-      final budgets = await DatabaseService.instance.getBudgets(userId: userId);
-      final budgetMap = <String, double>{};
-      for (final b in budgets) {
-        if (b.category != null && !b.isDeleted) {
-          budgetMap[b.category!] = await DatabaseService.instance
-              .getEffectiveCategoryBudget(b.category!, now, userId: userId);
-        }
-      }
-      final alerts = NotificationRules.checkBudgets(
-        spentByCategory: spent, budgetByCategory: budgetMap, now: now);
-
-      // Solde négatif (KALIX-F04251–04300) et objectifs (jamais appelées
-      // avant le 2026-12-14 : la règle existait mais rien ne la déclenchait).
-      final monthTxs = txs.where(
-          (t) => t.date.year == now.year && t.date.month == now.month);
-      var income = 0.0;
-      var expenses = 0.0;
-      for (final t in monthTxs) {
-        if (t.type == TransactionType.income || t.type == TransactionType.refund) {
-          income += t.amount.abs();
-        } else if (t.type == TransactionType.expense) {
-          expenses += t.amount.abs();
-        }
-      }
-      final negativeBalanceAlerts = NotificationRules.checkNegativeBalance(
-        income: income, expenses: expenses, now: now);
-
-      final goals = await DatabaseService.instance.getGoals(userId: userId);
-      final goalAlerts = NotificationRules.checkGoals(
-        goals: goals
-            .map((g) => (
-                  name: g.name,
-                  targetEuros: g.targetCents / 100.0,
-                  savedEuros: g.savedCents / 100.0,
-                ))
-            .toList(),
-        now: now,
-      );
-
-      _muted = await NotificationService.mutedKinds(userId: userId);
-      await NotificationService.pushNew(
-        [
-          if (!_muted.contains(NotificationKind.budgets)) ...[
-            ...alerts,
-            ...NotificationRules.checkPeriodBudgets(
-              budgets: await DatabaseService.instance
-                  .getPeriodBudgets(userId: userId),
-              transactions: txs,
-              now: now,
-            ),
-          ],
-          if (!_muted.contains(NotificationKind.balance))
-            ...negativeBalanceAlerts,
-          if (!_muted.contains(NotificationKind.goals)) ...goalAlerts,
-        ],
-        userId: userId,
-      );
+      await AlertService.evaluate(userId: userId);
     } catch (_) {}
     final list = await NotificationService.getNotifications(userId: userId);
     if (!mounted) return;

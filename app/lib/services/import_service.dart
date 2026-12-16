@@ -300,6 +300,7 @@ class CsvColumnMapping {
   final int transferAccountIndex;
   final int recordTypeIndex;
   final int currencyIndex;
+  final int tagsIndex;
 
   const CsvColumnMapping({
     this.dateIndex = -1,
@@ -318,6 +319,7 @@ class CsvColumnMapping {
     this.transferAccountIndex = -1,
     this.recordTypeIndex = -1,
     this.currencyIndex = -1,
+    this.tagsIndex = -1,
   });
 
   bool get isCanonicalTenA =>
@@ -346,6 +348,7 @@ class CsvColumnMapping {
     int? transferAccountIndex,
     int? recordTypeIndex,
     int? currencyIndex,
+    int? tagsIndex,
   }) {
     return CsvColumnMapping(
       dateIndex: dateIndex ?? this.dateIndex,
@@ -365,6 +368,7 @@ class CsvColumnMapping {
           transferAccountIndex ?? this.transferAccountIndex,
       recordTypeIndex: recordTypeIndex ?? this.recordTypeIndex,
       currencyIndex: currencyIndex ?? this.currencyIndex,
+      tagsIndex: tagsIndex ?? this.tagsIndex,
     );
   }
 }
@@ -379,6 +383,7 @@ class PreparedTransaction {
   final DateTime date;
   final TransactionType type;
   final String notes;
+  final List<String> tags;
   final bool isDeleted;
   final bool canonicalIdUpdate;
   final bool preserveSignedAmount;
@@ -395,6 +400,7 @@ class PreparedTransaction {
     required this.date,
     required this.type,
     required this.notes,
+    this.tags = const [],
     required this.isDeleted,
     required this.canonicalIdUpdate,
     required this.preserveSignedAmount,
@@ -419,6 +425,7 @@ class PreparedTransaction {
       date: date,
       type: type,
       notes: notes,
+      tags: tags,
       isDeleted: isDeleted,
       accountId: accountId,
       transferAccountId: transferAccountId,
@@ -585,6 +592,9 @@ class ImportService {
     'notes': 'notes',
     'note': 'notes',
     'commentaire': 'notes',
+    'tags': 'tags',
+    'étiquettes': 'tags',
+    'etiquettes': 'tags',
     'objectif': 'goal',
     'économies': 'goal',
     'economies': 'goal',
@@ -1298,6 +1308,8 @@ class ImportService {
         return m.isDeletedIndex < 0 ? m.copyWith(isDeletedIndex: i) : m;
       case 'notes':
         return m.notesIndex < 0 ? m.copyWith(notesIndex: i) : m;
+      case 'tags':
+        return m.tagsIndex < 0 ? m.copyWith(tagsIndex: i) : m;
       case 'account':
         return m.accountIndex < 0 ? m.copyWith(accountIndex: i) : m;
       case 'transferaccount':
@@ -1820,6 +1832,12 @@ class ImportService {
       date: date,
       type: type,
       notes: notesRaw,
+      tags: (cell(mapping.tagsIndex) ?? '')
+          .split(',')
+          .map((t) => t.trim())
+          .where((t) => t.isNotEmpty)
+          .toSet()
+          .toList(),
       isDeleted: isDeleted,
       canonicalIdUpdate: canonicalIdUpdate,
       preserveSignedAmount: preserveSigned,

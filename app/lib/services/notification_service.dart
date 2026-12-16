@@ -120,6 +120,7 @@ class NotificationService {
   static const int _maxStored = 50;
 
   // Index des pages de la navigation (cf. `pages` dans main.dart).
+  static const int pageNotifications = 11;
   static const int pageBudget = 1;
   static const int pageTransactions = 2;
   static const int pageGoals = 4;

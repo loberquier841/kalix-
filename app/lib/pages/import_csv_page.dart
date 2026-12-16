@@ -412,6 +412,7 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
         date: p.date,
         type: p.type,
         notes: p.notes,
+        tags: p.tags,
         isDeleted: p.isDeleted,
         canonicalIdUpdate: p.canonicalIdUpdate,
         preserveSignedAmount: p.preserveSignedAmount,

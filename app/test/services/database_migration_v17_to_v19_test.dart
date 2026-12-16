@@ -15,7 +15,7 @@ import '../helpers/memory_key_store.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('une base v17 avec des données passe en v23 sans rien perdre', () async {
+  test('une base v17 avec des données passe en v24 sans rien perdre', () async {
     SharedPreferences.setMockInitialValues({});
     useMemoryKeyStore();
     sqfliteFfiInit();
@@ -56,7 +56,7 @@ void main() {
 
     DatabaseService.testDatabasePath = oldPath;
     final migrated = await DatabaseService.instance.database;
-    expect(await migrated.getVersion(), 23);
+    expect(await migrated.getVersion(), 24);
 
     final tx = (await DatabaseService.instance.getTransactions()).single;
     expect(tx.description, 'avant migration');
@@ -79,4 +79,34 @@ void main() {
     expect(category?.name, 'Courses');
     expect(category?.parentId, isNull);
   });
+
+  test('une base v23 garde ses plafonds en passant en v24', () async {
+    SharedPreferences.setMockInitialValues({});
+    useMemoryKeyStore();
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+    final dir = await Directory.systemTemp.createTemp('kalix_v23_v24_');
+    addTearDown(() async {
+      await DatabaseService.resetAndDeleteTestDatabase();
+      DatabaseService.testDatabasePath = null;
+      await dir.delete(recursive: true);
+    });
+
+    DatabaseService.testDatabasePath = p.join(dir.path, 'seed.db');
+    await DatabaseService.instance
+        .setPeriodBudget('Loisirs', BudgetPeriod.yearly, 120000);
+    final db = await DatabaseService.instance.database;
+    await db.execute('ALTER TABLE period_budgets DROP COLUMN is_deleted');
+    await db.execute('ALTER TABLE period_budgets DROP COLUMN updated_at');
+    await db.execute('PRAGMA user_version = 23');
+    final oldPath = p.join(dir.path, 'v23.db');
+    await db.execute("VACUUM INTO '$oldPath'");
+    await DatabaseService.resetAndDeleteTestDatabase();
+
+    DatabaseService.testDatabasePath = oldPath;
+    final kept = await DatabaseService.instance.getPeriodBudgets();
+    expect(kept.single.category, 'Loisirs');
+    expect(kept.single.amountCents, 120000);
+  });
+
 }

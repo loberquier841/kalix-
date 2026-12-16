@@ -4,14 +4,15 @@ Chaque entrée indique comment elle a été constatée. Priorité : P0 bloquant,
 
 ## Synchronisation automatique : limites (2026-12-16)
 
-- Seuls les comptes et les transactions sont synchronisés (ni budgets, ni objectifs, ni catégories, ni documents).
+- Non synchronisés : catégories personnalisées, récurrences, règles de catégorisation, documents, réglages.
+- Restaurer une sauvegarde redate les transactions restaurées : elles peuvent alors l'emporter sur des versions plus récentes de l'autre appareil.
 - Une transaction purgée définitivement sur un appareil peut revenir depuis l'autre.
 - En cas de modification des deux côtés, la plus récente gagne : dépend des horloges des appareils.
 - L'adresse du principal est saisie une fois ; si la box lui donne une autre IP, il faut relier à nouveau (pas de découverte réseau).
 - L'échange envoie toutes les transactions à chaque passage (limite de 50 Mo), pas seulement les nouveautés.
 
-## Ouvert (2026-12-16) — étiquettes à l'import CSV
-L'export CSV contient une colonne `tags`, mais l'import ne la relit pas : les transactions recréées depuis un CSV arrivent sans étiquettes (une mise à jour par ID conserve celles en base).
+## Corrigé (2026-12-16) — étiquettes à l'import CSV
+L'import relit la colonne `tags` / `étiquettes` de l'export. Une mise à jour par ID avec une colonne vide ou absente conserve les étiquettes en base.
 
 ## Atténué (2026-12-16) — lenteur sur une grosse base
 `getTransactions` prenait 2,5 à 4 s pour 10 000 lignes ; le déchiffrement est désormais parallèle au-delà de 2 000 lignes (0,43 s mesuré sur Mac, debug). Reste à mesurer sur Android ; la liste n'est toujours pas paginée, et le web reste séquentiel.

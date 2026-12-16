@@ -165,7 +165,7 @@ class DatabaseService {
   /// v13 catégories enrichies (couleur, icône, validation) + transactions récurrentes ;
   /// v14 module bancaire : opérations de relevé, imports multi-formats,
   /// cartes, établissements et connexions déclaratives (aucun secret stocké).
-  static const int _schemaVersion = 23;
+  static const int _schemaVersion = 24;
   static int _storedSchemaVersion = 0;
   static String? _migrationMessage;
 
@@ -179,6 +179,7 @@ class DatabaseService {
         await _createSchema(db);
         await _migrateToV22(db);
         await _migrateToV23(db);
+        await _migrateToV24(db);
         await _ensureDefaultAccount(db);
         await _createIndexes(db);
       },
@@ -210,6 +211,7 @@ class DatabaseService {
         if (oldVersion < 21) await _migrateToV21(db);
         if (oldVersion < 22) await _migrateToV22(db);
         if (oldVersion < 23) await _migrateToV23(db);
+        if (oldVersion < 24) await _migrateToV24(db);
 
         _storedSchemaVersion = newVersion;
         _checkAndSetMigrationMessage(oldVersion, newVersion);
@@ -475,10 +477,20 @@ class DatabaseService {
         db, 'transactions', 'ALTER TABLE transactions ADD COLUMN updated_at TEXT');
   }
 
+  /// v24 — suppression réversible et date de modification des plafonds, pour
+  /// qu'ils puissent être synchronisés.
+  Future<void> _migrateToV24(Database db) async {
+    await _addColumnIfMissing(db, 'period_budgets',
+        'ALTER TABLE period_budgets ADD COLUMN is_deleted INTEGER NOT NULL DEFAULT 0');
+    await _addColumnIfMissing(db, 'period_budgets',
+        'ALTER TABLE period_budgets ADD COLUMN updated_at TEXT');
+  }
+
   static String _nowStamp() => DateTime.now().toUtc().toIso8601String();
 
-  /// Données échangées par la synchronisation entre appareils : comptes et
-  /// transactions (supprimées comprises), avec leur date de modification.
+  /// Données échangées par la synchronisation entre appareils : comptes,
+  /// transactions, budgets, plafonds et objectifs (suppressions comprises),
+  /// avec leur date de modification.
   Future<Map<String, dynamic>> syncSnapshot({String userId = 'primary'}) async {
     final db = await database;
     final rows =
@@ -504,11 +516,72 @@ class DatabaseService {
       });
     }
     final accounts = await getAccounts(includeArchived: true, userId: userId);
+    Future<List<Map<String, Object?>>> rowsOf(String table) =>
+        db.query(table, where: 'userId = ?', whereArgs: [userId]);
+    final budgets = <Map<String, dynamic>>[];
+    for (final row in await rowsOf('budgets')) {
+      final b = await _budgetFromRow(row);
+      budgets.add({
+        'id': b.id,
+        'category': b.category,
+        'amountCents': b.amountCents,
+        'carryOver': b.carryOverEnabled,
+        'isDeleted': b.isDeleted,
+        'updatedAt': row['updated_at'],
+      });
+    }
+    final goals = <Map<String, dynamic>>[];
+    for (final row in await rowsOf('goals')) {
+      final g = await _goalFromRow(row);
+      goals.add({
+        'id': g.id,
+        'name': g.name,
+        'targetCents': g.targetCents,
+        'savedCents': g.savedCents,
+        'category': g.category,
+        'targetDate': g.targetDate,
+        'recurringAmountCents': g.recurringAmountCents,
+        'recurringStartDate': g.recurringStartDate,
+        'milestones': g.milestones,
+        'createdAt': g.createdAt,
+        'isDeleted': g.isDeleted,
+        'updatedAt': g.updatedAt,
+      });
+    }
+    final periods = <Map<String, dynamic>>[];
+    for (final row in await rowsOf('period_budgets')) {
+      periods.add({
+        'id': row['id'],
+        'category': await CryptoService.decrypt(row['category'] as String),
+        'period': row['period'],
+        'amountCents':
+            int.parse(await CryptoService.decrypt(row['amount_cents'] as String)),
+        'isDeleted': row['is_deleted'] == 1,
+        'updatedAt': row['updated_at'],
+      });
+    }
     return {
       'transactions': transactions,
       'accounts': [for (final a in accounts) a.toJson()],
+      'budgets': budgets,
+      'goals': goals,
+      'periodBudgets': periods,
     };
   }
+
+  /// Vrai si la version reçue doit remplacer la version locale.
+  static bool _incomingWins(Object? incoming, Object? local) {
+    final theirs = DateTime.tryParse('${incoming ?? ''}');
+    if (theirs == null) return false;
+    final mine = DateTime.tryParse('${local ?? ''}');
+    return mine == null || theirs.isAfter(mine);
+  }
+
+  static bool _isPristineDefault(Account a) =>
+      a.id == 'default' &&
+      a.name == 'Compte principal' &&
+      a.initialBalanceCents == 0 &&
+      a.updatedAt.isAtSameMomentAs(a.createdAt);
 
   /// Fusionne un instantané reçu : ce qui manque est ajouté, ce qui existe
   /// n'est remplacé que par une version strictement plus récente. Tout ou
@@ -526,7 +599,15 @@ class DatabaseService {
     final accountRows = <Map<String, Object?>>[];
     for (final account in incomingAccounts) {
       final known = knownAccounts[account.id];
-      if (known != null && !account.updatedAt.isAfter(known.updatedAt)) continue;
+      if (known != null) {
+        // Le compte principal est créé tout seul à l'installation : sa date
+        // est celle de l'installation, elle ne doit jamais départager.
+        if (_isPristineDefault(account)) continue;
+        if (!_isPristineDefault(known) &&
+            !account.updatedAt.isAfter(known.updatedAt)) {
+          continue;
+        }
+      }
       accountRows.add(await _accountToRow(account, userId: userId));
     }
 
@@ -565,7 +646,118 @@ class DatabaseService {
       txRows.add({...await _toRow(tx, userId: userId), 'updated_at': stamp});
     }
 
+    List<Map<String, dynamic>> incoming(String key) => [
+          for (final raw in data[key] as List? ?? const [])
+            Map<String, dynamic>.from(raw as Map),
+        ];
+    Future<Map<String, Object?>> stampsOf(String table) async => {
+          for (final row in await db.query(table,
+              columns: ['id', 'updated_at'],
+              where: 'userId = ?',
+              whereArgs: [userId]))
+            row['id'] as String: row['updated_at'],
+        };
+
+    final budgetRows = <Map<String, Object?>>[];
+    final localBudgets = await stampsOf('budgets');
+    for (final json in incoming('budgets')) {
+      final id = json['id'] as String;
+      if (localBudgets.containsKey(id) &&
+          !_incomingWins(json['updatedAt'], localBudgets[id])) {
+        continue;
+      }
+      budgetRows.add({
+        ...await _budgetToRow(
+            BudgetEntry(
+              id: id,
+              category: json['category'] as String?,
+              amountCents: (json['amountCents'] as num).round(),
+              isDeleted: json['isDeleted'] as bool? ?? false,
+              carryOverEnabled: json['carryOver'] as bool? ?? false,
+            ),
+            userId: userId),
+        'updated_at': json['updatedAt'] as String,
+      });
+    }
+
+    final goalRows = <Map<String, Object?>>[];
+    final localGoals = await stampsOf('goals');
+    for (final json in incoming('goals')) {
+      final id = json['id'] as String;
+      if (localGoals.containsKey(id) &&
+          !_incomingWins(json['updatedAt'], localGoals[id])) {
+        continue;
+      }
+      goalRows.add(await _goalToRow(
+          GoalEntry(
+            id: id,
+            name: json['name'] as String,
+            targetCents: (json['targetCents'] as num).round(),
+            savedCents: (json['savedCents'] as num).round(),
+            category: json['category'] as String? ?? 'other',
+            targetDate: json['targetDate'] as String?,
+            recurringAmountCents: (json['recurringAmountCents'] as num?)?.round(),
+            recurringStartDate: json['recurringStartDate'] as String?,
+            milestones: json['milestones'] as String? ?? '[25,50,75,100]',
+            createdAt: json['createdAt'] as String? ?? '',
+            updatedAt: json['updatedAt'] as String? ?? '',
+            isDeleted: json['isDeleted'] as bool? ?? false,
+          ),
+          userId: userId));
+    }
+
+    // Deux appareils peuvent avoir créé chacun le plafond d'une même catégorie
+    // et période, avec deux identifiants : ils comptent pour un seul.
+    final localPeriods = <String, ({String id, Object? stamp})>{};
+    for (final row in await db
+        .query('period_budgets', where: 'userId = ?', whereArgs: [userId])) {
+      final category = await CryptoService.decrypt(row['category'] as String);
+      localPeriods['${row['period']}|$category'] =
+          (id: row['id'] as String, stamp: row['updated_at']);
+    }
+    final periodRows = <Map<String, Object?>>[];
+    final replacedPeriodIds = <String>[];
+    for (final json in incoming('periodBudgets')) {
+      final period = BudgetPeriod.values.byName(json['period'] as String);
+      final category = json['category'] as String;
+      final mine = localPeriods['${period.name}|$category'];
+      if (mine != null) {
+        if (!_incomingWins(json['updatedAt'], mine.stamp)) continue;
+        replacedPeriodIds.add(mine.id);
+      }
+      periodRows.add({
+        'id': json['id'] as String,
+        'category': await CryptoService.encrypt(category),
+        'period': period.name,
+        'amount_cents':
+            await CryptoService.encrypt('${(json['amountCents'] as num).round()}'),
+        'is_deleted': json['isDeleted'] == true ? 1 : 0,
+        'updated_at': json['updatedAt'] as String?,
+        'userId': userId,
+      });
+    }
+
     await db.transaction((txn) async {
+      for (final id in replacedPeriodIds) {
+        await txn.delete('period_budgets',
+            where: 'id = ? AND userId = ?', whereArgs: [id, userId]);
+      }
+      for (final row in periodRows) {
+        final owner = await txn.query('period_budgets',
+            columns: ['userId'], where: 'id = ?', whereArgs: [row['id']], limit: 1);
+        if (owner.isNotEmpty && owner.first['userId'] != userId) continue;
+        await txn.insert('period_budgets', row,
+            conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+      // Clé primaire (id, userId) : ces lignes ne touchent que ce profil.
+      for (final row in budgetRows) {
+        await txn.insert('budgets', row,
+            conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+      for (final row in goalRows) {
+        await txn.insert('goals', row,
+            conflictAlgorithm: ConflictAlgorithm.replace);
+      }
       for (final row in accountRows) {
         final owner = await txn.query('accounts',
             columns: ['userId'], where: 'id = ?', whereArgs: [row['id']], limit: 1);
@@ -582,7 +774,11 @@ class DatabaseService {
             conflictAlgorithm: ConflictAlgorithm.replace);
       }
     });
-    return accountRows.length + txRows.length;
+    return accountRows.length +
+        txRows.length +
+        budgetRows.length +
+        goalRows.length +
+        periodRows.length;
   }
 
   /// v22 — plafonds de dépenses à la semaine ou à l'année.
@@ -601,7 +797,9 @@ class DatabaseService {
   Future<List<PeriodBudget>> getPeriodBudgets({String userId = 'primary'}) async {
     final db = await database;
     final rows = await db.query('period_budgets',
-        where: 'userId = ?', whereArgs: [userId], orderBy: 'rowid ASC');
+        where: 'userId = ? AND is_deleted = 0',
+        whereArgs: [userId],
+        orderBy: 'rowid ASC');
     return [
       for (final row in rows)
         PeriodBudget(
@@ -628,6 +826,8 @@ class DatabaseService {
         'category': await CryptoService.encrypt(category),
         'period': period.name,
         'amount_cents': await CryptoService.encrypt('$amountCents'),
+        'is_deleted': 0,
+        'updated_at': _nowStamp(),
         'userId': userId,
       },
       conflictAlgorithm: ConflictAlgorithm.replace,
@@ -636,7 +836,7 @@ class DatabaseService {
 
   Future<void> deletePeriodBudget(String id, {String userId = 'primary'}) async {
     final db = await database;
-    await db.delete('period_budgets',
+    await db.update('period_budgets', {'is_deleted': 1, 'updated_at': _nowStamp()},
         where: 'id = ? AND userId = ?', whereArgs: [id, userId]);
   }
 
@@ -2423,7 +2623,7 @@ if (await hasTable('finance_entries')) {
 
   Future<void> deleteBudget(String id, {String userId = 'primary'}) async {
     final db = await database;
-    await db.update('budgets', {'is_deleted': 1}, where: 'id = ? AND userId = ?', whereArgs: [id, userId]);
+    await db.update('budgets', {'is_deleted': 1, 'updated_at': _nowStamp()}, where: 'id = ? AND userId = ?', whereArgs: [id, userId]);
   }
 
   Future<List<BudgetEntry>> getBudgets({bool includeDeleted = false, String userId = 'primary'}) async {
@@ -2571,7 +2771,7 @@ if (await hasTable('finance_entries')) {
 
   Future<void> deleteGoal(String id, {String userId = 'primary'}) async {
     final db = await database;
-    await db.update('goals', {'is_deleted': 1}, where: 'id = ? AND userId = ?', whereArgs: [id, userId]);
+    await db.update('goals', {'is_deleted': 1, 'updated_at': _nowStamp()}, where: 'id = ? AND userId = ?', whereArgs: [id, userId]);
   }
 
   Future<void> purgeGoal(String id, {String userId = 'primary'}) async {
@@ -3113,11 +3313,11 @@ if (await hasTable('finance_entries')) {
         final tx = p.toTransaction(preserveSignedAmount: p.preserveSignedAmount);
         if (existing.isNotEmpty) {
           if (p.canonicalIdUpdate) {
-            // Le CSV ne porte pas les étiquettes : une mise à jour par ID ne
-            // doit pas effacer celles de la transaction existante.
+            // Un fichier sans étiquettes ne doit pas effacer celles de la
+            // transaction existante.
             final row = await _toRow(tx, userId: userId)
-              ..remove('tags')
               ..remove('refund_of');
+            if (p.tags.isEmpty) row.remove('tags');
             await txn.update('transactions', row, where: 'id = ? AND userId = ?', whereArgs: [p.id, userId]);
             updated++;
             imported++;

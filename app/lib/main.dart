@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'; // LogicalKeyboardKey, HapticFeedback, MethodChannel
 import 'package:kalix/services/ai_conversation_service.dart';
@@ -41,6 +42,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models/transaction.dart';
+import 'services/alert_service.dart';
 import 'services/linked_sync_service.dart';
 import 'services/appearance_service.dart';
 import 'services/backup_service.dart';
@@ -650,6 +652,36 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
         userId: AppScope.activeUserId,
       );
     } catch (_) {}
+    unawaited(_announceAlerts());
+  }
+
+  /// Alertes déjà annoncées depuis le lancement : pas deux fois le même message.
+  final Set<String> _announcedAlerts = {};
+
+  Future<void> _announceAlerts() async {
+    try {
+      final alerts = await AlertService.evaluate(userId: AppScope.activeUserId);
+      if (!mounted || _locked || _checkingLock) return;
+      final fresh =
+          alerts.where((a) => !_announcedAlerts.contains(a.id)).toList();
+      if (fresh.isEmpty) return;
+      _announcedAlerts.addAll(fresh.map((a) => a.id));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(fresh.length == 1
+            ? fresh.single.title
+            : '${fresh.length} alertes sur ton budget'),
+        duration: const Duration(seconds: 6),
+        persist: false,
+        action: SnackBarAction(
+          label: 'Voir',
+          onPressed: () {
+            if (mounted && !_locked) _selectPage(NotificationService.pageNotifications);
+          },
+        ),
+      ));
+    } catch (_) {
+      // Une alerte qui ne se calcule pas ne doit pas gêner l'ouverture.
+    }
   }
 
   Future<void> _checkProfileStatus() async {

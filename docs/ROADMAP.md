@@ -2,25 +2,53 @@
 
 Ordre imposé par le brief ; chaque phase se termine par `flutter analyze` sans erreur et `flutter test` entièrement vert.
 
-## File d'attente des prochains lots (2026-12-16)
-Liste de suivi pour les sessions de travail continu (audit → correction → test → documentation, sans pause) : chaque ligne devient une entrée `CHANGELOG.md`/`docs/KNOWN_ISSUES.md` une fois traitée, cochée ici en retour. Ordre de priorité fixé par DEC-039 : intégrité des données > sécurité > synchronisation Mac-Android > fonctions financières > automatisations > IA locale > UX > autres plateformes. Je choisis moi-même l'ordre exact dans cette liste ; Loïs voit juste ce qui est fait (case cochée + lien CHANGELOG).
+## Programme de travail continu — 4h, par lot, sans pause (défini avec Loïs le 2026-12-16)
+Travail non-stop, un lot à la fois, chaque lot sur un chantier différent pour que tout avance en parallèle. **10 minutes avant la fin des 4h** : revue complète (`flutter analyze` + `flutter test`), puis rapport honnête lot par lot (fait / pas fait / ce qu'il reste et combien de temps ça prendrait). Case cochée + lien `CHANGELOG.md` une fois un lot traité ; Loïs voit l'avancement sans suivre chaque étape, je choisis moi-même l'ordre exact à l'intérieur de chaque chantier.
 
+**Limite posée dès maintenant, pour ne pas surprendre en fin de session** : cet environnement n'a ni appareil Android/iOS physique, ni lecteur NFC, ni deuxième machine pour tester une synchronisation réelle entre deux appareils. Le NFC et le test de synchronisation Wi-Fi bout en bout entre deux appareils physiques ne peuvent donc pas être vérifiés ici — j'écris et teste le code (logique, chiffrement, protocole) autant que possible en isolation, et je le dis clairement dans le rapport final plutôt que de prétendre que c'est vérifié.
+
+### Chantier 1 — Sécurité et intégrité des données
+- [x] Revue des points S1/S2/S5 de `SECURITY.md` — tous les trois confirmés corrigés et vérifiés (2026-12-16)
+- [x] Test de restauration automatisé de bout en bout (sinistre complet : base supprimée puis reconstituée) (2026-12-16)
+- [ ] Étude SQLCipher (chiffrement intégral) : faisabilité et plan de migration écrits — **pas de migration réelle des données sans accord explicite de Loïs sur l'étape précise**, conformément à CLAUDE.md
+
+### Chantier 2 — Synchronisation Mac ↔ Android (Wi-Fi local)
+- [ ] Modèle de compte lié à plusieurs appareils (un compte local, plusieurs appareils appairés) — socle de données et règles d'appairage
+- [ ] Transport réseau local (TCP/TLS ou Noise) entre deux instances de `LocalSyncService`/`SecurePairingService`, testé par un test d'intégration simulant deux appareils dans le même process
+- [ ] Résolution de conflits et journal de synchronisation
+- [ ] **Non vérifiable ici** : un vrai Mac et un vrai Android se synchronisant réellement par Wi-Fi
+
+### Chantier 3 — Modules financiers
 - [x] Plafonds de dépenses contournables via le dialogue complet de transaction (corrigé 2026-12-15)
-- [x] `getAccountBalanceHistory` ignorait les remboursements (corrigé 2026-12-16, code pas encore utilisé par un écran)
-- [x] Même oubli des remboursements dans 4 services réellement utilisés (tableau de bord, prévisions, rapports, IA) (corrigé 2026-12-16)
-- [ ] Plafond de dépenses « bloquant » (empêcher réellement de dépasser, pas seulement avertir) — décision produit à trancher avec Loïs avant de coder (comportement différent d'une simple validation)
+- [x] `getAccountBalanceHistory` ignorait les remboursements (corrigé 2026-12-16)
+- [x] Même oubli des remboursements dans 4 services réellement utilisés (corrigé 2026-12-16)
 - [x] « Reports de budget » — ajouté 2026-12-16, limité au seul mois précédent (pas de chaînage multi-mois)
+- [ ] Plafond de dépenses « bloquant » (empêcher réellement de dépasser, pas seulement avertir)
 - [ ] Compte à terme : champs échéance / taux / blocage de retrait manquants
-- [ ] Sous-catégories (hiérarchie parent/enfant) — fonctionnalité absente (catalogue, ligne 156)
-- [ ] Étiquettes de transaction (tags libres en plus de la catégorie) — fonctionnalité absente (catalogue, ligne 129)
-- [ ] Remboursements partiels (lier une dépense à son remboursement) — fonctionnalité absente (catalogue, ligne 117)
-- [ ] Budgets hebdomadaires/annuels/personnalisés (seule la période mensuelle existe) — fonctionnalité absente (catalogue, lignes 143–145)
-- [ ] `RecurringTransactionService` mort (227 lignes, doublon de `RecurringRuleService`) — supprimer seulement si Loïs confirme qu'aucun usage n'est prévu
-- [ ] P0 — données personnelles dans l'historique Git public : en attente d'autorisation explicite de Loïs pour une réécriture d'historique (`git filter-repo` + push forcé)
-- [ ] Étude SQLCipher (chiffrement intégral de la base) — lot à part, pas à improviser (Phase 5.4)
-- [ ] Parcours Bridge complet testé dans l'interface Flutter (seul le connecteur Dart a été exercé directement à ce jour)
-- [ ] Continuer l'audit méthode par méthode des services financiers restants (sur le modèle de `getAccountBalances`/`getAccountBalanceHistory`) pour trouver d'autres incohérences de calcul
-- [ ] Étendre la couverture de tests directs des services encore à zéro test direct (vérifier au fur et à mesure, ne pas supposer)
+- [ ] Sous-catégories (hiérarchie parent/enfant) — catalogue, ligne 156
+- [ ] Étiquettes de transaction (tags libres) — catalogue, ligne 129
+- [ ] Remboursements partiels (lier une dépense à son remboursement) — catalogue, ligne 117
+- [ ] Budgets hebdomadaires/annuels/personnalisés — catalogue, lignes 143–145
+
+### Chantier 4 — Automatisations, NFC, IA locale
+- [ ] Automatisations existantes (récurrences, règles de catégorisation) : combler les lacunes connues (`RecurringTransactionService` mort à documenter/supprimer si confirmé)
+- [ ] Import de relevés bancaires (CSV/OFX/QIF) et export des relevés — automatiser le rapprochement avec les transactions existantes
+- [ ] Connexions bancaires (Bridge, dont Crédit Agricole) : automatiser au maximum le rafraîchissement et la catégorisation à l'import — **le parcours Bridge réel reste non testé dans l'interface Flutter ici** (seul le connecteur Dart a été exercé)
+- [ ] NFC : écrire le code d'intégration (lecture de carte/paiement sans contact) — **non testable sans lecteur NFC physique**, à documenter comme tel
+- [ ] IA locale réelle : runtime (`llama_cpp_dart` ou autre) et modèle, en remplacement des outils déterministes actuels — gros chantier, avancer par étapes vérifiables
+
+### Chantier 5 — Refonte de l'interface et questionnaire de personnalisation
+- [ ] Revoir le questionnaire d'onboarding (`OnboardingPage`/`ConfigurationService`) pour qu'il personnalise réellement l'app à la création du compte (aujourd'hui non branché, voir P1 — Systèmes de configuration)
+- [ ] Cohérence visuelle mobile/PC (design system KALIX, déjà partiellement fait sur le site — à vérifier côté app)
+- [ ] Notifications : étendre `notification_service.dart`/`notifications_page.dart` (plus de types d'alerte, réglages fins par catégorie/compte)
+- [ ] Réglages (`SettingsPage`) : développer les options encore sommaires (à inventorier avant de coder)
+
+### Autres éléments déjà identifiés
+- [ ] `RecurringTransactionService` mort (227 lignes, doublon) — supprimer seulement si Loïs confirme qu'aucun usage n'est prévu
+- [ ] P0 — données personnelles dans l'historique Git public : en attente d'autorisation explicite de Loïs pour une réécriture d'historique
+- [ ] Parcours Bridge complet testé dans l'interface Flutter
+- [ ] Continuer l'audit méthode par méthode des services financiers restants
+- [ ] Étendre la couverture de tests directs des services encore à zéro test direct
 
 ## Phase 1–3 — Audit, documentation, centralisation (en cours)
 - [x] Audit des emplacements, du code, des tests (2026-12-06)

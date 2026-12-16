@@ -2,6 +2,12 @@
 
 Format : date — description. Les versions publiées seront ajoutées avec leur numéro.
 
+## 2026-12-16 — Sécurité : revue S1/S2/S5 et test de restauration après sinistre complet
+- Revérifié S1 (échec fermé du verrouillage), S2 (clé éphémère interdite) et S5 (code de secours en condensat) : toujours corrigés et vérifiés (`flutter test test/services/security_fail_closed_test.dart` : 9 réussis).
+- **Ajouté** un test bout-en-bout de restauration après sinistre complet (`test/services/backup_service_test.dart`) : jusqu'ici, les tests de restauration ne modifiaient qu'une ligne puis restauraient ; celui-ci supprime **tout le fichier de base de données** (simulation réaliste d'une perte/corruption), puis vérifie que la sauvegarde restitue intégralement transactions, budget de catégorie et objectif.
+- Vérifié : `flutter analyze` 44 (identique), `flutter test` 461 réussis.
+- Étude SQLCipher : reportée telle quelle (lot à part, aucune migration de données sans accord explicite de Loïs — voir `docs/ROADMAP.md`).
+
 ## 2026-12-16 — App : report du solde non dépensé d'un budget de catégorie (KALIX-F07551–07600)
 - **Fonctionnalité ajoutée** (absente jusqu'ici) : chaque budget de catégorie peut désormais activer un report — le solde non dépensé du mois précédent s'ajoute au budget du mois suivant (icône ↻ sur la carte, réglage dans le dialogue d'édition du budget).
 - Migration de schéma v17 : colonne `carry_over` sur `budgets`, désactivée par défaut (un budget déjà réglé garde son comportement d'origine).

@@ -473,5 +473,45 @@ void main() {
       // succes ou partial acceptable selon donnees, mais pas echec d'auth
       expect(ok.errorCode == 'PASSPHRASE_REQUIRED', isFalse);
     });
+
+    test('sinistre complet : base entièrement supprimée puis reconstituée depuis la sauvegarde', () async {
+      await DatabaseService.instance.insertTransaction(Transaction(
+        id: 'sinistre-1',
+        amount: 42,
+        category: 'Test',
+        description: 'avant sinistre',
+        date: DateTime(2026, 5, 1),
+        type: TransactionType.expense,
+      ));
+      await BudgetService.setCategoryBudget('Test', 250);
+      await DatabaseService.instance.insertGoal(const GoalEntry(
+        id: 'g-sinistre',
+        name: 'Objectif avant sinistre',
+        targetCents: 100000,
+        savedCents: 0,
+        createdAt: '2026-05-01T00:00:00Z',
+        updatedAt: '2026-05-01T00:00:00Z',
+      ));
+
+      final src = File(p.join(tempDir.path, 'sinistre.tenabackup'));
+      await src.writeAsString(await BackupService.createBackupJson(encrypt: false));
+
+      // Sinistre : le fichier de base de données est entièrement supprimé
+      // (pas juste une ligne modifiée), comme une corruption ou perte réelle.
+      await DatabaseService.resetAndDeleteTestDatabase();
+
+      // La base repart de zéro, vide.
+      final vide = await DatabaseService.instance.getTransactions();
+      expect(vide, isEmpty);
+
+      final res = await BackupService.restoreFromFileDetailed(src);
+      expect(res.success, isTrue);
+
+      final txs = await DatabaseService.instance.getTransactions();
+      expect(txs.any((t) => t.id == 'sinistre-1'), isTrue);
+      expect(await BudgetService.getCategoryBudget('Test'), 250);
+      final goals = await DatabaseService.instance.getGoals();
+      expect(goals.any((g) => g.id == 'g-sinistre'), isTrue);
+    });
   });
 }

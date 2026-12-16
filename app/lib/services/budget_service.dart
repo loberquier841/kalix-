@@ -1,6 +1,35 @@
+import '../models/transaction.dart';
 import 'database_service.dart';
 
 class BudgetService {
+  /// Montant mensuel proposé pour [category] : moyenne des dépenses des trois
+  /// mois complets précédant [now], arrondie à la dizaine supérieure. Seuls
+  /// les mois où la catégorie a été utilisée comptent ; `null` sans historique.
+  static double? suggestMonthlyBudget(
+    Iterable<Transaction> transactions,
+    String category,
+    DateTime now,
+  ) {
+    final from = DateTime(now.year, now.month - 3);
+    final until = DateTime(now.year, now.month);
+    final centsByMonth = <int, int>{};
+    for (final t in transactions) {
+      if (t.isDeleted ||
+          t.type != TransactionType.expense ||
+          t.category != category ||
+          t.date.isBefore(from) ||
+          !t.date.isBefore(until)) {
+        continue;
+      }
+      centsByMonth[t.date.month] =
+          (centsByMonth[t.date.month] ?? 0) + t.amountCents.abs();
+    }
+    if (centsByMonth.isEmpty) return null;
+    final averageCents =
+        centsByMonth.values.reduce((a, b) => a + b) / centsByMonth.length;
+    return (averageCents / 1000).ceil() * 10.0;
+  }
+
   static final DatabaseService _db = DatabaseService.instance;
 
   static Future<double> getGlobalBudget({String userId = 'primary'}) async {

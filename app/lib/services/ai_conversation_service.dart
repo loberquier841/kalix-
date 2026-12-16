@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:sqflite/sqflite.dart';
 import '../services/database_service.dart';
+import 'crypto_service.dart';
 
 import '../models/ai_conversation.dart';
 // NOTE: `AiChatMessage` is defined in `../models/ai_conversation.dart`.
@@ -15,10 +16,29 @@ class AiConversationService {
   static const String _conversationsTable = 'ai_conversations';
   static const String _messagesTable = 'ai_messages';
 
+  /// Déchiffre [column] dans [row]. Une valeur en clair laissée par une
+  /// version antérieure est lue telle quelle, puis chiffrée en base.
+  static Future<Map<String, dynamic>> _readRow(Database db, String table,
+      String column, Map<String, dynamic> row) async {
+    final raw = row[column] as String;
+    if (raw.startsWith('tena1:')) {
+      return {...row, column: await CryptoService.decrypt(raw)};
+    }
+    if (raw.isNotEmpty) {
+      await db.update(table, {column: await CryptoService.encrypt(raw)},
+          where: 'id = ? AND $column = ?', whereArgs: [row['id'], raw]);
+    }
+    return row;
+  }
+
   /// Retrieve all conversations.
   static Future<List<Map<String, dynamic>>> getAllConversations() async {
     final db = await DatabaseService.instance.database;
-    return await db.query(_conversationsTable);
+    final rows = await db.query(_conversationsTable);
+    return [
+      for (final row in rows)
+        await _readRow(db, _conversationsTable, 'title', row),
+    ];
   }
 
   /// Create a new conversation and return its id.
@@ -28,7 +48,7 @@ class AiConversationService {
     final now = DateTime.now().millisecondsSinceEpoch;
     await db.insert(_conversationsTable, {
       'id': id,
-      'title': title,
+      'title': await CryptoService.encrypt(title),
       'created_at': now,
       'last_activity': now,
     });
@@ -38,7 +58,7 @@ class AiConversationService {
   /// Rename an existing conversation.
   static Future<void> renameConversation(String id, String newTitle) async {
     final db = await DatabaseService.instance.database;
-    await db.update(_conversationsTable, {'title': newTitle}, where: 'id = ?', whereArgs: [id]);
+    await db.update(_conversationsTable, {'title': await CryptoService.encrypt(newTitle)}, where: 'id = ?', whereArgs: [id]);
   }
 
   /// Delete a conversation and its messages.
@@ -53,7 +73,11 @@ class AiConversationService {
     final db = await DatabaseService.instance.database;
     final rows = await db.query(_messagesTable,
         where: 'conversation_id = ?', whereArgs: [conversationId], orderBy: 'timestamp ASC');
-    return rows.map((e) => AiChatMessage.fromMap(e)).toList();
+    return [
+      for (final row in rows)
+        AiChatMessage.fromMap(
+            await _readRow(db, _messagesTable, 'content', row)),
+    ];
   }
 
   /// Add a message to a conversation.
@@ -62,7 +86,7 @@ class AiConversationService {
     await db.insert(_messagesTable, {
       'conversation_id': conversationId,
       'role': message.role,
-      'content': message.content,
+      'content': await CryptoService.encrypt(message.content),
       'timestamp': message.timestamp,
     });
     // Update last_activity on conversation.
@@ -106,7 +130,7 @@ class AiConversationService {
         await db.insert(_messagesTable, {
           'conversation_id': convId,
           'role': role,
-          'content': content,
+          'content': await CryptoService.encrypt(content),
           'timestamp': ts,
         });
       }

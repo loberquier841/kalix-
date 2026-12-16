@@ -52,6 +52,8 @@ class AccountService {
     String currency = 'EUR',
     int initialBalanceCents = 0,
     String notes = '',
+    DateTime? maturityDate,
+    int? interestRateBps,
     String? userId,
   }) async {
     userId ??= AppScope.activeUserId;
@@ -67,6 +69,8 @@ class AccountService {
       notes: notes.trim(),
       createdAt: now,
       updatedAt: now,
+      maturityDate: maturityDate,
+      interestRateBps: interestRateBps,
     );
     await _db.insertAccount(account, userId: userId);
     return account;

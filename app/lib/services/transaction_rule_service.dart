@@ -92,14 +92,24 @@ class TransactionRuleService {
     return const CategorizationResult();
   }
 
+  static const Set<String> _uncategorized = {
+    'autre',
+    'autres',
+    'non classée',
+    'non classé',
+  };
+
   bool isManualCategory(String category) => manualCategories.contains(category);
 
   Transaction apply(Transaction t, {bool preserveManual = true}) {
     if (preserveManual && isManualCategory(t.category)) {
       return t;
     }
-    // catégorie non vide et non "Autres" => considérée manuelle par défaut
-    if (preserveManual && t.category.isNotEmpty && t.category != 'Autres') {
+    // Une catégorie choisie est conservée ; les valeurs posées par défaut à
+    // l'import (« Autre », « Non classée ») ne sont pas un choix.
+    if (preserveManual &&
+        t.category.isNotEmpty &&
+        !_uncategorized.contains(t.category.trim().toLowerCase())) {
       return t;
     }
     final suggested = suggestCategory(t);

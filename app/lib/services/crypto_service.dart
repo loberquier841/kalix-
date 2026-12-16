@@ -275,6 +275,16 @@ class CryptoService {
     invalidate();
   }
 
+  /// Clé à transmettre à un isolate de calcul du même processus, qui ne
+  /// partage pas la mémoire (et n'a pas accès au trousseau).
+  static Future<String> keyForWorker() => _masterKey();
+
+  /// Installe dans un isolate de calcul la clé obtenue par [keyForWorker].
+  static void useWorkerKey(String keyBase64) {
+    _cachedKeyBase64 = keyBase64;
+    _pendingKey = Future<String>.value(keyBase64);
+  }
+
   /// Impose une clé connue. Réservé aux tests.
   @visibleForTesting
   static void debugSetKey(String? keyBase64) {

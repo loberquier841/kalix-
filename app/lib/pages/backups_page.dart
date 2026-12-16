@@ -2,6 +2,9 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../core/platform_info.dart';
+import 'wifi_transfer_page.dart';
+
 import '../models/backup_models.dart';
 import '../services/app_scope.dart';
 import '../services/backup_service.dart';
@@ -96,6 +99,14 @@ class _BackupsPageState extends State<BackupsPage> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _openWifiTransfer() async {
+    if (!await _authorizeSensitiveAction('Confirmer le transfert Wi-Fi')) return;
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const WifiTransferPage()),
+    );
   }
 
   Future<String?> _askPassphrase({required String title, bool confirm = false}) {
@@ -341,6 +352,8 @@ class _BackupsPageState extends State<BackupsPage> {
       appBar: AppBar(
         title: const Text('Sauvegardes'),
         actions: [
+          if (!PlatformInfo.isWeb)
+            IconButton(tooltip: 'Transfert Wi-Fi', onPressed: _busy ? null : _openWifiTransfer, icon: const Icon(Icons.wifi_rounded)),
           IconButton(tooltip: 'Actualiser', onPressed: _busy ? null : _refresh, icon: const Icon(Icons.refresh)),
         ],
       ),

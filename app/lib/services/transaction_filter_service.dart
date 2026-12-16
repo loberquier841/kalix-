@@ -17,6 +17,10 @@ class TransactionFilter {
   /// Comptes sélectionnés (vide = tous).
   final List<String> accountIds;
 
+  /// Étiquettes sélectionnées : une transaction passe si elle en porte au
+  /// moins une (vide = toutes).
+  final List<String> tags;
+
   /// Bornes de période incluses (jour de début et jour de fin).
   final DateTime? startDate;
   final DateTime? endDate;
@@ -30,6 +34,7 @@ class TransactionFilter {
     this.type,
     this.categories = const [],
     this.accountIds = const [],
+    this.tags = const [],
     this.startDate,
     this.endDate,
     this.minAmount,
@@ -41,13 +46,14 @@ class TransactionFilter {
   bool get hasAmountRange => minAmount != null || maxAmount != null;
 
   /// Vrai dès qu'un critère autre que la recherche simple est actif.
-  bool get hasAdvancedFilters => type != null || hasDateRange || hasAmountRange || categories.isNotEmpty || accountIds.isNotEmpty;
+  bool get hasAdvancedFilters => type != null || hasDateRange || hasAmountRange || categories.isNotEmpty || accountIds.isNotEmpty || tags.isNotEmpty;
 
   bool get isEmpty =>
       search.isEmpty &&
       type == null &&
       categories.isEmpty &&
       accountIds.isEmpty &&
+      tags.isEmpty &&
       startDate == null &&
       endDate == null &&
       minAmount == null &&
@@ -61,11 +67,14 @@ class TransactionFilter {
 
     if (accountIds.isNotEmpty && !accountIds.contains(transaction.accountId)) return false;
 
+    if (tags.isNotEmpty && !transaction.tags.any(tags.contains)) return false;
+
     if (search.isNotEmpty) {
       final text = [
         transaction.category,
         transaction.description,
         transaction.notes,
+        ...transaction.tags,
       ].join(' ').toLowerCase();
 
       if (!text.contains(search.toLowerCase())) return false;
@@ -100,6 +109,7 @@ class TransactionFilter {
     TransactionType? type,
     List<String>? categories,
     List<String>? accountIds,
+    List<String>? tags,
     DateTime? startDate,
     DateTime? endDate,
     double? minAmount,
@@ -110,6 +120,7 @@ class TransactionFilter {
       type: type ?? this.type,
       categories: categories ?? this.categories,
       accountIds: accountIds ?? this.accountIds,
+      tags: tags ?? this.tags,
       startDate: startDate ?? this.startDate,
       endDate: endDate ?? this.endDate,
       minAmount: minAmount ?? this.minAmount,

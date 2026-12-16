@@ -69,6 +69,8 @@ class BackupData {
   final List<Map<String, dynamic>> recurringTransactions;
   /// Patrimoine Finance 360 (comptes/actifs/passifs manuels, v15).
   final List<Map<String, dynamic>> financeEntries;
+  /// Règles de catégorisation apprises (absentes des sauvegardes plus anciennes).
+  final List<Map<String, dynamic>> categoryRules;
 
   const BackupData({
     this.profile,
@@ -84,6 +86,7 @@ class BackupData {
     this.categoryDetails = const [],
     this.recurringTransactions = const [],
     this.financeEntries = const [],
+    this.categoryRules = const [],
   });
 
   int get itemCount =>
@@ -96,6 +99,7 @@ class BackupData {
       categoryDetails.length +
       recurringTransactions.length +
       financeEntries.length +
+      categoryRules.length +
       (budgets['categories'] as Map? ?? <String, dynamic>{}).length +
       (budgets['global'] != null ? 1 : 0) +
       (profile != null ? 1 : 0);
@@ -114,6 +118,7 @@ class BackupData {
         'categoryDetails': categoryDetails,
         'recurringTransactions': recurringTransactions,
         'financeEntries': financeEntries,
+        'categoryRules': categoryRules,
       };
 
   factory BackupData.fromJson(Map<String, dynamic> json) {
@@ -143,6 +148,9 @@ class BackupData {
           (json['recurringTransactions'] as List? ?? <dynamic>[])
               .map((e) => Map<String, dynamic>.from(e as Map))
               .toList(),
+      categoryRules: (json['categoryRules'] as List? ?? <dynamic>[])
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList(),
       financeEntries: (json['financeEntries'] as List? ?? <dynamic>[])
           .map((e) => Map<String, dynamic>.from(e as Map))
           .toList(),

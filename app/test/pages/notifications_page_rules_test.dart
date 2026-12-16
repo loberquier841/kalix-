@@ -90,6 +90,38 @@ void main() {
     expect(find.text('Solde négatif ce mois-ci'), findsOneWidget);
   });
 
+  testWidgets(
+      'aucune alerte de dépassement quand le report couvre la dépense du mois',
+      (tester) async {
+    await tester.runAsync(() async {
+      final db = DatabaseService.instance;
+      final userId = AppScope.activeUserId;
+      final now = DateTime.now();
+      await db.setCategoryBudget('Courses', 300, userId: userId);
+      await db.setCategoryBudgetCarryOver('Courses', true, userId: userId);
+      // Rien dépensé le mois dernier : 600 disponibles ce mois-ci.
+      await db.insertTransaction(
+        model.Transaction(
+          id: 'tx_courses',
+          amountCents: 45000,
+          category: 'Courses',
+          description: 'Courses',
+          date: DateTime(now.year, now.month, 1),
+          type: model.TransactionType.expense,
+        ),
+        userId: userId,
+      );
+      await tester.pumpWidget(const MaterialApp(home: NotificationsPage()));
+      await tester.pump();
+      await Future.delayed(const Duration(milliseconds: 600));
+      await tester.pump();
+    });
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.textContaining('Budget dépassé'), findsNothing);
+  });
+
   testWidgets('affiche une alerte quand un objectif d’épargne est atteint',
       (tester) async {
     await tester.runAsync(() async {

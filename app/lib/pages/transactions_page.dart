@@ -59,6 +59,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
   double? _maxAmount;
   List<String> _selectedCategories = [];
   List<String> _selectedAccountIds = [];
+  List<String> _selectedTags = [];
 
   // Données pour les filtres.
   List<Category> _categories = [];
@@ -140,6 +141,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
       type: _filterType,
       categories: _selectedCategories,
       accountIds: _selectedAccountIds,
+      tags: _selectedTags,
       startDate: _startDate,
       endDate: _endDate,
       minAmount: _minAmount,
@@ -154,6 +156,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
     if (_minAmount != null || _maxAmount != null) count++;
     if (_selectedCategories.isNotEmpty) count++;
     if (_selectedAccountIds.isNotEmpty) count++;
+    if (_selectedTags.isNotEmpty) count++;
     return count;
   }
 
@@ -165,6 +168,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
       _minAmount = null;
       _maxAmount = null;
       _selectedCategories = [];
+      _selectedTags = [];
       _selectedAccountIds = [];
     });
   }
@@ -180,6 +184,12 @@ class _TransactionsPageState extends State<TransactionsPage> {
         initialMaxAmount: _maxAmount,
         initialCategories: _selectedCategories,
         initialAccountIds: _selectedAccountIds,
+        initialTags: _selectedTags,
+        availableTags: ({
+          for (final t in _transactions) ...t.tags,
+          ..._selectedTags,
+        }.toList()
+          ..sort()),
         availableCategories: _categories,
         availableAccounts: _accounts,
       ),
@@ -195,6 +205,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
       _maxAmount = result.maxAmount;
       _selectedCategories = result.categories;
       _selectedAccountIds = result.accountIds;
+      _selectedTags = result.tags;
     });
   }
 
@@ -376,6 +387,22 @@ class _TransactionsPageState extends State<TransactionsPage> {
 
     if (result == null) return;
 
+    final expenseId = result.refundOf;
+    if (expenseId != null && result.type == TransactionType.refund) {
+      final all = await _database.getTransactions(userId: AppScope.activeUserId);
+      final expense = all.where((t) => t.id == expenseId).firstOrNull;
+      if (expense != null &&
+          result.amountCents.abs() +
+                  await _refundedCents(expenseId, except: result.id) >
+              expense.amountCents.abs()) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Le total remboursé dépasserait la dépense. Modification annulée.')),
+        );
+        return;
+      }
+    }
+
     await _database.updateTransaction(result, userId: AppScope.activeUserId);
     await _learnCategoryCorrection(original: transaction, corrected: result);
     await _loadTransactions();
@@ -503,29 +530,37 @@ class _TransactionsPageState extends State<TransactionsPage> {
       ];
     }
 
-    return const [
-      PopupMenuItem(
+    return [
+      const PopupMenuItem(
         value: 'docs',
         child: ListTile(
           leading: Icon(Icons.attach_file),
           title: Text('Justificatifs'),
         ),
       ),
-      PopupMenuItem(
+      const PopupMenuItem(
         value: 'edit',
         child: ListTile(
           leading: Icon(Icons.edit),
           title: Text('Modifier'),
         ),
       ),
-      PopupMenuItem(
+      if (transaction.type == TransactionType.expense)
+        const PopupMenuItem(
+          value: 'refund',
+          child: ListTile(
+            leading: Icon(Icons.replay),
+            title: Text('Rembourser'),
+          ),
+        ),
+      const PopupMenuItem(
         value: 'duplicate',
         child: ListTile(
           leading: Icon(Icons.copy_outlined),
           title: Text('Dupliquer'),
         ),
       ),
-      PopupMenuItem(
+      const PopupMenuItem(
         value: 'delete',
         child: ListTile(
           leading: Icon(Icons.delete_outline),
@@ -533,6 +568,53 @@ class _TransactionsPageState extends State<TransactionsPage> {
         ),
       ),
     ];
+  }
+
+  /// Ouvre un remboursement prérempli depuis [expense] : même compte, même
+  /// catégorie, montant entier modifiable à la baisse pour un remboursement
+  /// partiel. Rien n'est enregistré tant que l'utilisateur ne valide pas.
+  Future<void> _refundTransaction(Transaction expense) async {
+    final label =
+        expense.description.isEmpty ? expense.category : expense.description;
+    final remaining = expense.amountCents.abs() -
+        await _refundedCents(expense.id);
+    if (!mounted) return;
+    if (remaining <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Cette dépense est déjà entièrement remboursée.')),
+      );
+      return;
+    }
+    final result = await showDialog<Transaction>(
+      context: context,
+      builder: (context) => _TransactionDialog(
+        draft: Transaction(
+          id: '',
+          refundOf: expense.id,
+          amountCents: remaining,
+          category: expense.category,
+          description: 'Remboursement : $label',
+          date: DateTime.now(),
+          type: TransactionType.refund,
+          accountId: expense.accountId,
+          tags: expense.tags,
+        ),
+      ),
+    );
+    if (result == null) return;
+
+    await _database.insertTransaction(result, userId: AppScope.activeUserId);
+    await _loadTransactions();
+  }
+
+  Future<int> _refundedCents(String expenseId, {String? except}) async {
+    final all = await _database.getTransactions(userId: AppScope.activeUserId);
+    return all
+        .where((t) =>
+            t.type == TransactionType.refund &&
+            t.refundOf == expenseId &&
+            t.id != except)
+        .fold<int>(0, (sum, t) => sum + t.amountCents.abs());
   }
 
   /// Crée une copie indépendante de [transaction], datée d'aujourd'hui.
@@ -550,6 +632,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
       accountId: transaction.accountId,
       transferAccountId: transaction.transferAccountId,
       notes: transaction.notes,
+      tags: transaction.tags,
     );
     await _database.insertTransaction(copy, userId: AppScope.activeUserId);
     await _loadTransactions();
@@ -577,6 +660,46 @@ class _TransactionsPageState extends State<TransactionsPage> {
     return '${date.day.toString().padLeft(2, '0')}/'
         '${date.month.toString().padLeft(2, '0')}/'
         '${date.year}';
+  }
+
+  static bool _isNarrow(BuildContext context) =>
+      MediaQuery.sizeOf(context).width < 720;
+
+  Widget _summaryRow(BuildContext context, List<Widget> cards) {
+    if (!_isNarrow(context)) {
+      return Wrap(spacing: 12, runSpacing: 12, children: cards);
+    }
+    // Empilées, les trois cartes ne laissaient plus de place à la liste.
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(children: cards),
+    );
+  }
+
+  /// [children] : le champ de recherche, puis les boutons de filtre et de tri.
+  Widget _toolbar(BuildContext context, List<Widget> children) {
+    final search = children.first;
+    final actions = children.skip(1).toList();
+    if (_isNarrow(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          search,
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: actions,
+          ),
+        ],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(child: search),
+        for (final action in actions) ...[const SizedBox(width: 8), action],
+      ],
+    );
   }
 
   @override
@@ -623,10 +746,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
 
             const SizedBox(height: 20),
 
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
+            _summaryRow(context, [
                 _SummaryCard(
                   title: 'Revenus',
                   value: _money(_income),
@@ -642,15 +762,12 @@ class _TransactionsPageState extends State<TransactionsPage> {
                   value: _money(_balance),
                   icon: Icons.account_balance_wallet_outlined,
                 ),
-              ],
-            ),
+            ]),
 
             const SizedBox(height: 20),
 
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
+            _toolbar(context, [
+                TextField(
                     controller: _searchController,
                     decoration: InputDecoration(
                       hintText: 'Rechercher une transaction...',
@@ -664,8 +781,6 @@ class _TransactionsPageState extends State<TransactionsPage> {
                       border: const OutlineInputBorder(),
                     ),
                   ),
-                ),
-                const SizedBox(width: 12),
                 Badge(
                   isLabelVisible: _advancedFilterCount > 0,
                   label: Text('$_advancedFilterCount'),
@@ -687,7 +802,6 @@ class _TransactionsPageState extends State<TransactionsPage> {
                     _loadTransactions();
                   },
                 ),
-                const SizedBox(width: 12),
                 PopupMenuButton<TransactionSortField>(
                   tooltip: 'Trier par',
                   initialValue: _sortField,
@@ -710,7 +824,6 @@ class _TransactionsPageState extends State<TransactionsPage> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 4),
                 IconButton(
                   tooltip: _newestFirst
                       ? 'Plus anciennes d’abord'
@@ -724,8 +837,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                     _newestFirst ? Icons.arrow_downward : Icons.arrow_upward,
                   ),
                 ),
-              ],
-            ),
+            ]),
 
             if (_advancedFilterCount > 0) ...[
               const SizedBox(height: TenaSpacing.md),
@@ -745,6 +857,11 @@ class _TransactionsPageState extends State<TransactionsPage> {
                       avatar: const Icon(Icons.category, size: 18),
                       label: Text('Catégories : ${_selectedCategories.length}'),
                       onDeleted: () => setState(() => _selectedCategories = []),
+                    ),
+                  if (_selectedTags.isNotEmpty)
+                    InputChip(
+                      label: Text('Étiquettes : ${_selectedTags.join(', ')}'),
+                      onDeleted: () => setState(() => _selectedTags = []),
                     ),
                   if (_selectedAccountIds.isNotEmpty)
                     InputChip(
@@ -857,6 +974,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                       _restoreTransaction(transaction);
                                     } else if (value == 'purge') {
                                       _confirmPurge(transaction);
+                                    } else if (value == 'refund') {
+                                      _refundTransaction(transaction);
                                     } else if (value == 'duplicate') {
                                       _duplicateTransaction(transaction);
                                     }
@@ -921,7 +1040,11 @@ class _SummaryCard extends StatelessWidget {
 class _TransactionDialog extends StatefulWidget {
   final Transaction? transaction;
 
-  const _TransactionDialog({this.transaction});
+  /// Valeurs de départ d'une nouvelle transaction (remboursement d'une
+  /// dépense). Son montant est aussi le maximum accepté.
+  final Transaction? draft;
+
+  const _TransactionDialog({this.transaction, this.draft});
 
   @override
   State<_TransactionDialog> createState() => _TransactionDialogState();
@@ -933,6 +1056,7 @@ class _TransactionDialogState extends State<_TransactionDialog> {
   late final TextEditingController _amountController;
   late final TextEditingController _descriptionController;
   late final TextEditingController _notesController;
+  late final TextEditingController _tagsController;
 
   late TransactionType _type;
   late DateTime _date;
@@ -951,7 +1075,7 @@ class _TransactionDialogState extends State<_TransactionDialog> {
   void initState() {
     super.initState();
 
-    final transaction = widget.transaction;
+    final transaction = widget.transaction ?? widget.draft;
 
     _amountController = TextEditingController(
       text: transaction?.amount.toString().replaceAll('.', ',') ?? '',
@@ -966,6 +1090,8 @@ class _TransactionDialogState extends State<_TransactionDialog> {
     );
 
     _notesController = TextEditingController(text: transaction?.notes ?? '');
+    _tagsController =
+        TextEditingController(text: transaction?.tags.join(', ') ?? '');
 
     _type = transaction?.type ?? TransactionType.expense;
     _date = transaction?.date ?? DateTime.now();
@@ -983,9 +1109,18 @@ class _TransactionDialogState extends State<_TransactionDialog> {
     setState(() {
       _categories = cats;
 
-      if (_selectedCategory != null &&
-          !_categories.any((c) => c.name == _selectedCategory!.name)) {
-        _categories = [_selectedCategory!, ..._categories];
+      final selected = _selectedCategory;
+      if (selected != null) {
+        // La catégorie d'une transaction existante arrive par son nom : on
+        // reprend l'objet chargé, qui porte le vrai id et les règles
+        // (plafond, note obligatoire).
+        final loaded =
+            _categories.where((c) => c.name == selected.name).firstOrNull;
+        if (loaded == null) {
+          _categories = [selected, ..._categories];
+        } else {
+          _selectedCategory = loaded;
+        }
       }
 
       if (_selectedCategory == null && _categories.isNotEmpty) {
@@ -995,13 +1130,21 @@ class _TransactionDialogState extends State<_TransactionDialog> {
   }
 
   Future<void> _loadAccounts() async {
-    final accounts = await AccountService.getAccounts(includeArchived: false);
+    final initial = widget.transaction ?? widget.draft;
+    final all = await AccountService.getAccounts(includeArchived: true);
     if (!mounted) return;
     setState(() {
-      _accounts = accounts;
-      // Set default account for new transactions, or the account from existing transaction
-      _selectedAccountId = widget.transaction?.accountId ?? 'default';
-      _transferAccountId = widget.transaction?.transferAccountId;
+      // Les comptes archivés ne sont proposés que s'ils sont déjà celui de la
+      // transaction : sinon la liste ne contiendrait pas sa propre valeur.
+      _accounts = [
+        for (final account in all)
+          if (!account.isArchived ||
+              account.id == initial?.accountId ||
+              account.id == initial?.transferAccountId)
+            account,
+      ];
+      _selectedAccountId = initial?.accountId ?? 'default';
+      _transferAccountId = initial?.transferAccountId;
     });
   }
 
@@ -1010,6 +1153,7 @@ class _TransactionDialogState extends State<_TransactionDialog> {
     _amountController.dispose();
     _descriptionController.dispose();
     _notesController.dispose();
+    _tagsController.dispose();
     super.dispose();
   }
 
@@ -1072,9 +1216,18 @@ class _TransactionDialogState extends State<_TransactionDialog> {
           _type == TransactionType.transfer ? _transferAccountId : null,
       isReconciled: _isReconciled,
       notes: notes,
+      tags: _tagsController.text
+          .split(',')
+          .map((tag) => tag.trim())
+          .where((tag) => tag.isNotEmpty)
+          .toSet()
+          .toList(),
       // Une transaction supprimée puis restaurée conserve son état d'origine :
       // sans cela, la ré-enregistrement la ferait repasser pour supprimée.
       isDeleted: widget.transaction?.isDeleted ?? false,
+      refundOf: _type == TransactionType.refund
+          ? (widget.transaction ?? widget.draft)?.refundOf
+          : null,
     );
 
     Navigator.pop(context, transaction);
@@ -1144,6 +1297,13 @@ class _TransactionDialogState extends State<_TransactionDialog> {
                     return 'Entre un montant valide.';
                   }
 
+                  final draft = widget.draft;
+                  if (draft != null &&
+                      _type == TransactionType.refund &&
+                      (amount * 100).round() > draft.amountCents) {
+                    return 'Le remboursement ne peut pas dépasser la dépense.';
+                  }
+
                   return null;
                 },
               ),
@@ -1151,6 +1311,7 @@ class _TransactionDialogState extends State<_TransactionDialog> {
               const SizedBox(height: 12),
 
               DropdownButtonFormField<Category>(
+                isExpanded: true,
                 initialValue: _selectedCategory,
                 decoration: const InputDecoration(
                   labelText: 'Catégorie',
@@ -1164,7 +1325,10 @@ class _TransactionDialogState extends State<_TransactionDialog> {
                           children: [
                             Icon(category.icon, color: category.colorValue, size: 20),
                             const SizedBox(width: 8),
-                            Text(category.name),
+                            Flexible(
+                              child: Text(category.name,
+                                  overflow: TextOverflow.ellipsis),
+                            ),
                           ],
                         ),
                       ),
@@ -1188,6 +1352,7 @@ class _TransactionDialogState extends State<_TransactionDialog> {
 
               // Sélection du compte
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 value: _selectedAccountId,
                 decoration: const InputDecoration(
                   labelText: 'Compte',
@@ -1196,7 +1361,7 @@ class _TransactionDialogState extends State<_TransactionDialog> {
                 items: _accounts.map((Account account) {
                   return DropdownMenuItem<String>(
                     value: account.id,
-                    child: Text(account.name),
+                    child: Text(account.name, overflow: TextOverflow.ellipsis),
                   );
                 }).toList(),
                 onChanged: (String? value) {
@@ -1215,6 +1380,7 @@ class _TransactionDialogState extends State<_TransactionDialog> {
               // Compte destinataire (pour les transferts)
               if (_type == TransactionType.transfer) ...[
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   value: _transferAccountId,
                   decoration: const InputDecoration(
                     labelText: 'Compte destinataire',
@@ -1223,7 +1389,7 @@ class _TransactionDialogState extends State<_TransactionDialog> {
                   items: _accounts.map((Account account) {
                     return DropdownMenuItem<String>(
                       value: account.id,
-                      child: Text(account.name),
+                      child: Text(account.name, overflow: TextOverflow.ellipsis),
                     );
                   }).toList(),
                   onChanged: (String? value) {
@@ -1279,6 +1445,17 @@ class _TransactionDialogState extends State<_TransactionDialog> {
 
               const SizedBox(height: 12),
 
+              TextFormField(
+                controller: _tagsController,
+                decoration: const InputDecoration(
+                  labelText: 'Étiquettes',
+                  hintText: 'vacances, pro (séparées par des virgules)',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.calendar_today),
@@ -1318,6 +1495,7 @@ class _AdvancedFilters {
   final double? maxAmount;
   final List<String> categories;
   final List<String> accountIds;
+  final List<String> tags;
 
   const _AdvancedFilters({
     this.type,
@@ -1327,6 +1505,7 @@ class _AdvancedFilters {
     this.maxAmount,
     this.categories = const [],
     this.accountIds = const [],
+    this.tags = const [],
   });
 }
 
@@ -1338,6 +1517,8 @@ class _AdvancedFiltersDialog extends StatefulWidget {
   final double? initialMaxAmount;
   final List<String> initialCategories;
   final List<String> initialAccountIds;
+  final List<String> initialTags;
+  final List<String> availableTags;
   final List<Category> availableCategories;
   final List<Account> availableAccounts;
 
@@ -1349,6 +1530,8 @@ class _AdvancedFiltersDialog extends StatefulWidget {
     required this.initialMaxAmount,
     required this.initialCategories,
     required this.initialAccountIds,
+    required this.initialTags,
+    required this.availableTags,
     required this.availableCategories,
     required this.availableAccounts,
   });
@@ -1368,12 +1551,14 @@ class _AdvancedFiltersDialogState extends State<_AdvancedFiltersDialog> {
   late final TextEditingController _maxController;
   late List<String> _selectedCategories;
   late List<String> _selectedAccountIds;
+  late List<String> _selectedTags;
 
   @override
   void initState() {
     super.initState();
 
     _type = widget.initialType;
+    _selectedTags = List.from(widget.initialTags);
     _startDate = widget.initialStartDate;
     _endDate = widget.initialEndDate;
     _selectedCategories = List.from(widget.initialCategories);
@@ -1478,6 +1663,7 @@ class _AdvancedFiltersDialogState extends State<_AdvancedFiltersDialog> {
         maxAmount: max,
         categories: _selectedCategories,
         accountIds: _selectedAccountIds,
+        tags: _selectedTags,
       ),
     );
   }
@@ -1587,6 +1773,28 @@ class _AdvancedFiltersDialogState extends State<_AdvancedFiltersDialog> {
                   );
                 }).toList(),
               ),
+              if (widget.availableTags.isNotEmpty) ...[
+                const SizedBox(height: TenaSpacing.lg),
+                const Text(
+                  'Étiquettes',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: TenaSpacing.sm),
+                Wrap(
+                  spacing: TenaSpacing.sm,
+                  runSpacing: TenaSpacing.sm,
+                  children: [
+                    for (final tag in widget.availableTags)
+                      FilterChip(
+                        label: Text(tag),
+                        selected: _selectedTags.contains(tag),
+                        onSelected: (sel) => setState(() {
+                          sel ? _selectedTags.add(tag) : _selectedTags.remove(tag);
+                        }),
+                      ),
+                  ],
+                ),
+              ],
               const SizedBox(height: TenaSpacing.lg),
               const Text(
                 'Période',

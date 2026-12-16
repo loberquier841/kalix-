@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'money.dart';
 
 enum TransactionType {
@@ -31,6 +33,14 @@ class Transaction {
   /// Note libre associée à la transaction (facture, référence, commentaire).
   final String notes;
 
+  /// Étiquettes libres (en plus de la catégorie), ex. « vacances », « pro ».
+  /// KALIX-F06401–06450.
+  final List<String> tags;
+
+  /// Identifiant de la dépense que ce remboursement rembourse, s'il a été créé
+  /// depuis elle. Sert à plafonner le cumul des remboursements.
+  final String? refundOf;
+
   /// Suppression logique : la ligne est conservée en base afin qu'aucune
   /// donnée financière ne soit définitivement perdue.
   final bool isDeleted;
@@ -48,9 +58,26 @@ class Transaction {
     this.isReconciled = false,
     this.notes = '',
     this.isDeleted = false,
+    List<String>? tags,
+    this.refundOf,
   })  : assert(amountCents != null || amount != null,
             'Un montant en centimes ou en euros est requis'),
-        amountCents = amountCents ?? Money.fromEuros(amount ?? 0).cents;
+        amountCents = amountCents ?? Money.fromEuros(amount ?? 0).cents,
+        tags = tags ?? const [];
+
+  static List<String> tagsFromJson(Object? value) {
+    var decoded = value;
+    if (value is String) {
+      if (value.isEmpty) return const [];
+      try {
+        decoded = jsonDecode(value);
+      } on FormatException {
+        return const [];
+      }
+    }
+    if (decoded is! List) return const [];
+    return decoded.whereType<String>().toList();
+  }
 
   /// Montant en euros, uniquement pour l'affichage et les API historiques.
   double get amount => amountCents / 100.0;
@@ -71,6 +98,7 @@ class Transaction {
     bool? isReconciled,
     String? notes,
     bool? isDeleted,
+    List<String>? tags,
   }) {
     return Transaction(
       id: id,
@@ -87,6 +115,8 @@ class Transaction {
       isReconciled: isReconciled ?? this.isReconciled,
       notes: notes ?? this.notes,
       isDeleted: isDeleted ?? this.isDeleted,
+      tags: tags ?? this.tags,
+      refundOf: refundOf,
     );
   }
 }

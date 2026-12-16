@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart' hide Transaction;
 import 'package:kalix/models/backup_models.dart';
+import 'package:kalix/models/category.dart';
 import 'package:kalix/models/finance_entry.dart';
 import 'package:kalix/models/transaction.dart';
 import 'package:kalix/services/backup_service.dart';
@@ -472,6 +473,52 @@ void main() {
       final ok = await BackupService.restoreFromFileDetailed(src, passphrase: 'secret');
       // succes ou partial acceptable selon donnees, mais pas echec d'auth
       expect(ok.errorCode == 'PASSPHRASE_REQUIRED', isFalse);
+    });
+
+    test('restauration : remboursement, étiquettes et report de budget conservés', () async {
+      await DatabaseService.instance.insertTransaction(Transaction(
+        id: 'remb-1',
+        amount: 30,
+        category: 'Santé',
+        description: 'mutuelle',
+        date: DateTime(2026, 5, 2),
+        type: TransactionType.refund,
+        tags: const ['famille', 'santé, soins'],
+      ));
+      await BudgetService.setCategoryBudget('Santé', 100);
+      await BudgetService.setCategoryBudgetCarryOver('Santé', true);
+      await BudgetService.setCategoryBudget('Loisirs', 80);
+
+      final src = File(p.join(tempDir.path, 'complet.tenabackup'));
+      await src.writeAsString(await BackupService.createBackupJson(encrypt: false));
+      await DatabaseService.resetAndDeleteTestDatabase();
+
+      final res = await BackupService.restoreFromFileDetailed(src);
+      expect(res.success, isTrue);
+
+      final tx = (await DatabaseService.instance.getTransactions())
+          .singleWhere((t) => t.id == 'remb-1');
+      expect(tx.type, TransactionType.refund);
+      expect(tx.tags, ['famille', 'santé, soins']);
+      expect(await BudgetService.getCategoryBudgetCarryOverEnabled('Santé'), isTrue);
+      expect(await BudgetService.getCategoryBudgetCarryOverEnabled('Loisirs'), isFalse);
+    });
+
+    test('restauration : une sous-catégorie garde sa catégorie parente', () async {
+      final now = DateTime.utc(2026, 5, 1);
+      await DatabaseService.instance.insertCategory(Category(
+          id: 'parent', name: 'Maison', userId: 'primary', createdAt: now, updatedAt: now));
+      await DatabaseService.instance.insertCategory(Category(
+          id: 'enfant', name: 'Électricité', parentId: 'parent',
+          userId: 'primary', createdAt: now, updatedAt: now));
+
+      final src = File(p.join(tempDir.path, 'souscat.tenabackup'));
+      await src.writeAsString(await BackupService.createBackupJson(encrypt: false));
+      await DatabaseService.resetAndDeleteTestDatabase();
+
+      expect((await BackupService.restoreFromFileDetailed(src)).success, isTrue);
+      final restored = await DatabaseService.instance.getCategoryById('enfant');
+      expect(restored?.parentId, 'parent');
     });
 
     test('sinistre complet : base entièrement supprimée puis reconstituée depuis la sauvegarde', () async {

@@ -28,6 +28,8 @@ import 'package:meta/meta.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'transaction_rule_service.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart' hide Transaction;
 
 import '../models/account.dart';
@@ -35,6 +37,7 @@ import '../models/backup_models.dart';
 import '../models/category.dart';
 import '../models/finance_entry.dart';
 import '../models/money.dart';
+import '../models/period_budget.dart';
 import '../models/recurring_transaction.dart';
 import '../models/transaction.dart';
 import '../models/user_profile.dart';
@@ -176,6 +179,15 @@ class BackupService {
       categoryDetails: categoryDetails,
       recurringTransactions: recurring,
       financeEntries: financeEntries,
+      categoryRules: [
+        for (final rule
+            in await DatabaseService.instance.getCategoryRules(userId: userId))
+          {
+            'keywords': rule.keywords,
+            'category': rule.category,
+            'priority': rule.priority,
+          },
+      ],
     );
   }
 
@@ -204,10 +216,12 @@ class BackupService {
         'date': t.date.toIso8601String(),
         'type': t.type.name,
         'notes': t.notes,
+        'tags': t.tags,
         'isDeleted': t.isDeleted,
         'accountId': t.accountId,
         'transferAccountId': t.transferAccountId,
         'isReconciled': t.isReconciled,
+        if (t.refundOf != null) 'refundOf': t.refundOf,
       };
 
   static Future<Map<String, dynamic>> _collectBudgets({String? userId}) async {
@@ -215,14 +229,30 @@ class BackupService {
     final global = await BudgetService.getGlobalBudget(userId: userId);
     final entries = await DatabaseService.instance.getBudgets(userId: userId);
     final categories = <String, dynamic>{};
+    final carryOver = <String>[];
     for (final b in entries) {
       if (b.isDeleted) continue;
+      if (b.carryOverEnabled && b.category != null) carryOver.add(b.category!);
       if (b.category != null && b.category!.isNotEmpty) {
         // BudgetEntry.amountCents est un entier de centimes.
         categories[b.category!] = b.amountCents;
       }
     }
-    return {'global': global, 'categories': categories, 'unit': 'cents'};
+    return {
+      'global': global,
+      'categories': categories,
+      'carryOver': carryOver,
+      'periods': [
+        for (final b
+            in await DatabaseService.instance.getPeriodBudgets(userId: userId))
+          {
+            'category': b.category,
+            'period': b.period.name,
+            'amountCents': b.amountCents,
+          },
+      ],
+      'unit': 'cents',
+    };
   }
 
   static Future<List<Map<String, dynamic>>> _collectGoals({String? userId}) async {
@@ -674,6 +704,8 @@ class BackupService {
       'categoryDetailsCount',
       'recurring',
       'recurringCount',
+      'financeEntries',
+      'financeEntriesCount',
       'declaredAt',
     };
     final unknownCoverage =
@@ -1285,6 +1317,39 @@ class BackupService {
           skipped.add('categories: $e');
         }
       }
+      // Règles de catégorisation apprises : ajout de celles qui manquent.
+      if (data.categoryRules.isNotEmpty) {
+        try {
+          String signature(List<String> keywords, String category) =>
+              jsonEncode([keywords, category]);
+          final known = {
+            for (final rule in await DatabaseService.instance
+                .getCategoryRules(userId: userId))
+              signature(rule.keywords, rule.category),
+          };
+          for (final json in data.categoryRules) {
+            final keywords = [
+              for (final k in json['keywords'] as List? ?? const []) '$k',
+            ];
+            final category = '${json['category'] ?? ''}';
+            if (category.isEmpty || keywords.every((k) => k.trim().isEmpty)) {
+              continue;
+            }
+            if (!known.add(signature(keywords, category))) continue;
+            await DatabaseService.instance.insertCategoryRule(
+              TransactionRule(
+                keywords: keywords,
+                category: category,
+                priority: (json['priority'] as num?)?.toInt() ?? 100,
+                userDefined: true,
+              ),
+              userId: userId,
+            );
+          }
+        } catch (e) {
+          skipped.add('règles de catégorisation: $e');
+        }
+      }
       // Préférences sûres (liste blanche) — ne restaure que les clés connues.
       if (data.preferences.isNotEmpty) {
         prefN = await _restorePreferences(data.preferences, skipped);
@@ -1414,6 +1479,7 @@ class BackupService {
       userId: userId,
       createdAt: category.createdAt,
       updatedAt: category.updatedAt,
+      parentId: category.parentId,
     );
     await DatabaseService.instance.insertCategory(scoped, userId: userId);
   }
@@ -1464,16 +1530,15 @@ class BackupService {
       category: (json['category'] ?? 'Autre') as String,
       description: (json['description'] ?? '') as String,
       date: DateTime.parse(json['date'] as String),
-      type: json['type'] == 'income'
-          ? TransactionType.income
-          : json['type'] == 'transfer'
-              ? TransactionType.transfer
-              : TransactionType.expense,
+      type: TransactionType.values.asNameMap()[json['type']] ??
+          TransactionType.expense,
       notes: json['notes'] as String? ?? '',
+      tags: Transaction.tagsFromJson(json['tags']),
       isDeleted: json['isDeleted'] as bool? ?? false,
       accountId: json['accountId'] as String? ?? 'default',
       transferAccountId: json['transferAccountId'] as String?,
       isReconciled: json['isReconciled'] as bool? ?? false,
+      refundOf: json['refundOf'] as String?,
     );
     await DatabaseService.instance.insertTransaction(transaction, userId: userId);
   }
@@ -1495,6 +1560,34 @@ class BackupService {
       final amount = unit == 'cents' ? raw / 100.0 : raw;
       await BudgetService.setCategoryBudget(entry.key.toString(), amount,
           userId: userId);
+    }
+    // Plafonds semaine/année : ajout de ceux qui manquent, sans écraser.
+    final periods = json['periods'];
+    if (periods is List) {
+      final existing =
+          await DatabaseService.instance.getPeriodBudgets(userId: userId);
+      for (final raw in periods.whereType<Map>()) {
+        final category = '${raw['category'] ?? ''}';
+        final period = BudgetPeriod.values.asNameMap()[raw['period']];
+        final cents = (raw['amountCents'] as num?)?.round() ?? 0;
+        if (category.isEmpty || period == null || cents <= 0) continue;
+        if (existing.any((b) => b.category == category && b.period == period)) {
+          continue;
+        }
+        await DatabaseService.instance
+            .setPeriodBudget(category, period, cents, userId: userId);
+      }
+    }
+    // Absent des sauvegardes antérieures : le réglage en place est conservé.
+    final carryOver = json['carryOver'];
+    if (carryOver is List) {
+      for (final key in categories.keys) {
+        final category = key.toString();
+        if (((categories[key] as num?) ?? 0) <= 0) continue;
+        await BudgetService.setCategoryBudgetCarryOver(
+            category, carryOver.contains(category),
+            userId: userId);
+      }
     }
   }
 

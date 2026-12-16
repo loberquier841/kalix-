@@ -105,6 +105,7 @@ class LocalSyncService {
 
   static const String _storageKey = 'kalix_paired_devices_';
   static const String _pairingCodeKey = 'kalix_pairing_codes_';
+  static const int maxPairingAttempts = 5;
 
   String _key(String userId) => '$_storageKey$userId';
   String _codeKey(String userId) => '$_pairingCodeKey$userId';
@@ -125,7 +126,8 @@ class LocalSyncService {
   }
 
   /// Validates a pairing code. Returns true if the code matches the stored one
-  /// and is not older than 5 minutes. The stored code is cleared on success.
+  /// and is not older than 5 minutes. The stored code is cleared on success,
+  /// on expiry, and after [maxPairingAttempts] wrong inputs.
   Future<bool> verifyPairingCode(String inputCode, {String? userId}) async {
     userId ??= AppScope.activeUserId;
     final prefs = await SharedPreferences.getInstance();
@@ -137,10 +139,22 @@ class LocalSyncService {
       final ts = map['ts'] as int?;
       if (storedCode == null || ts == null) return false;
       final age = DateTime.now().toUtc().millisecondsSinceEpoch - ts;
-      if (age > 5 * 60 * 1000) return false; // expired
-      final ok = storedCode == inputCode;
-      if (ok) await prefs.remove(_codeKey(userId)); // consume
-      return ok;
+      if (age > 5 * 60 * 1000) {
+        await prefs.remove(_codeKey(userId));
+        return false;
+      }
+      if (storedCode == inputCode) {
+        await prefs.remove(_codeKey(userId));
+        return true;
+      }
+      final failures = (map['failures'] as int? ?? 0) + 1;
+      if (failures >= maxPairingAttempts) {
+        await prefs.remove(_codeKey(userId));
+      } else {
+        await prefs.setString(
+            _codeKey(userId), jsonEncode({...map, 'failures': failures}));
+      }
+      return false;
     } catch (_) {
       return false;
     }

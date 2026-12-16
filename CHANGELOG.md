@@ -2,6 +2,68 @@
 
 Format : date — description. Les versions publiées seront ajoutées avec leur numéro.
 
+## 2026-12-16 — App : plafonds à la semaine et à l'année
+- **Ajouté** : section « Semaine et année » dans la page Budget. Plafond de dépenses par catégorie sur la semaine (lundi-dimanche) ou l'année civile en cours, indépendant du budget mensuel. Schéma v22, table `period_budgets` (catégorie et montant chiffrés), inclus dans les sauvegardes et le transfert Wi-Fi. Pas encore de notification de dépassement pour ces plafonds.
+- Vérifié : `flutter analyze` 43 signalements sans erreur, `flutter test` 547 réussis, builds macOS et APK debug réussis. Aucun essai manuel.
+
+## 2026-12-16 — App : cumul des remboursements, filtre par étiquette, écrans téléphone
+- **Ajouté** : un remboursement créé depuis une dépense lui est lié (schéma v21, `transactions.refund_of`) ; le formulaire propose le reste à rembourser et le total ne peut pas dépasser la dépense. Les remboursements saisis à la main ou antérieurs ne sont pas liés.
+- **Ajouté** : filtre par étiquette dans les filtres avancés, colonne `tags` dans l'export CSV (non relue à l'import).
+- **Corrigé** : débordement de la page Statistiques sur 360 points de large. Le test de mise en page couvre maintenant 26 écrans et le formulaire de transaction.
+
+## 2026-12-16 — App : relecture avant essais sur appareils
+- **Corrigé** : réimporter un export CSV de KALIX (mise à jour par ID) effaçait les étiquettes des transactions.
+- **Corrigé** : une mise à jour par ID ne passe plus par la catégorisation automatique (une catégorie « Autre » choisie aurait pu être remplacée).
+- **Corrigé** : les règles de catégorisation apprises étaient absentes des sauvegardes, donc perdues à la restauration et au transfert Wi-Fi. Fausse alerte « clé inconnue » sur `financeEntries` supprimée.
+- **Corrigé** : sur un écran de 360 points de large, la page Transactions et le formulaire de transaction débordaient.
+- **Sécurité** : l'émetteur du transfert Wi-Fi refuse les requêtes venant d'une adresse hors réseau local.
+- Vérifié : `flutter analyze` 43 signalements sans erreur, `flutter test` 522 réussis, builds macOS et APK debug réussis. Aucun essai sur appareil.
+
+## 2026-12-16 — App : budgets automatiques, catégorisation des imports, liste plus rapide
+- **Ajouté** : « Créer mes budgets automatiquement » (page Budget). Propose un plafond pour chaque catégorie sans budget d'après les trois derniers mois ; rien n'est écrit avant validation, les budgets existants ne sont pas touchés.
+- **Corrigé** : les règles de catégorisation (système et apprises) ne s'appliquaient pas aux lignes importées sans catégorie, car l'import les marque « Autre » ou « Non classée » alors que seul « Autres » était considéré comme non classé.
+- **Performance** : au-delà de 2 000 transactions, le déchiffrement est réparti sur 4 isolates (hors web). Mesuré sur 10 000 transactions (Mac, test en mode debug) : 2,5 à 4 s avant, 0,43 s après, sur un seul passage.
+- Vérifié : `flutter analyze` 43 signalements sans erreur, `flutter test` 510 réussis, builds macOS et APK debug réussis. Aucun essai manuel.
+
+## 2026-12-16 — App : remboursement d'une dépense, alertes dans les réglages, soldes plus rapides
+- **Ajouté** : action « Rembourser » sur une dépense (préremplie, montant réductible pour un remboursement partiel, jamais supérieur à la dépense). Le cumul de plusieurs remboursements d'une même dépense n'est pas contrôlé.
+- **Ajouté** : section « Alertes » dans les réglages (mêmes interrupteurs que la page Notifications). Deux textes des réglages corrigés : ils annonçaient une base entièrement chiffrée et aucune donnée envoyée à un serveur.
+- **Corrigé** : en modifiant une transaction sans re-sélectionner sa catégorie, les règles de la catégorie (plafond, note obligatoire) n'étaient pas appliquées.
+- **Corrigé** : la liste des comptes du formulaire ne contenait pas le compte archivé d'une transaction existante.
+- **Performance** : le calcul des soldes ne déchiffre plus que les champs utiles. Mesuré sur 10 000 transactions (Mac, test en mode debug) : environ 2,5 s avant, 1,0 s après.
+- Vérifié : `flutter analyze` 43 signalements sans erreur, `flutter test` 502 réussis. Aucun essai manuel.
+
+## 2026-12-16 — App : compte à terme, conversations IA chiffrées, test sur un an de données
+- **Ajouté** : échéance et taux annuel sur un compte à terme (schéma v20, colonne chiffrée `accounts.term_details`). Informatif : aucun intérêt n'est calculé ni ajouté au solde.
+- **Sécurité** : titres et messages des conversations IA étaient en clair dans la base ; ils sont chiffrés, les lignes existantes le sont à la première lecture.
+- **Tests** : scénario d'un an (2 comptes, revenus, dépenses, remboursements, virements), soldes vérifiés au centime avant et après sauvegarde, perte de la base et restauration.
+- **Étude** : `docs/SQLCIPHER_STUDY.md`, rien d'implémenté.
+- Vérifié : `flutter analyze` 43, `flutter test` 498 réussis. Aucun essai manuel.
+
+## 2026-12-16 — App : premier transfert Wi-Fi entre deux appareils, notifications chiffrées
+- **Ajouté** : écran « Transfert Wi-Fi » (Sauvegardes → icône Wi-Fi). Copie ponctuelle, dans un sens, d'une sauvegarde chiffrée avec un code aléatoire de 80 bits ; un seul téléchargement, 5 minutes, arrêt après 5 requêtes refusées, adresses de réseau local uniquement. Ce n'est pas une synchronisation continue : modifications et suppressions ultérieures ne se propagent pas, et les éléments déjà présents ne sont pas écrasés. Ajout de l'autorisation macOS `com.apple.security.network.server`.
+- **Sécurité** : les notifications sont chiffrées au repos ; celles déjà enregistrées en clair sont chiffrées à la première lecture.
+- Vérifié : `flutter analyze` 43, `flutter test` 495 réussis (dont 6 sur le transfert, en boucle locale), `flutter build macos --debug` et `flutter build apk --debug` réussis. **Pas encore essayé entre un vrai Mac et un vrai Android.**
+
+## 2026-12-16 — App : sous-catégories, budget proposé, questionnaire branché, et corrections
+- **Bug corrigé, visible** : la page Comptes affichait les soldes 100 fois trop grands et sans le signe moins.
+- **Ajouté** : réglage des alertes à recevoir (budgets, solde négatif, objectifs) depuis la page Notifications.
+- **Ajouté** : sous-catégories sur un niveau (KALIX-F07751–07800), migration de schéma v19, conservées dans les sauvegardes. Migrations v18 et v19 testées sur une base v17 contenant des données.
+- **Ajouté** : dans le dialogue de budget, montant proposé d'après la moyenne des dépenses des 3 derniers mois.
+- **Ajouté** : les objectifs choisis au questionnaire de départ déterminent les cartes affichées sur le tableau de bord (auparavant toujours les mêmes).
+- **Bug corrigé** : une alerte de budget ou de solde négatif encore stockée empêchait la même alerte les mois suivants.
+- **Bug corrigé** : les alertes de dépassement ignoraient le report de budget.
+- **Bug corrigé** : l'import CSV ignorait les lignes `refund` (import de la base) ou les refusait (import avec mapping). Test automatisé sur l'aller-retour export/import de la base.
+- **Bug corrigé** : impossible d'enregistrer un remboursement dans une catégorie ayant une règle de validation.
+- **Sécurité** : un code d'appairage est détruit après 5 essais faux (auparavant essais illimités pendant 5 minutes).
+- Vérifié : `flutter analyze` 43, `flutter test` 487 réussis (trois passages consécutifs, après correction de deux tests d'interface intermittents). Aucun essai manuel dans l'application.
+
+## 2026-12-16 — App : étiquettes de transaction (KALIX-F06401–06450) et deux corrections de sauvegarde
+- **Ajouté** : champ « Étiquettes » (séparées par des virgules) dans le dialogue de transaction, conservé à la duplication, pris en compte par la recherche. Migration de schéma v18 (colonne `tags`, chiffrée au repos).
+- **Bug corrigé** : restaurer une sauvegarde transformait chaque remboursement en dépense.
+- **Bug corrigé** : une sauvegarde ne contenait pas le réglage « reporter le solde non dépensé » des budgets.
+- Vérifié : `flutter analyze` 44 (identique) ; 2 nouveaux tests réussis.
+
 ## 2026-12-16 — Sécurité : revue S1/S2/S5 et test de restauration après sinistre complet
 - Revérifié S1 (échec fermé du verrouillage), S2 (clé éphémère interdite) et S5 (code de secours en condensat) : toujours corrigés et vérifiés (`flutter test test/services/security_fail_closed_test.dart` : 9 réussis).
 - **Ajouté** un test bout-en-bout de restauration après sinistre complet (`test/services/backup_service_test.dart`) : jusqu'ici, les tests de restauration ne modifiaient qu'une ligne puis restauraient ; celui-ci supprime **tout le fichier de base de données** (simulation réaliste d'une perte/corruption), puis vérifie que la sauvegarde restitue intégralement transactions, budget de catégorie et objectif.
@@ -57,6 +119,38 @@ Format : date — description. Les versions publiées seront ajoutées avec leur
 - **Faille corrigée** (KALIX-F00901–00950) : le code de secours (`lock_screen.dart`) n'avait aucune limite de tentatives — contrairement au PIN, corrigé le 2026-12-14 (KALIX-F00401–00450) — ce qui permettait de le tester indéfiniment pour contourner la protection anti-force-brute. Corrigé en lui faisant partager le même compteur d'échecs et la même temporisation persistée que le PIN.
 - Testé (`test/security_flow_test.dart`) : 4 codes faux puis blocage au 5e, et vérification que le bon PIN ne contourne pas ce verrouillage partagé. Documenté dans `docs/KNOWN_ISSUES.md`.
 - Vérifié : `flutter analyze` 44 (identique), `flutter test` 427 réussis (1 nouveau test).
+
+## 2026-12-16 — Site : remplacement du modèle d'IA par un plus performant (choisi par téléphone avec Loïs)
+Après avoir vu l'IA répondre en anglais, Loïs a choisi — entre modèle local plus gros et IA externe par API — un modèle local plus gros, pour rester 100 % privé. Remplacé `SmolLM2-360M-Instruct` par `Llama-3.2-3B-Instruct-q4f16_1-MLC` (≈ 1,9 Go, toujours téléchargé dans le navigateur, rien envoyé à un serveur). Testé en direct sur le site réel avant de documenter : chargement réussi (36 s), réponse en français correcte et honnête à la même question qui avait échoué avec l'ancien modèle. Textes des 9 langues mis à jour (taille annoncée, formulation). Voir DEC-038 (addendum). Rebuild + `tests/verify.mjs` : 138 pages, 0 erreur.
+
+## 2026-12-16 — Site : protection contre les réponses IA dans la mauvaise langue
+Capture envoyée par Loïs : sur la page française, l'assistant IA (moteur principal, SmolLM2-360M) a répondu entièrement en anglais. Reproduit en partie sur le site réel. Le petit modèle n'est pas fiable à 100 % pour suivre la consigne de langue (limite déjà connue du modèle CPU de secours, voir DEC-038, qui touche aussi un peu le moteur principal). Ajouté : la réponse est vérifiée avant affichage (présence d'accents propres à la langue de la page) ; en cas de doute, bascule automatique sur la recherche classique au lieu d'afficher une réponse dans la mauvaise langue. Testé en console avec la vraie réponse anglaise reçue : bien détectée et écartée. Voir `docs/KNOWN_ISSUES.md`. Rebuild + `tests/verify.mjs` : 138 pages, 0 erreur.
+
+## 2026-12-16 — Site : fond animé en continu (aurore), visible sans interaction
+À la demande de Loïs de plus d'animation : le site avait déjà beaucoup d'effets (particules dorées, lueur au curseur, inclinaison 3D au survol, apparitions au défilement, logo flottant) mais tous nécessitent une interaction — invisibles sur une capture d'écran figée, ce qui explique le malentendu. Ajout d'un mouvement continu, visible dès l'arrivée sur la page, sans rien toucher : les deux halos de fond (`.ambient`) dérivent lentement (24 s et 28 s, discret). Respecte le réglage « Réduire les animations » déjà présent sur le site (`prefers-reduced-motion`, `body.motion-off`). Vérifié en direct (`getComputedStyle` confirme l'animation active). Rebuild + `tests/verify.mjs` : 138 pages, 0 erreur.
+
+## 2026-12-16 — Site : direction « Option B » (sombre et or, premium) appliquée à tout le site
+Loïs a choisi l'« Option B » parmi deux maquettes d'accueil proposées (noir/blanc minimal vs sombre et or premium). Appliqué dans le système de design partagé (`src/assets/css/kalix.css`), donc sur les 138 pages, pas seulement l'accueil : **barres de progression** (budgets, simulateurs) — corrigées d'un bleu resté codé en dur vers le dégradé or de la marque, qui détonnait sur le thème sombre ; **chiffres financiers (KPI)** — passés en police à chasse fixe (monospace), plus grands sur la carte principale, pour un rendu plus « précis/premium » cohérent avec la maquette choisie. Vérifié visuellement en local avant livraison.
+
+## 2026-12-16 — Site : retouche visuelle de l'accueil (héros, logo flottant, bouton), inspirée des grands sites
+À la demande de Loïs (« inspire-toi des plus grands sites »). Le thème sombre/or existait déjà et était déjà soigné (halos, grain, cartes flottantes, reveal au scroll) ; retouches concrètes apportées plutôt qu'une refonte à l'aveugle : titre du héros plus grand et plus respiré, logo « gem » flottant rapproché de la carte d'aperçu avec une lueur dorée pour l'ancrer visuellement au lieu de flotter seul, liseré lumineux en haut de la carte console, boutons du héros agrandis. Corrigé au passage : le texte « sans IA et sans rien envoyer » au bas de l'accueil, devenu faux depuis l'ajout de l'assistant IA (DEC-038) — remplacé et traduit dans les 8 langues. Vérifié visuellement en local avant livraison. Rebuild + `tests/verify.mjs` : 138 pages, 0 erreur, 0 avertissement de traduction.
+
+## 2026-12-15 — Site : mode IA lent ajouté pour les navigateurs sans WebGPU (Firefox), limité à l'anglais
+Sur demande de Loïs (« aussi pour Firefox »), ajout d'un second moteur IA en secours (`Xenova/LaMini-Flan-T5-77M` via `@huggingface/transformers`) pour les navigateurs sans WebGPU — réponse plus lente (jusqu'à une minute) et sollicitant davantage l'appareil, accepté en connaissance de cause. **Testé en console avant de livrer** : ce petit modèle ne respecte pas la consigne de langue et répond en anglais même sur une question en français. Décision : mode lent proposé uniquement sur la page anglaise ; les 8 autres langues gardent la recherche classique sans IA en l'absence de WebGPU. Voir DEC-038 (addendum) et `docs/KNOWN_ISSUES.md`. Rebuild + `tests/verify.mjs` : 138 pages, 0 erreur.
+
+## 2026-12-15 — Site : titre de la page Assistant traduit dans les 7 langues où il manquait
+« Posez votre question » et son texte d'intro restaient en français sur en/de/nl/es/pt/it/pl, faute d'entrée dans les dictionnaires de traduction (seul le russe l'avait). Le widget de l'assistant lui-même était déjà bien traduit, et l'IA répond déjà dans la bonne langue — seul ce titre statique manquait. Corrigé (9 segments non traduits au lieu de 11 par langue). Rebuild + `tests/verify.mjs` : 138 pages, 0 erreur.
+
+## 2026-12-15 — Site : audit complet après signalement de Loïs (« trop de problèmes »), 2 bugs réels trouvés et corrigés
+Audit systématique du site réellement déployé (pas seulement en local) : thème, langue, recherche, menu mobile, assistant (mots-clés et IA), simulateurs, curseur, transitions. Deux bugs réels trouvés et corrigés, un déjà connu reconfirmé (non nouveau), un nouveau noté mais pas corrigé :
+- **Corrigé** : le bouton Fermer de l'assistant ne fermait jamais le panneau (CSS `display:flex` écrasait l'attribut `hidden`).
+- **Corrigé** : la recherche du site ne trouvait aucun simulateur par son nom (« retraite », « immobilier »…) — l'index de recherche n'indexait que les pages statiques, pas les 80 simulateurs (données JS). Leurs noms sont désormais ajoutés à l'index (français uniquement, simulateurs non traduits).
+- Reconfirmé (déjà documenté, pas nouveau) : l'assistant par mots-clés peut classer une réponse hors sujet au-dessus de la bonne.
+- **Noté, pas corrigé** : un simulateur (retraite-capital) affiche deux montants « manque » légèrement différents (texte vs carte détaillée) — calcul en double à vérifier avant de corriger partout.
+- Rebuild + `tests/verify.mjs` : 138 pages, 0 erreur.
+
+## 2026-12-15 — Site : correctif CSP, l'assistant IA (bêta) ne pouvait pas se télécharger sur le site déployé
+- **Bug signalé par Loïs après déploiement réel** et corrigé : la CSP (`src/cloudflare/_headers`) manquait `raw.githubusercontent.com` (hébergement du fichier WASM du moteur WebLLM), bloquant tout le téléchargement. Ajouté `https://raw.githubusercontent.com` + `https://*.githubusercontent.com` à `connect-src`, et `'wasm-unsafe-eval'` à `script-src`. Rebuild + `tests/verify.mjs` : 138 pages, 0 erreur. **À confirmer par Loïs sur le site réellement redéployé** — non revérifiable en local, qui n'applique aucune CSP.
 
 ## 2026-12-15 — Site : assistant IA embarqué optionnel (DEC-038), et correctif de robustesse
 - **Fonctionnalité ajoutée, décidée par Loïs (DEC-038)** : l'assistant (`v2/assets/js/assistant.js`) peut désormais, sur activation explicite du visiteur (« Essayer la recherche intelligente (bêta) », navigateurs compatibles WebGPU seulement), télécharger un petit modèle d'IA (`SmolLM2-360M-Instruct`, ~230 Mo) qui tourne entièrement dans le navigateur via WebLLM — jamais chargé automatiquement, jamais si le visiteur ne clique pas. Les réponses restent ancrées dans le contenu réel du site (les meilleurs résultats de la recherche par mots-clés existante servent de contexte), avec consigne explicite de ne jamais inventer une fonctionnalité KALIX absente du contexte ; chaque réponse IA est étiquetée « IA (bêta) — vérifiez les informations importantes ». CSP (`src/cloudflare/_headers`) mise à jour pour autoriser le CDN du modèle (bibliothèque + poids), seule exception au principe « 0 dépendance externe » et seulement pour cette fonctionnalité optionnelle.

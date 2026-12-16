@@ -1,5 +1,40 @@
 # Tests KALIX
 
+## 2026-12-16 — remboursements liés, filtre par étiquette, plafonds semaine et année
+- `flutter analyze` : 43 signalements, aucune erreur. `flutter test` : 547 réussis, 1 ignoré. `flutter build macos --debug` et `flutter build apk --debug` : réussis.
+- Migration v17 → v22 testée sur une base contenant des données. `phone_layout_test.dart` étendu à 26 écrans.
+- Non fait : essai manuel, essai sur appareils.
+
+## 2026-12-16 — relecture avant essais sur appareils
+- `flutter analyze` : 43 signalements, aucune erreur. `flutter test` : 522 réussis, 1 ignoré. `flutter build macos --debug` et `flutter build apk --debug` : réussis.
+- Nouveaux : `import_update_keeps_tags_test.dart`, `phone_layout_test.dart` (9 écrans + formulaire de transaction, 360×780, police Roboto, débordements), un test de transfert des règles apprises.
+- `phone_layout_test.dart` détecte les débordements seulement : il ne remplace pas un essai sur le téléphone.
+
+## 2026-12-16 — budgets automatiques, catégorisation des imports, déchiffrement parallèle
+- `flutter analyze` : 43 signalements, aucune erreur. `flutter test` : 510 réussis, 1 ignoré. `flutter build macos --debug` et `flutter build apk --debug` : réussis.
+- Nouveaux : `budget_page_auto_create_test.dart`, `import_auto_categorisation_test.dart`, `database_parallel_decode_test.dart` (mêmes transactions en séquentiel et en parallèle).
+- Non fait : mesure sur Android, build web, essai manuel.
+
+## 2026-12-16 — remboursement d'une dépense, alertes dans les réglages, soldes
+- `flutter analyze` : 43 signalements, aucune erreur. `flutter test` : 502 réussis, 1 ignoré.
+- Nouveaux : `transactions_page_partial_refund_test.dart` (3 tests), `settings_page_alerts_test.dart`.
+- Performance : sonde ponctuelle non conservée dans la suite (10 000 transactions, Mac, debug), soldes ~2,5 s avant / ~1,0 s après. `getTransactions` complet reste entre 2,5 et 4 s selon les passages : non optimisé.
+
+## 2026-12-16 — compte à terme, conversations IA chiffrées, scénario d'un an
+- `flutter analyze` : 43 signalements, aucune erreur. `flutter test` : 498 réussis, 1 ignoré.
+- Migration v17 → v20 testée sur une base contenant des données (`database_migration_v17_to_v19_test.dart`).
+- Non fait : essai manuel des nouveaux écrans, essai sur appareils.
+
+## 2026-12-16 — transfert Wi-Fi et notifications chiffrées
+- `flutter analyze` : 43 signalements, aucune erreur. `flutter test` : 495 réussis, 1 ignoré.
+- `flutter build macos --debug` et `flutter build apk --debug` : réussis.
+- Non fait : essai entre un vrai Mac et un vrai Android.
+
+## 2026-12-16 — étiquettes, sous-catégories, notifications, questionnaire, appairage, comptes
+- `flutter analyze` : 43 signalements, aucune erreur.
+- `flutter test` : 487 réussis, 1 ignoré, trois passages complets consécutifs.
+- Aucun essai manuel dans l'application, ni sur appareil.
+
 ## État de référence mesuré le 2026-12-06
 Environnement : Flutter 3.47.7, Dart 3.13.5, macOS 27.2, M2.
 
@@ -21,6 +56,17 @@ Environnement : Flutter 3.47.7, Dart 3.13.5, macOS 27.2, M2.
 | `kalix-repo/app` | `flutter build apk --release` / `flutter build macos --release` | réussis : APK 64,9 Mo, KALIX.app 58,1 Mo |
 
 **Référence actuelle : 389 tests verts** (391 avant le retrait de `flutter_llama`). Ancienne référence : 391 tests verts, identique dans `KALIX/kalix` et dans `kalix-repo/app`. Les chiffres historiques (181, 331, 363, 212) proviennent d'états antérieurs et ne sont pas des références.
+
+## Mesure du 2026-12-15 (website-src, assistant IA embarqué — DEC-038)
+- Commande : `cd website-src && node build-all.mjs && node tests/verify.mjs`, puis essai réel dans un navigateur avec WebGPU (serveur statique local sur `website/`, pas de serveur Cloudflare donc la CSP réelle n'était pas appliquée dans cet essai — à revérifier une fois déployé).
+- `build-all.mjs` / `tests/verify.mjs` : identique à la mesure précédente, **138 pages, 0 erreur**.
+- **Testé réellement, de bout en bout** : clic sur « Essayer la recherche intelligente (bêta) » → téléchargement effectif du modèle `SmolLM2-360M-Instruct` depuis `esm.run`/Hugging Face, mis en cache par le navigateur (rechargement de page : réactivation quasi instantanée). Question réelle (« Est-ce que mes données bancaires sont sécurisées ? ») → réponse correcte sur le fond, ancrée dans le vrai contenu de la page Confidentialité et sécurité, source citée. Question hors sujet (« Quel temps fait-il à Paris ? ») → **bloquée plus de 40 s sans réponse avant correctif** (bug, voir `docs/KNOWN_ISSUES.md`) ; après ajout d'un délai de 20 s, la même question bascule proprement sur la recherche classique.
+- **Non testé** : comportement réel sur un navigateur sans WebGPU (doit rester invisible/retomber sur la recherche classique — vérifié dans le code, pas en conditions réelles faute d'un tel navigateur ici), le poids exact téléchargé (non mesuré en octets), la CSP réelle une fois servie par Cloudflare Pages (le serveur de test local n'envoie aucun en-tête CSP).
+
+## Mesure du 2026-12-15 (website-src, site statique)
+- Commande : `cd website-src && node build-all.mjs && node tests/verify.mjs`.
+- Résultat : `build-all.mjs` → 18 pages générées dans `dist/`, overlay v2 appliqué, 7 pages modifiées / 166 entrées d'index, `faq-index.json` 295 entrées (9 langues), 80 simulateurs / 1188 exécutions (8 « PROBLÈMES » signalés — ce sont des garde-fous attendus sur des valeurs limites : capital/prix à 0, âges incohérents, pas des bugs). `tests/verify.mjs` : **138 pages vérifiées, 163 fichiers, 0 erreur** (liens, ancres, marque, ids, images, boutons, CSP inline).
+- Vérifié en direct dans le navigateur (serveur statique local sur `website/`) : curseur personnalisé (étirement selon la vitesse, pulse au clic), indicateur de saisie de l'assistant, réponse alternative affichée, aperçu du tableau de bord d'accueil (compact, sans débordement de texte).
 
 ## Mesure du 2026-12-12 (phase 2, KALIX Web, non commité)
 - `flutter analyze` : 0 erreur. `flutter test` : **399 réussis, 0 échec** (+1 : feuille de saisie rapide).

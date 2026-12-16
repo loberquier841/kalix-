@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/account.dart';
 import '../services/account_service.dart';
-import '../services/appearance_service.dart';
 import '../services/app_scope.dart';
 import '../theme/tena_theme.dart';
 
@@ -13,13 +12,16 @@ import '../theme/tena_theme.dart';
 class AccountsPage extends StatefulWidget {
   const AccountsPage({super.key});
 
+  static String formatCents(int cents, String currency) {
+    final amount = NumberFormat('#,##0.00', 'fr_FR').format(cents / 100);
+    return currency == 'EUR' ? '$amount €' : '$amount $currency';
+  }
+
   @override
   State<AccountsPage> createState() => _AccountsPageState();
 }
 
 class _AccountsPageState extends State<AccountsPage> {
-  final AppearanceService _appearance = AppearanceService.instance;
-
   List<Account> _accounts = [];
   List<AccountBalance> _balances = [];
   bool _loading = true;
@@ -68,14 +70,6 @@ class _AccountsPageState extends State<AccountsPage> {
 
   Future<void> _refresh() async {
     await _loadData();
-  }
-
-  String _formatCents(int? cents) {
-    if (cents == null) return '0,00 €';
-    final formatter = NumberFormat('#,##0', 'fr_FR');
-    final curr = _appearance.currency;
-    final sign = curr == 'EUR' ? ' €' : ' $curr';
-    return formatter.format(cents.abs()) + sign;
   }
 
   String _formatCentsDisplay(int cents) {
@@ -219,7 +213,8 @@ class _AccountsPageState extends State<AccountsPage> {
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             Text(
-                              _formatCents(balance.balanceCents),
+                              AccountsPage.formatCents(
+                                  balance.balanceCents, account.currency),
                               style: TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,
@@ -230,7 +225,7 @@ class _AccountsPageState extends State<AccountsPage> {
                             ),
                             const SizedBox(height: TenaSpacing.xs),
                             Text(
-                              'Solde initial: ${_formatCents(balance.account.initialBalanceCents)}',
+                              'Solde initial: ${AccountsPage.formatCents(balance.account.initialBalanceCents, account.currency)}',
                               style: TextStyle(
                                 fontSize: 11,
                                 color: TenaColors.textTertiary,
@@ -317,10 +312,17 @@ class _AccountsPageState extends State<AccountsPage> {
     String currency = existing?.currency ?? 'EUR';
     int initialBalance = existing?.initialBalanceCents ?? 0;
     AccountType type = existing?.type ?? AccountType.checking;
+    DateTime? maturity = existing?.maturityDate;
+    final rateController = TextEditingController(
+      text: existing?.interestRateBps == null
+          ? ''
+          : (existing!.interestRateBps! / 100).toString().replaceAll('.', ','),
+    );
 
     return showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
         title: existing != null
             ? Text('Modifier le compte "${existing.name}"')
             : const Text('Nouveau compte'),
@@ -342,7 +344,7 @@ class _AccountsPageState extends State<AccountsPage> {
                 }).toList(),
                 onChanged: (AccountType? newValue) {
                   if (newValue != null) {
-                    setState(() => type = newValue);
+                    setDialogState(() => type = newValue);
                   }
                 },
               ),
@@ -398,6 +400,37 @@ class _AccountsPageState extends State<AccountsPage> {
               ),
               const SizedBox(height: TenaSpacing.md),
 
+              if (type == AccountType.termDeposit) ...[
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.event_outlined),
+                  title: const Text('Échéance'),
+                  subtitle: Text(maturity == null
+                      ? 'Non renseignée'
+                      : DateFormat('dd/MM/yyyy').format(maturity!)),
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: maturity ?? DateTime.now(),
+                      firstDate: DateTime(2000),
+                      lastDate: DateTime(2100),
+                    );
+                    if (picked != null) setDialogState(() => maturity = picked);
+                  },
+                ),
+                TextField(
+                  controller: rateController,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(
+                    labelText: 'Taux annuel',
+                    suffixText: '%',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: TenaSpacing.md),
+              ],
+
               // Notes
               TextField(
                 controller: notesController,
@@ -425,9 +458,23 @@ class _AccountsPageState extends State<AccountsPage> {
                 );
                 return;
               }
+              final isTerm = type == AccountType.termDeposit;
+              final rate = double.tryParse(
+                  rateController.text.trim().replaceAll(',', '.'));
+              if (isTerm &&
+                  rateController.text.trim().isNotEmpty &&
+                  (rate == null || rate < 0 || rate > 100)) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Le taux doit être entre 0 et 100 %.')),
+                );
+                return;
+              }
+              final maturityDate = isTerm ? maturity : null;
+              final rateBps =
+                  isTerm && rate != null ? (rate * 100).round() : null;
               if (existing != null) {
                 await AccountService.update(
-                  existing.copyWith(
+                  existing.withTermDetails(maturityDate, rateBps).copyWith(
                     name: cleanName,
                     type: type,
                     currency: currency,
@@ -444,6 +491,8 @@ class _AccountsPageState extends State<AccountsPage> {
                   currency: currency,
                   initialBalanceCents: initialBalance,
                   notes: notesController.text.trim(),
+                  maturityDate: maturityDate,
+                  interestRateBps: rateBps,
                   userId: AppScope.activeUserId,
                 );
               }
@@ -454,6 +503,7 @@ class _AccountsPageState extends State<AccountsPage> {
             child: Text(existing != null ? 'Enregistrer' : 'Créer'),
           ),
         ],
+        ),
       ),
     );
   }

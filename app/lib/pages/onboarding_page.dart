@@ -11,6 +11,23 @@ import '../services/user_profile_service.dart';
 class OnboardingPage extends StatefulWidget {
   final VoidCallback onComplete;
 
+  /// Cartes du tableau de bord proposées d'après les objectifs choisis ;
+  /// modifiables ensuite dans le profil.
+  static Set<String> recommendedCards(Set<String> priorities) {
+    const byPriority = <String, List<String>>{
+      'understand-money': ['spending'],
+      'control-spending': ['spending', 'alerts'],
+      'save': ['goals'],
+      'prepare-expenses': ['forecast', 'alerts'],
+      'manage-debt': ['forecast', 'alerts'],
+      'family-visibility': ['spending', 'goals'],
+    };
+    return {
+      'recent-transactions',
+      for (final priority in priorities) ...?byPriority[priority],
+    };
+  }
+
   const OnboardingPage({
     super.key,
     required this.onComplete,
@@ -32,8 +49,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
   String _notificationPreference = 'balanced';
   final Set<String> _selectedPriorities = {'understand-money', 'control-spending'};
   final Set<String> _wantedFeatures = {'transactions', 'budgets', 'savings-goals'};
-  final Set<String> _visibleCards = {'spending', 'goals', 'recent-transactions', 'alerts', 'forecast'};
-  bool _compact = false;
+  final bool _compact = false;
   bool _isSaving = false;
   String? _errorMessage;
 
@@ -53,14 +69,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
     'forecast': 'Prévisions et solde prévisionnel',
     'import-csv': 'Importation de relevés bancaires (CSV)',
     'encrypted-backups': 'Sauvegardes chiffrées & export',
-  };
-
-  static const _cardsMap = {
-    'spending': 'Graphique des dépenses par jour',
-    'goals': 'Progression des objectifs d’épargne',
-    'recent-transactions': 'Dernières transactions',
-    'alerts': 'Alertes et dépassements de budget',
-    'forecast': 'Prévisions de fin de mois',
   };
 
   void _nextStep() {
@@ -117,7 +125,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
           'notificationPreference': _notificationPreference,
         },
         dashboard: {
-          'visibleCards': _visibleCards.toList(),
+          'visibleCards':
+              OnboardingPage.recommendedCards(_selectedPriorities).toList(),
           'compact': _compact,
         },
       );
@@ -595,95 +604,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
               ),
             );
           }),
-        ],
-      ),
-    );
-  }
-
-  // ÉTAPE 6 : Personnalisation du Dashboard & Finalisation
-  // ignore: unused_element
-  Widget _buildDashboardConfigStep() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Personnalisez votre accueil',
-            style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Choisissez les cartes à afficher directement sur votre tableau de bord.',
-            style: TextStyle(color: Colors.grey.shade400, fontSize: 15),
-          ),
-          const SizedBox(height: 20),
-          ..._cardsMap.entries.map((entry) {
-            final isChecked = _visibleCards.contains(entry.key);
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: CheckboxListTile(
-                value: isChecked,
-                activeColor: const Color(0xFFC5A059),
-                checkColor: Colors.black,
-                dense: true,
-                tileColor: Colors.white.withAlpha((0.03 * 255).round()),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                title: Text(entry.value, style: const TextStyle(color: Colors.white, fontSize: 14)),
-                onChanged: (val) {
-                  setState(() {
-                    if (val == true) {
-                      _visibleCards.add(entry.key);
-                    } else {
-                      _visibleCards.remove(entry.key);
-                    }
-                  });
-                },
-              ),
-            );
-          }),
-          const SizedBox(height: 16),
-          SwitchListTile(
-            value: _compact,
-            activeColor: const Color(0xFFC5A059),
-            title: const Text('Mode d’affichage compact', style: TextStyle(color: Colors.white, fontSize: 15)),
-            subtitle: Text(
-              'Optimise l’espace pour afficher plus de détails sans défilement',
-              style: TextStyle(color: Colors.grey.shade400, fontSize: 12),
-            ),
-            onChanged: (val) => setState(() => _compact = val),
-          ),
-          const SizedBox(height: 24),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: const Color(0xFFC5A059).withAlpha((0.1 * 255).round()),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFC5A059).withAlpha((0.3 * 255).round())),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.verified_user_rounded, color: Color(0xFFC5A059), size: 28),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Coffre-fort local prêt',
-                        style: TextStyle(color: Color(0xFFE5C07B), fontWeight: FontWeight.bold, fontSize: 14),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'En cliquant ci-dessous, votre profil sera chiffré dans SQLite via AES-256.',
-                        style: TextStyle(color: Colors.grey.shade300, fontSize: 12),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
         ],
       ),
     );

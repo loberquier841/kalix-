@@ -46,8 +46,10 @@ class _CategoryDraft {
   final String colorHex;
   final int iconCodePoint;
   final CategoryValidationRules? rules;
+  final String? parentId;
 
   const _CategoryDraft({
+    this.parentId,
     required this.name,
     required this.colorHex,
     required this.iconCodePoint,
@@ -89,6 +91,16 @@ class _CategoriesPageState extends State<CategoriesPage> {
     var color = existing?.color ?? _palette.first;
     var icon = existing?.iconCodePoint ?? _icons.first.codePoint;
     var requiredNote = existing?.validationRules?.requiredNote ?? false;
+    // Un seul niveau : une catégorie qui a des sous-catégories reste principale.
+    final hasChildren =
+        existing != null && _categories.any((c) => c.parentId == existing.id);
+    final parents = hasChildren
+        ? const <Category>[]
+        : _categories
+            .where((c) => c.parentId == null && c.id != existing?.id)
+            .toList();
+    var parentId =
+        parents.any((c) => c.id == existing?.parentId) ? existing?.parentId : null;
     final minController = TextEditingController(
       text: existing?.validationRules?.minAmountCents == null
           ? ''
@@ -136,6 +148,28 @@ class _CategoriesPageState extends State<CategoriesPage> {
                           border: OutlineInputBorder(),
                         ),
                       ),
+                      if (parents.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        DropdownButtonFormField<String?>(
+                          initialValue: parentId,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Sous-catégorie de',
+                            border: OutlineInputBorder(),
+                          ),
+                          items: [
+                            const DropdownMenuItem<String?>(
+                              value: null,
+                              child: Text('Aucune (catégorie principale)'),
+                            ),
+                            ...parents.map((c) => DropdownMenuItem<String?>(
+                                  value: c.id,
+                                  child: Text(c.name),
+                                )),
+                          ],
+                          onChanged: (value) => parentId = value,
+                        ),
+                      ],
                       const SizedBox(height: 16),
                       const Text('Couleur',
                           style: TextStyle(fontWeight: FontWeight.w600)),
@@ -299,6 +333,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
                         colorHex: color,
                         iconCodePoint: icon,
                         rules: noConstraint ? null : rules,
+                        parentId: parentId,
                       ),
                     );
                   },
@@ -331,6 +366,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
       colorHex: draft.colorHex,
       iconCodePoint: draft.iconCodePoint,
       validationRules: draft.rules,
+      parentId: draft.parentId,
       userId: AppScope.activeUserId,
     );
     // Garde la liste historique synchronisée pour les formulaires existants.
@@ -368,6 +404,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
       userId: category.userId,
       createdAt: category.createdAt,
       updatedAt: DateTime.now().toUtc(),
+      parentId: draft.parentId,
     );
     await CategoryRepository.instance
         .update(updated, userId: AppScope.activeUserId);
@@ -517,6 +554,15 @@ class _CategoriesPageState extends State<CategoriesPage> {
   }
 
   String _subtitleFor(Category category) {
+    final parent =
+        _categories.where((c) => c.id == category.parentId).firstOrNull;
+    final rules = _rulesSubtitle(category);
+    if (parent == null) return rules;
+    return ['Sous-catégorie de ${parent.name}', if (rules.isNotEmpty) rules]
+        .join(' · ');
+  }
+
+  String _rulesSubtitle(Category category) {
     final rules = category.validationRules;
     if (rules == null) return category.isSystem ? 'Catégorie par défaut' : '';
     final parts = <String>[];

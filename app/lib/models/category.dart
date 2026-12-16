@@ -66,7 +66,9 @@ class CategoryValidationRules {
     if (maxAmountCents != null && amountCents > maxAmountCents!) {
       return 'Montant maximum : ${maxAmountCents! / 100} €';
     }
-    if (!allowedTypes.contains(type)) {
+    // Un remboursement n'est pas proposé dans les types à restreindre : il
+    // reste possible quelle que soit la sélection.
+    if (type != TransactionType.refund && !allowedTypes.contains(type)) {
       return 'Type de transaction non autorisé pour cette catégorie';
     }
     if (requiredNote && (notes == null || notes.trim().isEmpty)) {
@@ -94,6 +96,9 @@ class Category {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  /// Catégorie parente (un seul niveau), `null` pour une catégorie principale.
+  final String? parentId;
+
   const Category({
     required this.id,
     required this.name,
@@ -107,6 +112,7 @@ class Category {
     required this.userId,
     required this.createdAt,
     required this.updatedAt,
+    this.parentId,
   });
 
   static const Map<int, IconData> _knownIcons = {
@@ -171,6 +177,7 @@ class Category {
       userId: userId,
       createdAt: createdAt,
       updatedAt: updatedAt ?? DateTime.now(),
+      parentId: parentId,
     );
   }
 
@@ -187,6 +194,7 @@ class Category {
     'userId': userId,
     'createdAt': createdAt.toIso8601String(),
     'updatedAt': updatedAt.toIso8601String(),
+    if (parentId != null) 'parentId': parentId,
   };
 
   factory Category.fromJson(Map<String, dynamic> json) {
@@ -205,6 +213,7 @@ class Category {
       userId: json['userId'] as String? ?? 'primary',
       createdAt: DateTime.parse(json['createdAt'] as String),
       updatedAt: DateTime.parse(json['updatedAt'] as String),
+      parentId: json['parentId'] as String?,
     );
   }
 }

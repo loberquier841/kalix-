@@ -2,6 +2,14 @@
 
 Ordre imposé par le brief ; chaque phase se termine par `flutter analyze` sans erreur et `flutter test` entièrement vert.
 
+## État au 2026-12-16, fin du programme faisable sans appareil ni décision
+Restent, et pourquoi :
+- Synchronisation Wi-Fi automatique : à concevoir après l'essai réel du transfert Mac + Android.
+- IA locale (vrai modèle) : demande de choisir et télécharger un modèle.
+- NFC : l'usage attendu n'est pas défini, et il faut le téléphone.
+- Bridge / Crédit Agricole : périmètre « un peu plus que lecture seule » à préciser, et connexion réelle avec Loïs.
+- Refonte de l'interface : direction visuelle à valider avec Loïs.
+
 ## Programme de travail continu — 4h, par lot, sans pause (défini avec Loïs le 2026-12-16)
 Travail non-stop, un lot à la fois, chaque lot sur un chantier différent pour que tout avance en parallèle. **10 minutes avant la fin des 4h** : revue complète (`flutter analyze` + `flutter test`), puis rapport honnête lot par lot (fait / pas fait / ce qu'il reste et combien de temps ça prendrait). Case cochée + lien `CHANGELOG.md` une fois un lot traité ; Loïs voit l'avancement sans suivre chaque étape, je choisis moi-même l'ordre exact à l'intérieur de chaque chantier.
 
@@ -16,7 +24,8 @@ Travail non-stop, un lot à la fois, chaque lot sur un chantier différent pour 
 - [ ] Modèle de compte lié à plusieurs appareils (un compte local, plusieurs appareils appairés) — socle de données et règles d'appairage
 - [ ] Transport réseau local (TCP/TLS ou Noise) entre deux instances de `LocalSyncService`/`SecurePairingService`, testé par un test d'intégration simulant deux appareils dans le même process
 - [ ] Résolution de conflits et journal de synchronisation
-- [ ] **Non vérifiable ici** : un vrai Mac et un vrai Android se synchronisant réellement par Wi-Fi
+- [x] Première étape : copie ponctuelle chiffrée d'un appareil à l'autre par Wi-Fi (2026-12-16), écran « Transfert Wi-Fi »
+- [ ] Essai réel avec Loïs sur son Mac et son Android (prévu à la fin de la session de travail)
 
 ### Chantier 3 — Modules financiers
 - [x] Plafonds de dépenses contournables via le dialogue complet de transaction (corrigé 2026-12-15)
@@ -25,8 +34,8 @@ Travail non-stop, un lot à la fois, chaque lot sur un chantier différent pour 
 - [x] « Reports de budget » — ajouté 2026-12-16, limité au seul mois précédent (pas de chaînage multi-mois)
 - [ ] Plafond de dépenses « bloquant » (empêcher réellement de dépasser, pas seulement avertir)
 - [ ] Compte à terme : champs échéance / taux / blocage de retrait manquants
-- [ ] Sous-catégories (hiérarchie parent/enfant) — catalogue, ligne 156
-- [ ] Étiquettes de transaction (tags libres) — catalogue, ligne 129
+- [x] Sous-catégories, un niveau (2026-12-16) ; totaux par parent restent à faire
+- [x] Étiquettes de transaction — saisie, recherche, sauvegarde (2026-12-16) ; filtre dédié et export CSV restent à faire
 - [ ] Remboursements partiels (lier une dépense à son remboursement) — catalogue, ligne 117
 - [ ] Budgets hebdomadaires/annuels/personnalisés — catalogue, lignes 143–145
 
@@ -38,7 +47,7 @@ Travail non-stop, un lot à la fois, chaque lot sur un chantier différent pour 
 - [ ] IA locale réelle : runtime (`llama_cpp_dart` ou autre) et modèle, en remplacement des outils déterministes actuels — gros chantier, avancer par étapes vérifiables
 
 ### Chantier 5 — Refonte de l'interface et questionnaire de personnalisation
-- [ ] Revoir le questionnaire d'onboarding (`OnboardingPage`/`ConfigurationService`) pour qu'il personnalise réellement l'app à la création du compte (aujourd'hui non branché, voir P1 — Systèmes de configuration)
+- [x] Questionnaire d'onboarding : les objectifs choisis déterminent les cartes du tableau de bord (2026-12-16). `ConfigurationService` reste non branché
 - [ ] Cohérence visuelle mobile/PC (design system KALIX, déjà partiellement fait sur le site — à vérifier côté app)
 - [ ] Notifications : étendre `notification_service.dart`/`notifications_page.dart` (plus de types d'alerte, réglages fins par catégorie/compte)
 - [ ] Réglages (`SettingsPage`) : développer les options encore sommaires (à inventorier avant de coder)

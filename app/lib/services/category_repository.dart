@@ -159,6 +159,7 @@ class CategoryRepository {
     String colorHex = '#757575',
     int iconCodePoint = 0xe3ae,
     CategoryValidationRules? validationRules,
+    String? parentId,
     String? userId,
   }) async {
     userId ??= AppScope.activeUserId;
@@ -169,6 +170,7 @@ class CategoryRepository {
       color: colorHex,
       iconCodePoint: iconCodePoint,
       validationRules: validationRules,
+      parentId: parentId,
       userId: userId,
       createdAt: now,
       updatedAt: now,

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_scope.dart';
+import 'crypto_service.dart';
 
 enum NotificationSeverity {
   info,
@@ -19,6 +20,17 @@ enum NotificationSeverity {
         return 'Urgent';
     }
   }
+}
+
+/// Familles d'alertes que la personne peut couper individuellement.
+enum NotificationKind {
+  budgets('Budgets dépassés ou presque'),
+  balance('Solde négatif du mois'),
+  goals('Objectifs d’épargne');
+
+  const NotificationKind(this.label);
+
+  final String label;
 }
 
 /// Alerte produite par les règles de gestion.
@@ -82,6 +94,25 @@ class NotificationService {
 
   static String _key(String userId) => '${_baseKey}_$userId';
 
+  static String _mutedKey(String userId) => '${_baseKey}_muted_$userId';
+
+  static Future<Set<NotificationKind>> mutedKinds({String? userId}) async {
+    userId ??= AppScope.activeUserId;
+    final prefs = await _prefs();
+    final names = prefs.getStringList(_mutedKey(userId)) ?? const <String>[];
+    return NotificationKind.values.where((k) => names.contains(k.name)).toSet();
+  }
+
+  static Future<void> setKindEnabled(NotificationKind kind, bool enabled,
+      {String? userId}) async {
+    userId ??= AppScope.activeUserId;
+    final muted = await mutedKinds(userId: userId);
+    enabled ? muted.remove(kind) : muted.add(kind);
+    final prefs = await _prefs();
+    await prefs.setStringList(
+        _mutedKey(userId), muted.map((k) => k.name).toList());
+  }
+
   /// Au-delà de ce nombre, les plus anciennes sont purgées : la liste doit
   /// rester lisible et ne pas croître indéfiniment.
   static const int _maxStored = 50;
@@ -104,19 +135,26 @@ class NotificationService {
     final raw = prefs.getStringList(_key(userId)) ?? const <String>[];
 
     final result = <BudgetNotification>[];
+    var foundCleartext = false;
 
     for (final item in raw) {
       try {
+        final encrypted = item.startsWith('tena1:');
+        final json = encrypted ? await CryptoService.decrypt(item) : item;
         result.add(
           BudgetNotification.fromJson(
-            Map<String, dynamic>.from(jsonDecode(item) as Map),
+            Map<String, dynamic>.from(jsonDecode(json) as Map),
           ),
         );
+        foundCleartext |= !encrypted;
       } catch (_) {
         // Une entrée illisible est ignorée plutôt que de faire échouer toute
         // la lecture des notifications.
       }
     }
+
+    // Alertes enregistrées en clair par une version antérieure.
+    if (foundCleartext) await _save(result, userId: userId);
 
     return result;
   }
@@ -128,7 +166,10 @@ class NotificationService {
 
     await prefs.setStringList(
       _key(userId),
-      notifications.map((n) => jsonEncode(n.toJson())).toList(),
+      [
+        for (final n in notifications)
+          await CryptoService.encrypt(jsonEncode(n.toJson())),
+      ],
     );
   }
 
@@ -190,6 +231,9 @@ class NotificationRules {
     required DateTime now,
   }) {
     final notifications = <BudgetNotification>[];
+    // Le mois fait partie de l'identifiant : une alerte encore stockée ne doit
+    // pas masquer le même dépassement le mois suivant.
+    final month = '${now.year}-${now.month}';
 
     for (final entry in spentByCategory.entries) {
       final budget = budgetByCategory[entry.key] ?? 0;
@@ -201,7 +245,7 @@ class NotificationRules {
       if (ratio >= 1) {
         notifications.add(
           BudgetNotification(
-            id: 'budget_depense_${entry.key}',
+            id: 'budget_depense_${entry.key}_$month',
             title: 'Budget dépassé : ${entry.key}',
             message:
                 'Tu as dépensé ${NotificationService.money(entry.value)} pour '
@@ -216,7 +260,7 @@ class NotificationRules {
       } else if (ratio >= 0.9) {
         notifications.add(
           BudgetNotification(
-            id: 'budget_proche_${entry.key}',
+            id: 'budget_proche_${entry.key}_$month',
             title: 'Budget bientôt atteint : ${entry.key}',
             message:
                 'Tu as utilisé ${(ratio * 100).round()} % du budget '
@@ -247,7 +291,7 @@ class NotificationRules {
 
     return [
       BudgetNotification(
-        id: 'solde_negatif',
+        id: 'solde_negatif_${now.year}-${now.month}',
         title: 'Solde négatif ce mois-ci',
         message:
             'Tes dépenses (${NotificationService.money(expenses)}) dépassent '

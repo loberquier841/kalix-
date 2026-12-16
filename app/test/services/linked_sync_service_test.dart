@@ -1,0 +1,218 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kalix/models/account.dart';
+import 'package:kalix/models/transaction.dart';
+import 'package:kalix/services/account_service.dart';
+import 'package:kalix/services/app_scope.dart';
+import 'package:kalix/services/database_service.dart';
+import 'package:kalix/services/linked_sync_service.dart';
+import 'package:kalix/services/wifi_transfer_service.dart';
+import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart' hide Transaction;
+
+import '../helpers/memory_key_store.dart';
+
+void main() {
+  group('canal chiffré', () {
+    const code = 'ABCDEFGH12345678';
+    late SyncHost host;
+    late List<Map<String, dynamic>> received;
+
+    setUp(() async {
+      received = [];
+      host = await SyncHost.start(
+        code: code,
+        port: 0,
+        snapshot: () async => {'from': 'hôte'},
+        apply: (data) async {
+          received.add(data);
+          return 1;
+        },
+      );
+    });
+    tearDown(() => host.stop());
+
+    test('les données passent dans les deux sens', () async {
+      Map<String, dynamic>? answer;
+      final changed = await SyncClient.syncOnce(
+        address: '127.0.0.1:${host.port}',
+        code: code,
+        snapshot: () async => {'from': 'téléphone'},
+        apply: (data) async {
+          answer = data;
+          return 3;
+        },
+      );
+      expect(changed, 3);
+      expect(received, [{'from': 'téléphone'}]);
+      expect(answer, {'from': 'hôte'});
+    });
+
+    test('un mauvais code ne lit et n’écrit rien', () async {
+      await expectLater(
+        SyncClient.syncOnce(
+          address: '127.0.0.1:${host.port}',
+          code: 'ZZZZZZZZZZZZZZZZ',
+          snapshot: () async => {},
+          apply: (_) async => fail('aucune réponse ne doit être appliquée'),
+        ),
+        throwsA(isA<WifiTransferException>()),
+      );
+      expect(received, isEmpty);
+    });
+
+    Future<int> post(List<int> body) async {
+      final client = HttpClient();
+      final request = await client.postUrl(
+          Uri.parse('http://127.0.0.1:${host.port}${SyncChannel.path}'));
+      request.add(body);
+      final response = await request.close();
+      await response.drain<void>();
+      client.close();
+      return response.statusCode;
+    }
+
+    test('une requête rejouée est refusée', () async {
+      final body = await SyncChannel.seal(
+        code,
+        {'nonce': 'n1', 'sentAt': DateTime.now().toUtc().toIso8601String(), 'data': <String, dynamic>{}},
+        'request',
+      );
+      expect(await post(body), 200);
+      expect(await post(body), 409);
+      expect(received, hasLength(1));
+    });
+
+    test('une requête trop ancienne est refusée', () async {
+      final body = await SyncChannel.seal(
+        code,
+        {
+          'nonce': 'n2',
+          'sentAt': DateTime.now().toUtc().subtract(const Duration(hours: 1)).toIso8601String(),
+          'data': <String, dynamic>{},
+        },
+        'request',
+      );
+      expect(await post(body), 409);
+      expect(received, isEmpty);
+    });
+
+    test('une adresse publique est refusée avant toute connexion', () async {
+      await expectLater(
+        SyncClient.syncOnce(
+          address: '8.8.8.8:47653',
+          code: code,
+          snapshot: () async => {},
+          apply: (_) async => 0,
+        ),
+        throwsA(isA<WifiTransferException>()),
+      );
+    });
+  });
+
+  group('fusion de deux bases', () {
+    late Directory dir;
+    final db = DatabaseService.instance;
+
+    Future<void> device(String name) async {
+      DatabaseService.resetForTesting();
+      DatabaseService.testDatabasePath = p.join(dir.path, '$name.db');
+      await db.database;
+    }
+
+    setUp(() async {
+      sqfliteFfiInit();
+      databaseFactory = databaseFactoryFfi;
+      SharedPreferences.setMockInitialValues({});
+      AppScope.resetForTest();
+      await AppScope.init();
+      useMemoryKeyStore();
+      dir = await Directory.systemTemp.createTemp('kalix_sync_');
+      await DatabaseService.resetAndDeleteTestDatabase();
+      await device('mac');
+    });
+    tearDown(() async {
+      await DatabaseService.resetAndDeleteTestDatabase();
+      DatabaseService.testDatabasePath = null;
+      await dir.delete(recursive: true);
+    });
+
+    Transaction tx(String description) => Transaction(
+          id: 'pain',
+          amountCents: 150,
+          category: 'Alimentation',
+          description: description,
+          date: DateTime(2026, 12, 16),
+          type: TransactionType.expense,
+          tags: const ['matin'],
+        );
+
+    test('ajout, modification puis suppression se propagent', () async {
+      await db.insertTransaction(tx('Pain'));
+      final created = await db.syncSnapshot();
+
+      await device('android');
+      expect(await db.applySyncSnapshot(created), greaterThan(0));
+      expect((await db.getTransactions()).single.description, 'Pain');
+      expect((await db.getTransactions()).single.tags, ['matin']);
+
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      await db.updateTransaction(tx('Pain complet'));
+      final edited = await db.syncSnapshot();
+
+      await device('mac');
+      await db.applySyncSnapshot(edited);
+      expect((await db.getTransactions()).single.description, 'Pain complet');
+
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      await db.deleteTransaction('pain');
+      final deleted = await db.syncSnapshot();
+
+      await device('android');
+      await db.applySyncSnapshot(deleted);
+      expect(await db.getTransactions(), isEmpty);
+    });
+
+    test('une version plus ancienne n’écrase pas une plus récente', () async {
+      await db.insertTransaction(tx('ancienne'));
+      final old = await db.syncSnapshot();
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      await db.updateTransaction(tx('récente'));
+
+      await db.applySyncSnapshot(old);
+      expect((await db.getTransactions()).single.description, 'récente');
+    });
+
+    test('rejouer le même instantané ne change rien', () async {
+      await db.insertTransaction(tx('Pain'));
+      final snapshot = await db.syncSnapshot();
+      expect(await db.applySyncSnapshot(snapshot), 0);
+    });
+
+    test('les comptes suivent', () async {
+      final account = await AccountService.create(
+          name: 'Livret A', type: AccountType.savings, initialBalanceCents: 4200);
+      final snapshot = await db.syncSnapshot(userId: AppScope.activeUserId);
+      await device('android');
+      await db.applySyncSnapshot(snapshot, userId: AppScope.activeUserId);
+      final copy = await db.getAccount(account.id, userId: AppScope.activeUserId);
+      expect(copy?.name, 'Livret A');
+      expect(copy?.initialBalanceCents, 4200);
+    });
+
+    test('un instantané invalide ne laisse rien à moitié écrit', () async {
+      await expectLater(
+        db.applySyncSnapshot({
+          'transactions': [
+            {'id': 'ok', 'amountCents': 1, 'category': 'x', 'description': 'x', 'date': '2026-01-01', 'type': 'expense'},
+            {'id': 'cassé', 'amountCents': 1, 'category': 'x', 'description': 'x', 'date': '2026-01-01', 'type': 'inconnu'},
+          ],
+        }),
+        throwsA(anything),
+      );
+      expect(await db.getTransactions(), isEmpty);
+    });
+  });
+}

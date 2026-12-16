@@ -401,7 +401,9 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
         .buildRuleService(userId: AppScope.activeUserId);
     final categorized = prepared.map((p) {
       final tx = p.toTransaction();
-      final updated = ruleService.apply(tx);
+      // Une mise à jour par ID rejoue un export KALIX : sa catégorie, même
+      // « Autre », est celle de l'utilisateur.
+      final updated = p.canonicalIdUpdate ? tx : ruleService.apply(tx);
       return PreparedTransaction(
         id: p.id,
         amountCentsSigned: p.amountCentsSigned,

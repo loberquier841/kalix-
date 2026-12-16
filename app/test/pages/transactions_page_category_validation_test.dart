@@ -21,6 +21,16 @@ import '../helpers/memory_key_store.dart';
 /// existante) ignorait entièrement les règles de validation d'une catégorie
 /// (montant maximum, note obligatoire...) : elles n'étaient appliquées que
 /// dans la feuille de saisie rapide. Corrigé le 2026-12-15.
+// Attend l'état voulu plutôt qu'un délai fixe : les lectures chiffrées de la
+// base prennent un temps variable quand toute la suite tourne en parallèle.
+Future<void> _pumpUntil(WidgetTester tester, bool Function() ready) async {
+  for (var i = 0; i < 100 && !ready(); i++) {
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -48,6 +58,11 @@ void main() {
   testWidgets(
       'le dialogue complet refuse un montant au-dessus du plafond de la catégorie',
       (tester) async {
+    // Écran assez haut pour que le menu construise toutes les catégories :
+    // ses éléments hors champ n'existent pas dans l'arbre.
+    tester.view.physicalSize = const Size(1200, 2600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final now = DateTime.now();
 
     await tester.runAsync(() async {
@@ -68,54 +83,42 @@ void main() {
         userId: AppScope.activeUserId,
       );
 
-      await tester.pumpWidget(const MaterialApp(home: TransactionsPage()));
-      await tester.pump();
-      await Future.delayed(const Duration(milliseconds: 300));
-      await tester.pump();
     });
-    await tester.pump(const Duration(milliseconds: 300));
 
-    await tester.runAsync(() async {
-      await tester.tap(find.byIcon(Icons.add));
-      await tester.pump();
-      await Future.delayed(const Duration(milliseconds: 200));
-      await tester.pump();
-    });
-    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpWidget(const MaterialApp(home: TransactionsPage()));
+    await _pumpUntil(tester, () => find.byIcon(Icons.add).evaluate().isNotEmpty);
+    await tester.tap(find.byIcon(Icons.add));
 
-    await tester.runAsync(() async {
-      await tester.enterText(
-        find.widgetWithText(TextFormField, 'Montant'),
-        '100',
-      );
-      await tester.pump();
-    });
+    final dropdown =
+        find.widgetWithText(DropdownButtonFormField<Category>, 'Catégorie');
+    await _pumpUntil(
+        tester,
+        () =>
+            dropdown.evaluate().isNotEmpty &&
+            tester
+                    .widget<DropdownButton<Category>>(find.descendant(
+                        of: dropdown,
+                        matching: find.byType(DropdownButton<Category>)))
+                    .items
+                    ?.any((item) => item.value?.name == 'Loisirs plafonnés') ==
+                true);
+
+    await tester.enterText(find.widgetWithText(TextFormField, 'Montant'), '100');
     await tester.pump();
 
-    await tester.runAsync(() async {
-      await tester.tap(find.widgetWithText(DropdownButtonFormField<Category>, 'Catégorie'));
-      await tester.pump();
-      await Future.delayed(const Duration(milliseconds: 200));
-      await tester.pump();
-    });
-    await tester.pump(const Duration(milliseconds: 200));
+    await tester.ensureVisible(dropdown);
+    await tester.pumpAndSettle();
+    await tester.tap(dropdown);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Loisirs plafonnés').last);
+    await tester.pumpAndSettle();
 
-    await tester.runAsync(() async {
-      await tester.tap(find.text('Loisirs plafonnés').last);
-      await tester.pump();
-    });
-    await tester.pump();
-
-    await tester.runAsync(() async {
-      await tester.tap(find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.text('Ajouter'),
-      ));
-      await tester.pump();
-      await Future.delayed(const Duration(milliseconds: 300));
-      await tester.pump();
-    });
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.text('Ajouter'),
+    ));
+    await _pumpUntil(
+        tester, () => find.textContaining('Montant maximum').evaluate().isNotEmpty);
 
     // Le dialogue reste ouvert : l'enregistrement a été refusé.
     expect(find.text('Nouvelle transaction'), findsOneWidget);

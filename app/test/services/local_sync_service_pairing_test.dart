@@ -33,6 +33,24 @@ void main() {
       expect(ok, isTrue);
     });
 
+    test('le code est détruit après 5 essais faux, même le bon ne passe plus', () async {
+      final service = LocalSyncService.instance;
+      final code = await service.generatePairingCode(userId: testUser);
+      for (var i = 0; i < LocalSyncService.maxPairingAttempts; i++) {
+        expect(await service.verifyPairingCode('000000', userId: testUser), isFalse);
+      }
+      expect(await service.verifyPairingCode(code, userId: testUser), isFalse);
+    });
+
+    test('le bon code passe encore après 4 essais faux', () async {
+      final service = LocalSyncService.instance;
+      final code = await service.generatePairingCode(userId: testUser);
+      for (var i = 0; i < LocalSyncService.maxPairingAttempts - 1; i++) {
+        expect(await service.verifyPairingCode('000000', userId: testUser), isFalse);
+      }
+      expect(await service.verifyPairingCode(code, userId: testUser), isTrue);
+    });
+
     test('code expires after 5 minutes', () async {
       final service = LocalSyncService.instance;
       // Manually set an old code

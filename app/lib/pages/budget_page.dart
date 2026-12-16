@@ -6,6 +6,7 @@ import '../services/category_service.dart';
 import '../services/app_scope.dart';
 import '../services/database_service.dart';
 import '../theme/tena_theme.dart';
+import '../widgets/period_budgets_section.dart';
 import '../widgets/tena_card.dart';
 
 class BudgetPage extends StatefulWidget {
@@ -170,6 +171,84 @@ class _BudgetPageState extends State<BudgetPage> {
     await _load();
   }
 
+  /// Propose un budget pour chaque catégorie qui n'en a pas encore, d'après
+  /// les trois derniers mois. Rien n'est écrit avant validation.
+  Future<void> _createBudgetsAutomatically() async {
+    final userId = AppScope.activeUserId;
+    final now = DateTime.now();
+    final proposals = <String, double>{};
+    for (final category in _categories) {
+      final current =
+          await BudgetService.getCategoryBudget(category, userId: userId);
+      if (current > 0) continue;
+      final suggested =
+          BudgetService.suggestMonthlyBudget(_transactions, category, now);
+      if (suggested != null) proposals[category] = suggested;
+    }
+    if (!mounted) return;
+
+    if (proposals.isEmpty) {
+      tenaShowSnack(
+        context,
+        'Rien à proposer : il faut des dépenses sur les trois derniers mois, '
+        'dans des catégories encore sans budget.',
+      );
+      return;
+    }
+
+    final selected = proposals.keys.toSet();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Budgets proposés'),
+          content: SizedBox(
+            width: 420,
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                const Text(
+                  'Moyenne de tes dépenses des trois derniers mois, arrondie. '
+                  'Décoche ce que tu ne veux pas.',
+                ),
+                for (final entry in proposals.entries)
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(entry.key),
+                    subtitle: Text('${entry.value.toStringAsFixed(0)} € par mois'),
+                    value: selected.contains(entry.key),
+                    onChanged: (checked) => setDialogState(() {
+                      checked == true
+                          ? selected.add(entry.key)
+                          : selected.remove(entry.key);
+                    }),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Annuler'),
+            ),
+            FilledButton(
+              onPressed:
+                  selected.isEmpty ? null : () => Navigator.pop(context, true),
+              child: const Text('Créer ces budgets'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true) return;
+
+    for (final category in selected) {
+      await BudgetService.setCategoryBudget(category, proposals[category]!,
+          userId: userId);
+    }
+    await _load();
+  }
+
   Future<void> _editCategoryBudget(String category) async {
     final current = await BudgetService.getCategoryBudget(category, userId: AppScope.activeUserId);
     final currentCarryOver = await BudgetService.getCategoryBudgetCarryOverEnabled(
@@ -181,6 +260,12 @@ class _BudgetPageState extends State<BudgetPage> {
       text: current == 0 ? '' : current.toStringAsFixed(2).replaceAll('.', ','),
     );
     var carryOver = currentCarryOver;
+    final suggestion = BudgetService.suggestMonthlyBudget(
+      await DatabaseService.instance.getTransactions(userId: AppScope.activeUserId),
+      category,
+      DateTime.now(),
+    );
+    if (!mounted) return;
 
     final result = await showDialog<(double, bool)>(
       context: context,
@@ -201,6 +286,16 @@ class _BudgetPageState extends State<BudgetPage> {
                       border: OutlineInputBorder(),
                     ),
                   ),
+                  if (suggestion != null)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                        label: Text(
+                            'Proposé : ${suggestion.toStringAsFixed(0)} € (moyenne des 3 derniers mois)'),
+                        onPressed: () => controller.text = suggestion.toStringAsFixed(0),
+                      ),
+                    ),
                   const SizedBox(height: TenaSpacing.md),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
@@ -321,7 +416,25 @@ class _BudgetPageState extends State<BudgetPage> {
 
             const SizedBox(height: TenaSpacing.md),
 
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: _createBudgetsAutomatically,
+                icon: const Icon(Icons.auto_awesome_outlined, size: 18),
+                label: const Text('Créer mes budgets automatiquement'),
+              ),
+            ),
+
+            const SizedBox(height: TenaSpacing.md),
+
             ..._categories.map(_categoryCard),
+
+            const SizedBox(height: TenaSpacing.xxl),
+
+            PeriodBudgetsSection(
+              categories: _categories,
+              transactions: _transactions,
+            ),
           ],
         ),
       ),

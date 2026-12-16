@@ -202,6 +202,50 @@ group('DatabaseService — budgets', () {
     });
   });
 
+  group('DatabaseService — étiquettes de transaction', () {
+    test('les étiquettes sont relues, modifiables et chiffrées au repos', () async {
+      final tx = model.Transaction(
+        id: 'tag-1',
+        amount: 12,
+        category: 'Test',
+        description: 'Test',
+        date: DateTime(2026, 2, 10),
+        type: model.TransactionType.expense,
+        tags: const ['vacances', 'pro'],
+      );
+      await DatabaseService.instance.insertTransaction(tx);
+      expect((await DatabaseService.instance.getTransactions()).single.tags,
+          ['vacances', 'pro']);
+
+      final db = await DatabaseService.instance.database;
+      final stored = (await db.query('transactions')).single['tags'] as String;
+      expect(stored, startsWith('tena1:'));
+      expect(stored, isNot(contains('vacances')));
+
+      await DatabaseService.instance.updateTransaction(tx.copyWith(tags: const []));
+      expect((await DatabaseService.instance.getTransactions()).single.tags, isEmpty);
+    });
+  });
+
+  group('DatabaseService — export/import CSV', () {
+    test('un remboursement exporté en CSV est réimporté comme remboursement', () async {
+      await DatabaseService.instance.insertTransaction(model.Transaction(
+        id: 'csv-remb',
+        amount: 42,
+        category: 'Santé',
+        description: 'Mutuelle',
+        date: DateTime(2026, 2, 10),
+        type: model.TransactionType.refund,
+      ));
+      final csv = await DatabaseService.instance.exportTransactionsToCsv();
+      await DatabaseService.instance.purgeTransaction('csv-remb');
+
+      expect(await DatabaseService.instance.importTransactionsFromCsv(csv), 1);
+      expect((await DatabaseService.instance.getTransactions()).single.type,
+          model.TransactionType.refund);
+    });
+  });
+
   group('DatabaseService — objectifs', () {
     test('création et lecture d’un objectif', () async {
       await DatabaseService.instance.insertGoal(const GoalEntry(

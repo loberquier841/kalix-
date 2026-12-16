@@ -9,6 +9,7 @@ import 'package:sqflite/sqflite.dart' show databaseFactory;
 import '../app_info.dart';
 import 'category_rules_page.dart';
 import '../services/appearance_service.dart';
+import '../services/notification_service.dart';
 import '../services/payment_service.dart';
 import '../services/security_service.dart';
 import '../theme/tena_theme.dart';
@@ -49,6 +50,7 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   bool _loading = true;
   bool _hasLock = false;
+  Set<NotificationKind> _mutedKinds = {};
   String? _dataPath;
   String? _databasePath;
 
@@ -69,6 +71,14 @@ class _SettingsPageState extends State<SettingsPage> {
       hasLock = await SecurityService().hasLock();
     } catch (_) {
       hasLock = false;
+    }
+
+    var mutedKinds = <NotificationKind>{};
+
+    try {
+      mutedKinds = await NotificationService.mutedKinds();
+    } catch (_) {
+      mutedKinds = {};
     }
 
     String? dataPath;
@@ -94,6 +104,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
     setState(() {
       _hasLock = hasLock;
+      _mutedKinds = mutedKinds;
       _dataPath = dataPath;
       _databasePath = databasePath;
       _loading = false;
@@ -178,8 +189,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                   const SizedBox(height: TenaSpacing.xs),
                   const Text(
-                    'Tout est enregistré sur cet appareil. Aucun compte, aucune '
-                    'synchronisation et aucune donnée envoyée à un serveur.',
+                    'Tes données restent sur cet appareil, sauf si tu actives '
+                    'toi-même une fonction en ligne ou un transfert.',
                     style: TextStyle(
                       fontSize: 13,
                       color: TenaColors.textSecondary,
@@ -202,6 +213,14 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                   const SizedBox(height: TenaSpacing.md),
                   _securityCard(),
+                  const SizedBox(height: TenaSpacing.xl),
+                  _sectionTitle(
+                    icon: Icons.notifications_outlined,
+                    title: 'Alertes',
+                    subtitle: 'Choisis ce que KALIX te signale dans l’application.',
+                  ),
+                  const SizedBox(height: TenaSpacing.md),
+                  _alertsCard(),
                   const SizedBox(height: TenaSpacing.xl),
                   _sectionTitle(
                     icon: Icons.storage_outlined,
@@ -462,6 +481,29 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
+  Widget _alertsCard() {
+    return TenaCard(
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          children: [
+            for (final kind in NotificationKind.values)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(kind.label),
+                value: !_mutedKinds.contains(kind),
+                onChanged: (enabled) async {
+                  await NotificationService.setKindEnabled(kind, enabled);
+                  final muted = await NotificationService.mutedKinds();
+                  if (mounted) setState(() => _mutedKinds = muted);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _dataCard() {
     return TenaCard(
       child: Column(
@@ -473,8 +515,9 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           const SizedBox(height: TenaSpacing.xs),
           const Text(
-            'La base est chiffrée au repos. Le dossier de support reçoit les '
-            'documents, exports et sauvegardes locales.',
+            'Les montants, libellés et autres champs sensibles sont chiffrés ; '
+            'le fichier de base ne l’est pas en entier. Le dossier de support '
+            'reçoit les documents, exports et sauvegardes locales.',
             style: TextStyle(
               fontSize: 12.5,
               color: TenaColors.textSecondary,

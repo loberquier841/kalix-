@@ -1529,6 +1529,10 @@ class ImportService {
         case 'mouvement interne':
           explicitType = TransactionType.transfer;
           break;
+        case 'refund':
+        case 'remboursement':
+          explicitType = TransactionType.refund;
+          break;
         default:
           errs.add('Type invalide: "$typeRaw"');
       }

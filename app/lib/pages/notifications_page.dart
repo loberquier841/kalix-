@@ -15,6 +15,7 @@ class NotificationsPage extends StatefulWidget {
 class _NotificationsPageState extends State<NotificationsPage> {
   List<BudgetNotification> _items = const [];
   bool _loading = true;
+  Set<NotificationKind> _muted = {};
 
   @override
   void initState() { super.initState(); _refresh(); }
@@ -37,7 +38,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
       final budgetMap = <String, double>{};
       for (final b in budgets) {
         if (b.category != null && !b.isDeleted) {
-          budgetMap[b.category!] = b.amountCents / 100.0;
+          budgetMap[b.category!] = await DatabaseService.instance
+              .getEffectiveCategoryBudget(b.category!, now, userId: userId);
         }
       }
       final alerts = NotificationRules.checkBudgets(
@@ -71,14 +73,58 @@ class _NotificationsPageState extends State<NotificationsPage> {
         now: now,
       );
 
+      _muted = await NotificationService.mutedKinds(userId: userId);
       await NotificationService.pushNew(
-        [...alerts, ...negativeBalanceAlerts, ...goalAlerts],
+        [
+          if (!_muted.contains(NotificationKind.budgets)) ...alerts,
+          if (!_muted.contains(NotificationKind.balance))
+            ...negativeBalanceAlerts,
+          if (!_muted.contains(NotificationKind.goals)) ...goalAlerts,
+        ],
         userId: userId,
       );
     } catch (_) {}
     final list = await NotificationService.getNotifications(userId: userId);
     if (!mounted) return;
     setState(() { _items = list; _loading = false; });
+  }
+
+  Future<void> _openSettings() async {
+    final userId = AppScope.activeUserId;
+    final muted = await NotificationService.mutedKinds(userId: userId);
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Alertes à recevoir'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final kind in NotificationKind.values)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(kind.label),
+                  value: !muted.contains(kind),
+                  onChanged: (enabled) async {
+                    await NotificationService.setKindEnabled(kind, enabled,
+                        userId: userId);
+                    setDialogState(() =>
+                        enabled ? muted.remove(kind) : muted.add(kind));
+                  },
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Fermer'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (mounted) await _refresh();
   }
 
   Future<void> _clearAll() async {
@@ -94,6 +140,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
         Row(children: [
           Expanded(child: Text('Alertes locales calculées depuis tes données réelles.', style: const TextStyle(color: TenaColors.textSecondary, fontSize: 12))),
           TextButton(onPressed: _clearAll, child: const Text('Tout effacer')),
+          IconButton(tooltip: 'Régler les alertes', icon: const Icon(Icons.tune), onPressed: _openSettings),
           IconButton(tooltip: 'Actualiser', icon: const Icon(Icons.refresh), onPressed: _refresh),
         ]),
         const SizedBox(height: 12),

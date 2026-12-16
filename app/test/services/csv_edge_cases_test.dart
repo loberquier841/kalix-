@@ -81,7 +81,7 @@ void main() {
 
       final lines = csv.trim().split('\n');
       expect(lines.length, 3);
-      expect(lines[0], 'id,amount,category,description,date,type,isDeleted,notes');
+      expect(lines[0], 'id,amount,category,description,date,type,isDeleted,notes,tags');
 
       // Réouverture simulée sur le même fichier de test (isolation conservée).
       await DatabaseService.instance.database; // ensure closed/open path stable

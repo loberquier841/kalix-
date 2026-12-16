@@ -65,6 +65,11 @@ class Account {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  /// Compte à terme : date d'échéance et taux annuel en points de base
+  /// (325 = 3,25 %). Purement informatifs, aucun intérêt n'est ajouté au solde.
+  final DateTime? maturityDate;
+  final int? interestRateBps;
+
   const Account({
     required this.id,
     required this.name,
@@ -80,7 +85,29 @@ class Account {
     this.isArchived = false,
     required this.createdAt,
     required this.updatedAt,
+    this.maturityDate,
+    this.interestRateBps,
   });
+
+  Account withTermDetails(DateTime? maturityDate, int? interestRateBps) =>
+      Account(
+        id: id,
+        name: name,
+        type: type,
+        currency: currency,
+        initialBalanceCents: initialBalanceCents,
+        institutionId: institutionId,
+        iban: iban,
+        accountNumber: accountNumber,
+        providerAccountId: providerAccountId,
+        isPrimary: isPrimary,
+        notes: notes,
+        isArchived: isArchived,
+        createdAt: createdAt,
+        updatedAt: updatedAt,
+        maturityDate: maturityDate,
+        interestRateBps: interestRateBps,
+      );
 
   bool get isDebt => type.isDebt;
 
@@ -113,6 +140,8 @@ class Account {
       isArchived: isArchived ?? this.isArchived,
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      maturityDate: maturityDate,
+      interestRateBps: interestRateBps,
     );
   }
 
@@ -131,6 +160,9 @@ class Account {
         'isArchived': isArchived,
         'createdAt': createdAt.toIso8601String(),
         'updatedAt': updatedAt.toIso8601String(),
+        if (maturityDate != null)
+          'maturityDate': maturityDate!.toIso8601String(),
+        if (interestRateBps != null) 'interestRateBps': interestRateBps,
       };
 
   factory Account.fromJson(Map<String, dynamic> json) {
@@ -153,6 +185,8 @@ class Account {
       isArchived: json['isArchived'] == true,
       createdAt: created,
       updatedAt: DateTime.tryParse('${json['updatedAt'] ?? ''}') ?? created,
+      maturityDate: DateTime.tryParse('${json['maturityDate'] ?? ''}'),
+      interestRateBps: (json['interestRateBps'] as num?)?.toInt(),
     );
   }
 }

@@ -46,6 +46,11 @@ void main() {
   testWidgets(
       'créer une transaction via "Remboursement" l’enregistre avec le bon type',
       (tester) async {
+    // Écran assez haut pour que le menu construise toutes les catégories :
+    // ses éléments hors champ n'existent pas dans l'arbre.
+    tester.view.physicalSize = const Size(1200, 2600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.runAsync(() async {
       await AccountService.create(
         name: 'Compte courant',
@@ -83,27 +88,28 @@ void main() {
     });
     await tester.pump(const Duration(milliseconds: 300));
 
-    // La catégorie est obligatoire : on choisit la première proposée.
+    // La catégorie est obligatoire ; ses choix arrivent d'une lecture
+    // asynchrone de la base, de durée variable selon la charge.
     final categoryField = find.byType(DropdownButtonFormField<Category>);
-    await tester.runAsync(() async {
-      await tester.ensureVisible(categoryField);
-      await tester.pump();
-      await tester.tap(categoryField);
-      await tester.pump();
-      await Future.delayed(const Duration(milliseconds: 300));
-      await tester.pump();
-    });
-    await tester.pump(const Duration(milliseconds: 300));
+    bool categoriesLoaded() =>
+        tester
+            .widget<DropdownButton<Category>>(
+                find.byType(DropdownButton<Category>))
+            .items
+            ?.any((item) => item.value?.name == 'Alimentation') ==
+        true;
+    for (var i = 0; i < 100 && !categoriesLoaded(); i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
 
-    expect(find.text('Alimentation').last, findsOneWidget);
-
-    await tester.runAsync(() async {
-      await tester.tap(find.text('Alimentation').last);
-      await tester.pump();
-      await Future.delayed(const Duration(milliseconds: 200));
-      await tester.pump();
-    });
-    await tester.pump(const Duration(milliseconds: 200));
+    await tester.ensureVisible(categoryField);
+    await tester.pumpAndSettle();
+    await tester.tap(categoryField);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Alimentation').last);
+    await tester.pumpAndSettle();
 
     await tester.runAsync(() async {
       await tester.tap(find.text('Ajouter').last);

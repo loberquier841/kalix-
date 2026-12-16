@@ -14,6 +14,11 @@ import '../services/app_scope.dart';
 import '../services/budget_service.dart';
 import '../services/database_service.dart';
 import '../services/gemini_ai_provider.dart';
+import '../services/ollama_ai_provider.dart';
+import '../core/platform_info.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import '../models/transaction.dart';
 import '../state/period_state.dart';
 import '../theme/tena_theme.dart';
 import '../widgets/tena_card.dart';
@@ -37,6 +42,7 @@ class AiPage extends StatefulWidget {
 class _AiPageState extends State<AiPage> {
   // Analysis state
   AiAnalysis? _analysis;
+  List<Transaction> _monthTransactions = const [];
   bool _loading = true;
 
   // Conversation state
@@ -52,6 +58,11 @@ class _AiPageState extends State<AiPage> {
     baseUrl: GeminiAiProvider.defaultBaseUrl,
   );
   final TextEditingController _chatController = TextEditingController();
+
+  /// Modèle Ollama choisi sur cet ordinateur ; `null` = désactivé.
+  String? _ollamaModel;
+  List<String> _ollamaModels = const [];
+  static const String _ollamaPref = 'ai.ollama.model';
 
   /// Service d'IA locale (outils financiers contrôlés, modèle optionnel).
   final LocalAiService _localAi = LocalAiService.instance;
@@ -106,12 +117,66 @@ class _AiPageState extends State<AiPage> {
       // Préférences indisponibles : on conserve l'état local par défaut.
     }
 
+    if (PlatformInfo.isMacOS) unawaited(_loadOllama());
+
     // État du modèle local.
     _localModel = _localAi.model;
     _localModelSubscription = _localAi.statusStream.listen((info) {
       if (!mounted) return;
       setState(() => _localModel = info);
     });
+  }
+
+  Future<void> _loadOllama() async {
+    final models = await OllamaAiProvider.installedModels();
+    final saved = (await SharedPreferences.getInstance()).getString(_ollamaPref);
+    if (!mounted) return;
+    setState(() {
+      _ollamaModels = models;
+      _ollamaModel = models.contains(saved) ? saved : null;
+    });
+  }
+
+  Future<void> _selectOllama(String? model) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (model == null) {
+      await prefs.remove(_ollamaPref);
+    } else {
+      await prefs.setString(_ollamaPref, model);
+    }
+    if (mounted) setState(() => _ollamaModel = model);
+  }
+
+  /// Chiffres du mois transmis au modèle local : totaux et catégories
+  /// seulement, aucun libellé de transaction.
+  String _financialContext() {
+    final month = widget.period.selectedMonth;
+    final txs = _monthTransactions.where(
+        (t) => t.date.year == month.year && t.date.month == month.month);
+    var income = 0, expenses = 0;
+    final byCategory = <String, int>{};
+    for (final t in txs) {
+      switch (t.type) {
+        case TransactionType.income:
+          income += t.amountCents.abs();
+        case TransactionType.expense:
+          expenses += t.amountCents.abs();
+          byCategory[t.category] = (byCategory[t.category] ?? 0) + t.amountCents.abs();
+        case TransactionType.refund:
+          expenses -= t.amountCents.abs();
+          byCategory[t.category] = (byCategory[t.category] ?? 0) - t.amountCents.abs();
+        default:
+          break;
+      }
+    }
+    String euros(int cents) => '${(cents / 100).toStringAsFixed(2)} €';
+    return [
+      'Mois analysé : ${month.month}/${month.year}',
+      'Revenus : ${euros(income)}',
+      'Dépenses (remboursements déduits) : ${euros(expenses)}',
+      'Reste : ${euros(income - expenses)}',
+      for (final e in byCategory.entries) 'Dépenses ${e.key} : ${euros(e.value)}',
+    ].join('\n');
   }
 
   Future<void> _loadConversations() async {
@@ -199,6 +264,7 @@ class _AiPageState extends State<AiPage> {
     if (!mounted) return;
     setState(() {
       _analysis = analysis;
+      _monthTransactions = transactions;
       _loading = false;
     });
   }
@@ -221,7 +287,19 @@ class _AiPageState extends State<AiPage> {
     String response;
     try {
       await AiConversationService.addMessage(convId, userMsg);
-      if (_useLocalModel) {
+      final ollamaModel = _ollamaModel;
+      if (_useLocalModel && ollamaModel != null) {
+        final client = http.Client();
+        try {
+          response = await OllamaAiProvider(
+            client: client,
+            model: ollamaModel,
+            context: _financialContext(),
+          ).ask(prompt: text, history: List<AiChatMessage>.from(_history));
+        } finally {
+          client.close();
+        }
+      } else if (_useLocalModel) {
         // IA locale : réponse fondée sur les vraies données KALIX via les
         // outils financiers contrôlés. Aucun appel réseau.
         final localResponse = await _localAi.ask(text);
@@ -233,6 +311,8 @@ class _AiPageState extends State<AiPage> {
           history: List<AiChatMessage>.from(_history),
         );
       }
+    } on OllamaException catch (error) {
+      response = error.message;
     } on GeminiException catch (error) {
       response = _frenchGeminiError(error);
     } catch (_) {
@@ -418,7 +498,10 @@ class _AiPageState extends State<AiPage> {
             _localNotice(context),
             const Divider(),
             _aiStatusBanner(context),
-            _localModelStatusCard(context),
+            if (_ollamaModels.isNotEmpty && _useLocalModel)
+              _ollamaCard()
+            else
+              _localModelStatusCard(context),
             // Chat UI
             Padding(
               padding: const EdgeInsets.all(8.0),
@@ -491,6 +574,41 @@ class _AiPageState extends State<AiPage> {
                     : 'Mode local · aucun appel réseau. Ouvre les paramètres IA pour activer Gemini.',
                 style: TenaLabels.subtitle,
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _ollamaCard() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: TenaSpacing.sm),
+      child: TenaCard(
+        padding: const EdgeInsets.all(TenaSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('IA KALIX (analyse locale)',
+                style: TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: TenaSpacing.xs),
+            Text(
+              'Choisis un modèle déjà installé dans Ollama sur ce Mac. Il reçoit '
+              'ta question, la conversation et les totaux du mois par catégorie. '
+              'Rien ne quitte l’ordinateur. Il peut se tromper.',
+              style: TenaLabels.subtitle,
+            ),
+            const SizedBox(height: TenaSpacing.sm),
+            DropdownButton<String?>(
+              isExpanded: true,
+              value: _ollamaModel,
+              items: [
+                const DropdownMenuItem<String?>(
+                    value: null, child: Text('Désactivée (réponses simples)')),
+                for (final m in _ollamaModels)
+                  DropdownMenuItem<String?>(value: m, child: Text(m)),
+              ],
+              onChanged: _sending ? null : _selectOllama,
             ),
           ],
         ),

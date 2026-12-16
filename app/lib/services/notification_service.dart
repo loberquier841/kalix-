@@ -1,3 +1,5 @@
+import '../models/period_budget.dart';
+import '../models/transaction.dart';
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -275,6 +277,43 @@ class NotificationRules {
       }
     }
 
+    return notifications;
+  }
+
+  /// Alertes des plafonds hebdomadaires et annuels. La semaine (ou l'année)
+  /// fait partie de l'identifiant : une alerte par période.
+  static List<BudgetNotification> checkPeriodBudgets({
+    required List<PeriodBudget> budgets,
+    required List<Transaction> transactions,
+    required DateTime now,
+  }) {
+    final notifications = <BudgetNotification>[];
+    for (final budget in budgets) {
+      if (budget.amountCents <= 0) continue;
+      final spent = budget.spentCents(transactions, now);
+      final ratio = spent / budget.amountCents;
+      if (ratio < 0.9) continue;
+      final weekly = budget.period == BudgetPeriod.weekly;
+      final monday = DateTime(now.year, now.month, now.day - now.weekday + 1);
+      final key = weekly
+          ? 'semaine_${monday.year}-${monday.month}-${monday.day}'
+          : 'annee_${now.year}';
+      final span = weekly ? 'de la semaine' : 'de l’année';
+      final over = ratio >= 1;
+      notifications.add(BudgetNotification(
+        id: 'plafond_${over ? 'depasse' : 'proche'}_${budget.category}_$key',
+        title: over
+            ? 'Plafond $span atteint : ${budget.category}'
+            : 'Plafond $span bientôt atteint : ${budget.category}',
+        message: 'Tu as dépensé ${NotificationService.money(spent / 100)} '
+            'pour un plafond de '
+            '${NotificationService.money(budget.amountCents / 100)}.',
+        severity:
+            over ? NotificationSeverity.critical : NotificationSeverity.warning,
+        createdAt: now,
+        pageIndex: NotificationService.pageBudget,
+      ));
+    }
     return notifications;
   }
 

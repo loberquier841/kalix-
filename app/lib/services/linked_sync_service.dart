@@ -199,7 +199,7 @@ class SyncClient {
       } catch (_) {
         throw const WifiTransferException('Réponse illisible, rien n’a été modifié.');
       }
-      return apply((message as Map<String, dynamic>)['data']
+      return await apply((message as Map<String, dynamic>)['data']
           as Map<String, dynamic>);
     } on SocketException {
       throw const WifiTransferException(

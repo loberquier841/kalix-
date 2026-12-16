@@ -2,13 +2,12 @@
 
 Ordre imposé par le brief ; chaque phase se termine par `flutter analyze` sans erreur et `flutter test` entièrement vert.
 
-## État au 2026-12-16, fin du programme faisable sans appareil ni décision
+## État au 2026-12-16 au soir
+Code fait, à essayer en vrai : synchronisation Wi-Fi automatique (Mac + Android), IA via Ollama (Mac), nouvel accueil.
 Restent, et pourquoi :
-- Synchronisation Wi-Fi automatique : à concevoir après l'essai réel du transfert Mac + Android.
-- IA locale (vrai modèle) : demande de choisir et télécharger un modèle.
 - NFC : l'usage attendu n'est pas défini, et il faut le téléphone.
-- Bridge / Crédit Agricole : périmètre « un peu plus que lecture seule » à préciser, et connexion réelle avec Loïs.
-- Refonte de l'interface : direction visuelle à valider avec Loïs.
+- Bridge / Crédit Agricole : le connecteur existe (testé en sandbox) ; il faut la connexion réelle avec Loïs et préciser « un peu plus que lecture seule ».
+- Refonte des autres écrans que l'accueil : après avis de Loïs sur l'accueil.
 
 ## Programme de travail continu — 4h, par lot, sans pause (défini avec Loïs le 2026-12-16)
 Travail non-stop, un lot à la fois, chaque lot sur un chantier différent pour que tout avance en parallèle. **10 minutes avant la fin des 4h** : revue complète (`flutter analyze` + `flutter test`), puis rapport honnête lot par lot (fait / pas fait / ce qu'il reste et combien de temps ça prendrait). Case cochée + lien `CHANGELOG.md` une fois un lot traité ; Loïs voit l'avancement sans suivre chaque étape, je choisis moi-même l'ordre exact à l'intérieur de chaque chantier.

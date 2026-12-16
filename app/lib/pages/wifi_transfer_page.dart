@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/wifi_transfer_service.dart';
 import '../theme/tena_theme.dart';
+import '../widgets/linked_sync_card.dart';
 import '../widgets/tena_card.dart';
 
 /// Envoi ou réception des données entre deux appareils sur le même Wi-Fi.
@@ -172,6 +173,8 @@ class _WifiTransferPageState extends State<WifiTransferPage> {
               ],
             ),
           ),
+          const SizedBox(height: TenaSpacing.md),
+          const LinkedSyncCard(),
           if (_busy)
             const Padding(
               padding: EdgeInsets.all(TenaSpacing.lg),

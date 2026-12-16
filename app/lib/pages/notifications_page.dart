@@ -76,7 +76,15 @@ class _NotificationsPageState extends State<NotificationsPage> {
       _muted = await NotificationService.mutedKinds(userId: userId);
       await NotificationService.pushNew(
         [
-          if (!_muted.contains(NotificationKind.budgets)) ...alerts,
+          if (!_muted.contains(NotificationKind.budgets)) ...[
+            ...alerts,
+            ...NotificationRules.checkPeriodBudgets(
+              budgets: await DatabaseService.instance
+                  .getPeriodBudgets(userId: userId),
+              transactions: txs,
+              now: now,
+            ),
+          ],
           if (!_muted.contains(NotificationKind.balance))
             ...negativeBalanceAlerts,
           if (!_muted.contains(NotificationKind.goals)) ...goalAlerts,

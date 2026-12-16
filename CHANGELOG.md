@@ -2,6 +2,13 @@
 
 Format : date — description. Les versions publiées seront ajoutées avec leur numéro.
 
+## 2026-12-16 — Synchro automatique, IA via Ollama, alertes de plafonds, accueil
+
+- Synchronisation automatique des comptes et transactions entre deux appareils sur le même Wi-Fi, KALIX ouvert et déverrouillé des deux côtés (`linked_sync_service.dart`, réglage dans « Transfert Wi-Fi »). AES-256-GCM, code de liaison de 80 bits conservé dans le trousseau, anti-rejeu. Schéma v23 (`transactions.updated_at`), la version la plus récente gagne.
+- IA KALIX (analyse locale) : sur macOS, choix possible d'un modèle déjà installé dans Ollama (`127.0.0.1` uniquement), qui reçoit les totaux du mois par catégorie.
+- Alertes à 90 % et 100 % des plafonds hebdomadaires et annuels.
+- Accueil : raccourcis (Opérations, Budget, Comptes, Objectifs), reste par jour jusqu'à la fin du mois, suppression des cartes Revenus/Dépenses en double.
+
 ## 2026-12-16 — App : plafonds à la semaine et à l'année
 - **Ajouté** : section « Semaine et année » dans la page Budget. Plafond de dépenses par catégorie sur la semaine (lundi-dimanche) ou l'année civile en cours, indépendant du budget mensuel. Schéma v22, table `period_budgets` (catégorie et montant chiffrés), inclus dans les sauvegardes et le transfert Wi-Fi. Pas encore de notification de dépassement pour ces plafonds.
 - Vérifié : `flutter analyze` 43 signalements sans erreur, `flutter test` 547 réussis, builds macOS et APK debug réussis. Aucun essai manuel.

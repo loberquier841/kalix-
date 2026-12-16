@@ -2,6 +2,14 @@
 
 Chaque entrée indique comment elle a été constatée. Priorité : P0 bloquant, P1 important, P2 dette.
 
+## Synchronisation automatique : limites (2026-12-16)
+
+- Seuls les comptes et les transactions sont synchronisés (ni budgets, ni objectifs, ni catégories, ni documents).
+- Une transaction purgée définitivement sur un appareil peut revenir depuis l'autre.
+- En cas de modification des deux côtés, la plus récente gagne : dépend des horloges des appareils.
+- L'adresse du principal est saisie une fois ; si la box lui donne une autre IP, il faut relier à nouveau (pas de découverte réseau).
+- L'échange envoie toutes les transactions à chaque passage (limite de 50 Mo), pas seulement les nouveautés.
+
 ## Ouvert (2026-12-16) — étiquettes à l'import CSV
 L'export CSV contient une colonne `tags`, mais l'import ne la relit pas : les transactions recréées depuis un CSV arrivent sans étiquettes (une mise à jour par ID conserve celles en base).
 

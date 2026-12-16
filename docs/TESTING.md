@@ -1,5 +1,11 @@
 # Tests KALIX
 
+## 2026-12-16 (soir) — synchro, Ollama, plafonds, accueil
+
+- `flutter analyze` : 0 erreur (43 avertissements/infos). `flutter test` : 565 réussis, 1 ignoré. `flutter build macos --debug` et `flutter build apk --debug` : réussis.
+- Ollama : un essai réel du fournisseur contre `gemma4:12b` sur le Mac (réponse correcte), test jetable non conservé dans la suite.
+- **Non testé** : synchro entre deux vrais appareils (testée en boucle locale et entre deux bases de test), carte de réglage de la synchro au clic, choix du modèle dans l'écran IA au clic.
+
 ## 2026-12-16 — remboursements liés, filtre par étiquette, plafonds semaine et année
 - `flutter analyze` : 43 signalements, aucune erreur. `flutter test` : 547 réussis, 1 ignoré. `flutter build macos --debug` et `flutter build apk --debug` : réussis.
 - Migration v17 → v22 testée sur une base contenant des données. `phone_layout_test.dart` étendu à 26 écrans.

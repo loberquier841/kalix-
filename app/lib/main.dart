@@ -41,6 +41,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models/transaction.dart';
+import 'services/linked_sync_service.dart';
 import 'services/appearance_service.dart';
 import 'services/backup_service.dart';
 import 'services/app_scope.dart';
@@ -216,6 +217,7 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    LinkedSync.instance.revision.addListener(_onSyncedData);
     _checkLock();
     _checkProfileStatus();
     if (PlatformInfo.isMacOS) _setupMacOSChannel();
@@ -636,6 +638,11 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
     setState(() => _locked = true);
   }
 
+  /// Des données sont arrivées de l'autre appareil : les pages se rechargent.
+  void _onSyncedData() {
+    if (mounted) setState(() => _pageGeneration++);
+  }
+
   Future<void> _generateDueRecurringIfReady() async {
     if (_checkingProfile || _checkingLock || _locked || !_hasProfile) return;
     try {
@@ -796,6 +803,7 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    LinkedSync.instance.revision.removeListener(_onSyncedData);
     _period.dispose();
     super.dispose();
   }
@@ -824,6 +832,9 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    // La synchronisation ne tourne que lorsque les données sont accessibles.
+    LinkedSync.instance
+        .setActive(_hasProfile && !_checkingProfile && !_checkingLock && !_locked);
     if (_checkingLock || _checkingProfile) {
       return Scaffold(
         backgroundColor: const Color(0xFF0A0A0C),
@@ -1904,7 +1915,8 @@ class _DashboardPageState extends State<DashboardPage> {
                 const SizedBox(height: TenaSpacing.xs),
                 Text(
                   isPositive
-                      ? 'Tu as mis de côté ${tenaMoney(net)} ce mois-ci.'
+                      ? _perDayHint(net) ??
+                            'Tu as mis de côté ${tenaMoney(net)} ce mois-ci.'
                       : 'Tes dépenses dépassent tes revenus de '
                             '${tenaMoney(net.abs())}.',
                   style: const TextStyle(
@@ -2030,6 +2042,10 @@ class _DashboardPageState extends State<DashboardPage> {
 
                   _overviewCard(context, summary),
 
+                  const SizedBox(height: TenaSpacing.lg),
+
+                  _quickActions(),
+
                   const SizedBox(height: TenaSpacing.xl),
 
                   // Zone d'alertes calculée à partir des données réelles :
@@ -2071,6 +2087,80 @@ class _DashboardPageState extends State<DashboardPage> {
         );
       },
     );
+  }
+
+  /// Raccourcis vers les quatre écrans utilisés au quotidien.
+  Widget _quickActions() {
+    const actions = [
+      (label: 'Opérations', icon: Icons.swap_vert_rounded, page: 2),
+      (label: 'Budget', icon: Icons.donut_large_rounded, page: 1),
+      (label: 'Comptes', icon: Icons.account_balance_outlined, page: 23),
+      (label: 'Objectifs', icon: Icons.flag_outlined, page: 4),
+    ];
+    return Row(
+      children: [
+        for (final (i, action) in actions.indexed) ...[
+          if (i > 0) const SizedBox(width: TenaSpacing.sm),
+          Expanded(
+            child: Material(
+              color: TenaColors.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: TenaRadius.lg,
+                side: const BorderSide(color: TenaColors.border),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => widget.onNavigate(action.page),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: TenaSpacing.md,
+                    horizontal: TenaSpacing.xs,
+                  ),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: TenaColors.gold.withValues(alpha: 0.12),
+                        ),
+                        child: Icon(action.icon,
+                            size: 20, color: TenaColors.gold),
+                      ),
+                      const SizedBox(height: TenaSpacing.sm),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          action.label,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: TenaColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// Ce qu'il reste par jour d'ici la fin du mois en cours ; `null` pour un
+  /// autre mois ou un solde nul ou négatif.
+  String? _perDayHint(double net) {
+    final now = DateTime.now();
+    final month = widget.period.selectedMonth;
+    if (net <= 0 || month.year != now.year || month.month != now.month) {
+      return null;
+    }
+    final daysLeft = DateTime(now.year, now.month + 1, 0).day - now.day + 1;
+    return 'Soit ${tenaMoney(net / daysLeft)} par jour jusqu’à la fin du mois.';
   }
 
   /// En-tête du tableau de bord : titre, période et accès rapide.
@@ -2141,78 +2231,17 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  /// Grille Revenus / Dépenses / Budget.
-  ///
-  /// Le budget est calculé ici et non importé d'une page : le tableau de bord
-  /// doit se suffire à lui-même, sans changement d'onglet.
-  ///
-  /// Sur macOS large (≥ 1200 px), on affiche 3 colonnes ; sur moyen (560-1199),
-  /// 2 colonnes ; sur étroit, 1 colonne.
+  /// Budget global du mois. Revenus et dépenses sont déjà dans la carte du haut.
   Widget _statsGrid(BuildContext context, FinanceSummary summary) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        final isMacOS = Theme.of(context).platform == TargetPlatform.macOS;
-
-        // Sur macOS, on peut aller jusqu'à 4 colonnes sur très large
-        final columns = isMacOS
-            ? width >= 1200
-                  ? 4
-                  : width >= 900
-                  ? 3
-                  : width >= 560
-                  ? 2
-                  : 1
-            : width >= 900
-            ? 3
-            : width >= 560
-            ? 2
-            : 1;
-
-        const gap = TenaSpacing.md;
-
-        final cardWidth = (width - gap * (columns - 1)) / columns;
-
-        final budget = _DashboardBudget.of(summary);
-
-        return Wrap(
-          spacing: gap,
-          runSpacing: gap,
-          children: [
-            TenaStatCard(
-              width: cardWidth,
-              label: 'Revenus',
-              value: tenaMoney(summary.income),
-              icon: Icons.south_west_rounded,
-              valueColor: TenaColors.success,
-              hint: summary.income > 0
-                  ? 'Entrés du mois'
-                  : 'Aucun revenu déclaré',
-            ),
-            TenaStatCard(
-              width: cardWidth,
-              label: 'Dépenses',
-              value: tenaMoney(summary.expenses),
-              icon: Icons.north_east_rounded,
-              valueColor: TenaColors.danger,
-              hint: summary.expenses > 0
-                  ? '${summary.allTransactions.length} opérations'
-                  : 'Aucune dépense',
-            ),
-            TenaStatCard(
-              width: cardWidth,
-              label: 'Budget global',
-              value: budget.hasBudget ? tenaMoney(budget.remaining) : '—',
-              icon: Icons.account_balance_wallet_outlined,
-              valueColor: budget.overBudget
-                  ? TenaColors.danger
-                  : TenaColors.goldLight,
-              hint: budget.hint,
-              hintIsWarning: budget.overBudget,
-            ),
-          ],
-        );
-      },
+    final budget = _DashboardBudget.of(summary);
+    return TenaStatCard(
+      width: double.infinity,
+      label: 'Budget global',
+      value: budget.hasBudget ? tenaMoney(budget.remaining) : '—',
+      icon: Icons.account_balance_wallet_outlined,
+      valueColor: budget.overBudget ? TenaColors.danger : TenaColors.goldLight,
+      hint: budget.hint,
+      hintIsWarning: budget.overBudget,
     );
   }
 

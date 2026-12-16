@@ -35,3 +35,9 @@ Constats issus de la lecture du code le 2026-12-06 (commit `8b39e8d`).
 - Toute modification du format de chiffrement passe par une migration testée (lecture de l'ancien format).
 - Une sauvegarde n'est valide qu'après un test de restauration.
 - Signaler une vulnérabilité : canal à définir par Loïs (aucune adresse publiée).
+
+## Synchronisation automatique entre appareils (2026-12-16)
+- Sur l'appareil « principal », KALIX écoute le port 47653 tant que l'application est ouverte, déverrouillée et la synchro activée. Seules les adresses privées sont acceptées.
+- Requêtes et réponses en AES-256-GCM, clé dérivée d'un code aléatoire de 80 bits ; requête refusée si rejouée ou datée de plus de 5 minutes.
+- Le code vaut accès en lecture et écriture aux comptes et transactions : « Désactiver » puis réactiver en génère un nouveau. Il est stocké dans le trousseau système.
+- Pas de confidentialité persistante : quelqu'un qui enregistre le trafic et obtient le code plus tard peut déchiffrer ces échanges.

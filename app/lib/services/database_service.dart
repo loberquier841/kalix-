@@ -566,7 +566,10 @@ class DatabaseService {
     }
 
     await db.transaction((txn) async {
-      for (final row in [...accountRows]) {
+      for (final row in accountRows) {
+        final owner = await txn.query('accounts',
+            columns: ['userId'], where: 'id = ?', whereArgs: [row['id']], limit: 1);
+        if (owner.isNotEmpty && owner.first['userId'] != userId) continue;
         await txn.insert('accounts', row,
             conflictAlgorithm: ConflictAlgorithm.replace);
       }

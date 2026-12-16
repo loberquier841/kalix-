@@ -116,3 +116,7 @@ Priorité confirmée par ce document et déjà suivie sans qu'il soit nécessair
 | DEC-032 | Domaine de l'application web | choisir un domaine / `*.pages.dev` | `*.pages.dev` tant qu'aucun domaine n'est choisi (aucun domaine inventé) |
 | DEC-033 | KALIX Studio (espace privé de pilotage) et périmètre « Web léger » | pas de Studio / Studio = vue statique de `docs/` / application dédiée | Vue statique générée depuis `docs/` et protégée par accès restreint ; `docs/` reste l'unique source de vérité |
 | DEC-034 | Hébergement : site de présentation sur **Cloudflare Pages**, KALIX Web sur **Cloudflare Workers** (ressources statiques + entêtes) | — | Décidé par Loïs le 2026-12-12 ; deux origines distinctes (isolation des données du navigateur) ; adresse de l'app à renseigner dans `APP_URL` du site |
+
+## 2026-12-16 — Synchronisation et IA locale : choix techniques
+- Synchronisation directe entre deux appareils sur le réseau local, sans serveur (cohérent avec « serveurs minimum »), active seulement application ouverte et déverrouillée.
+- IA locale sur macOS via Ollama déjà installé par l'utilisateur, adresse figée sur `127.0.0.1` : aucun modèle téléchargé ni embarqué par KALIX.

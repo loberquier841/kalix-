@@ -98,7 +98,7 @@ void main() {
       final names = tables.map((row) => row['name']).toSet();
       expect(names, contains('categories'));
       expect(names, contains('recurring_transactions'));
-      expect(await db.getVersion(), 16);
+      expect(await db.getVersion(), 17);
 
       final indexes = await db.rawQuery(
           "SELECT name FROM sqlite_master WHERE type='index'");

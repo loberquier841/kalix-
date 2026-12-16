@@ -37,11 +37,17 @@ class BudgetEntry {
 
   final bool isDeleted;
 
+  /// Si vrai, le solde non dépensé de ce budget se reporte sur le mois
+  /// suivant (KALIX-F07551–07600). Désactivé par défaut : un budget existant
+  /// garde son comportement d'origine (montant fixe, pas de report).
+  final bool carryOverEnabled;
+
   const BudgetEntry({
     required this.id,
     this.category,
     required this.amountCents,
     this.isDeleted = false,
+    this.carryOverEnabled = false,
   });
 }
 
@@ -158,7 +164,7 @@ class DatabaseService {
   /// v13 catégories enrichies (couleur, icône, validation) + transactions récurrentes ;
   /// v14 module bancaire : opérations de relevé, imports multi-formats,
   /// cartes, établissements et connexions déclaratives (aucun secret stocké).
-  static const int _schemaVersion = 16;
+  static const int _schemaVersion = 17;
   static int _storedSchemaVersion = 0;
   static String? _migrationMessage;
 
@@ -194,6 +200,7 @@ class DatabaseService {
         if (oldVersion < 14) await _migrateToV14(db);
         if (oldVersion < 15) await _migrateToV15(db);
         if (oldVersion < 16) await _migrateToV16(db);
+        if (oldVersion < 17) await _migrateToV17(db);
 
         _storedSchemaVersion = newVersion;
         _checkAndSetMigrationMessage(oldVersion, newVersion);
@@ -439,6 +446,14 @@ class DatabaseService {
 
   Future<void> _migrateToV16(Database db) async {
     await _createCategoryRulesSchema(db);
+  }
+
+  /// v17 — report du solde non dépensé d'un budget de catégorie au mois
+  /// suivant (KALIX-F07551–07600, désactivé par défaut pour ne pas changer
+  /// le comportement d'un budget déjà réglé).
+  Future<void> _migrateToV17(Database db) async {
+    await _addColumnIfMissing(
+        db, 'budgets', 'ALTER TABLE budgets ADD COLUMN carry_over INTEGER NOT NULL DEFAULT 0');
   }
 
   /// v16 — règles de catégorisation apprises localement à partir des
@@ -744,6 +759,7 @@ class DatabaseService {
         is_deleted INTEGER NOT NULL DEFAULT 0,
         updated_at TEXT NOT NULL,
         userId TEXT NOT NULL DEFAULT 'primary',
+        carry_over INTEGER NOT NULL DEFAULT 0,
         PRIMARY KEY (id, userId)
       )
     ''');
@@ -2081,6 +2097,7 @@ if (await hasTable('finance_entries')) {
     'is_deleted': b.isDeleted ? 1 : 0,
     'updated_at': DateTime.now().toUtc().toIso8601String(),
     'userId': userId,
+    'carry_over': b.carryOverEnabled ? 1 : 0,
   };
 
   Future<BudgetEntry> _budgetFromRow(Map<String, Object?> r) async {
@@ -2099,6 +2116,7 @@ if (await hasTable('finance_entries')) {
       category: r['category'] as String?,
       amountCents: cents,
       isDeleted: ((r['is_deleted'] as int?) ?? 0) == 1,
+      carryOverEnabled: ((r['carry_over'] as int?) ?? 0) == 1,
     );
   }
 
@@ -2149,13 +2167,64 @@ if (await hasTable('finance_entries')) {
     return (await _budgetFromRow(rows.first)).amountCents / 100.0;
   }
 
+  Future<bool> getCategoryBudgetCarryOverEnabled(String category, {String userId = 'primary'}) async {
+    final db = await database;
+    final rows = await db.query('budgets',
+        where: 'userId = ? AND id = ? AND is_deleted = 0', whereArgs: [userId, category], limit: 1);
+    if (rows.isEmpty) return false;
+    return (await _budgetFromRow(rows.first)).carryOverEnabled;
+  }
+
   Future<void> setCategoryBudget(String category, double amount, {String userId = 'primary'}) async {
+    // Conserve le réglage de report existant : régler un nouveau montant ne
+    // doit pas désactiver silencieusement le report déjà choisi pour cette
+    // catégorie.
+    final carryOver = await getCategoryBudgetCarryOverEnabled(category, userId: userId);
     await insertBudget(
         BudgetEntry(
             id: category,
             category: category,
-            amountCents: Money.fromEuros(amount).cents),
+            amountCents: Money.fromEuros(amount).cents,
+            carryOverEnabled: carryOver),
         userId: userId);
+  }
+
+  Future<void> setCategoryBudgetCarryOver(String category, bool enabled, {String userId = 'primary'}) async {
+    final amount = await getCategoryBudget(category, userId: userId);
+    await insertBudget(
+        BudgetEntry(
+            id: category,
+            category: category,
+            amountCents: Money.fromEuros(amount).cents,
+            carryOverEnabled: enabled),
+        userId: userId);
+  }
+
+  /// Budget effectif d'une catégorie pour [month] : le montant réglé, plus le
+  /// solde non dépensé du **seul mois précédent** si le report est activé
+  /// (KALIX-F07551–07600) — un report sur un seul mois, comme décrit dans le
+  /// catalogue fonctionnel, pas une reconstitution sur plusieurs mois : le
+  /// solde non dépensé de janvier n'est pas reporté sur mars s'il n'a pas été
+  /// dépensé en février non plus. Un dépassement du mois précédent n'est
+  /// jamais répercuté (le report ne descend jamais sous le montant réglé).
+  Future<double> getEffectiveCategoryBudget(String category, DateTime month, {String userId = 'primary'}) async {
+    final base = await getCategoryBudget(category, userId: userId);
+    if (base <= 0) return base;
+    final carryOverEnabled = await getCategoryBudgetCarryOverEnabled(category, userId: userId);
+    if (!carryOverEnabled) return base;
+
+    final previousMonth = DateTime(month.year, month.month - 1);
+    final transactions = await getTransactions(userId: userId);
+    final spentPreviousMonth = transactions
+        .where((t) =>
+            t.type == model.TransactionType.expense &&
+            t.category == category &&
+            t.date.year == previousMonth.year &&
+            t.date.month == previousMonth.month)
+        .fold<double>(0, (sum, t) => sum + t.amount);
+
+    final unspent = base - spentPreviousMonth;
+    return base + (unspent > 0 ? unspent : 0);
   }
 
   Future<void> deleteCategoryBudget(String category, {String userId = 'primary'}) async {

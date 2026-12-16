@@ -121,6 +121,85 @@ group('DatabaseService — budgets', () {
       expect(stored, startsWith('tena1:'));
       expect(stored, isNot(contains('12345')));
     });
+
+    test('sans report activé, le budget effectif est le montant réglé', () async {
+      await DatabaseService.instance.setCategoryBudget('Courses', 300);
+
+      final effectif = await DatabaseService.instance
+          .getEffectiveCategoryBudget('Courses', DateTime(2026, 3));
+
+      expect(effectif, 300);
+    });
+
+    test('avec report activé, le solde non dépensé du mois précédent s’ajoute', () async {
+      await DatabaseService.instance.setCategoryBudget('Courses', 300);
+      await DatabaseService.instance.setCategoryBudgetCarryOver('Courses', true);
+      // Février : 300 réglés, 120 dépensés → 180 non dépensés à reporter.
+      await DatabaseService.instance.insertTransaction(model.Transaction(
+        id: 'fevrier',
+        amount: 120,
+        category: 'Courses',
+        description: 'Test',
+        date: DateTime(2026, 2, 10),
+        type: model.TransactionType.expense,
+      ));
+
+      final effectif = await DatabaseService.instance
+          .getEffectiveCategoryBudget('Courses', DateTime(2026, 3));
+
+      expect(effectif, 480);
+    });
+
+    test('un dépassement ne réduit pas le budget du mois suivant (report jamais négatif)', () async {
+      await DatabaseService.instance.setCategoryBudget('Courses', 300);
+      await DatabaseService.instance.setCategoryBudgetCarryOver('Courses', true);
+      // Février : 300 réglés, 450 dépensés → dépassement, pas de report négatif.
+      await DatabaseService.instance.insertTransaction(model.Transaction(
+        id: 'fevrier',
+        amount: 450,
+        category: 'Courses',
+        description: 'Test',
+        date: DateTime(2026, 2, 10),
+        type: model.TransactionType.expense,
+      ));
+
+      final effectif = await DatabaseService.instance
+          .getEffectiveCategoryBudget('Courses', DateTime(2026, 3));
+
+      expect(effectif, 300);
+    });
+
+    test('le report ne regarde que le mois précédent, pas plus loin (limite assumée)', () async {
+      await DatabaseService.instance.setCategoryBudget('Courses', 100);
+      await DatabaseService.instance.setCategoryBudgetCarryOver('Courses', true);
+      // Rien dépensé en janvier, tout dépensé en février : le report pour
+      // mars ne regarde que février (100 dépensés sur 100 réglés → rien à
+      // reporter), pas janvier. Pas de chaînage sur plusieurs mois.
+      await DatabaseService.instance.insertTransaction(model.Transaction(
+        id: 'fevrier',
+        amount: 100,
+        category: 'Courses',
+        description: 'Test',
+        date: DateTime(2026, 2, 10),
+        type: model.TransactionType.expense,
+      ));
+
+      final effectif = await DatabaseService.instance
+          .getEffectiveCategoryBudget('Courses', DateTime(2026, 3));
+
+      expect(effectif, 100);
+    });
+
+    test('régler un nouveau montant ne désactive pas le report déjà choisi', () async {
+      await DatabaseService.instance.setCategoryBudget('Courses', 300);
+      await DatabaseService.instance.setCategoryBudgetCarryOver('Courses', true);
+
+      await DatabaseService.instance.setCategoryBudget('Courses', 350);
+
+      final carryOver = await DatabaseService.instance
+          .getCategoryBudgetCarryOverEnabled('Courses');
+      expect(carryOver, isTrue);
+    });
   });
 
   group('DatabaseService — objectifs', () {

@@ -2,6 +2,13 @@
 
 Format : date — description. Les versions publiées seront ajoutées avec leur numéro.
 
+## 2026-12-16 — App : report du solde non dépensé d'un budget de catégorie (KALIX-F07551–07600)
+- **Fonctionnalité ajoutée** (absente jusqu'ici) : chaque budget de catégorie peut désormais activer un report — le solde non dépensé du mois précédent s'ajoute au budget du mois suivant (icône ↻ sur la carte, réglage dans le dialogue d'édition du budget).
+- Migration de schéma v17 : colonne `carry_over` sur `budgets`, désactivée par défaut (un budget déjà réglé garde son comportement d'origine).
+- **Limite assumée et documentée** : le report ne regarde que le mois immédiatement précédent, pas un historique complet — pas de chaînage sur plusieurs mois consécutifs sans dépense. Un dépassement du mois précédent n'est jamais répercuté (le report ne descend jamais sous le montant réglé).
+- Testé (`test/services/database_service_test.dart`, 5 nouveaux tests : sans report, avec report, dépassement non répercuté, limite au seul mois précédent, le report survit à un changement de montant). Un test existant (`test/v13_categories_recurring_test.dart`) mettait en dur l'ancien numéro de version de schéma (16) : corrigé en 17.
+- Vérifié : `flutter analyze` 44 (identique), `flutter test` 460 réussis (5 nouveaux tests).
+
 ## 2026-12-16 — App : les remboursements étaient invisibles dans le tableau de bord, les prévisions, les rapports et l'IA
 - **Bug corrigé, impact réel** : en cherchant partout où les revenus/dépenses sont totalisés (suite à la découverte de `getAccountBalanceHistory` ci-dessous), le même oubli de `TransactionType.refund` existait dans **4 services réellement utilisés** : `finance_service.dart` (tableau de bord `main.dart`, assistant IA, `finance360_service.dart`), `forecast_service.dart` (page Prévisions), `report_service.dart` (page Rapports) et `ai_analysis_service.dart` (analyse IA/santé financière).
 - Un remboursement n'était compté ni en revenu ni en dépense dans aucun de ces écrans, alors que le solde réel du compte (`getAccountBalances`) l'inclut correctement comme un revenu : un utilisateur remboursé aurait vu un solde de tableau de bord inférieur à son solde de compte réel, sans explication.

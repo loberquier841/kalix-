@@ -28,6 +28,7 @@ class _BudgetPageState extends State<BudgetPage> {
   /// relisait les préférences à chaque reconstruction et faisait clignoter les
   /// cartes au premier affichage.
   Map<String, double> _categoryBudgets = {};
+  Map<String, bool> _categoryCarryOver = {};
 
   double _globalBudget = 0;
   bool _loading = true;
@@ -54,10 +55,16 @@ class _BudgetPageState extends State<BudgetPage> {
     final globalBudget = await BudgetService.getGlobalBudget(userId: AppScope.activeUserId);
 
     final categoryBudgets = <String, double>{};
+    final categoryCarryOver = <String, bool>{};
 
     for (final category in categories) {
-      categoryBudgets[category] =
-          await BudgetService.getCategoryBudget(category, userId: AppScope.activeUserId);
+      // Montant effectivement disponible ce mois-ci : identique au montant
+      // réglé si le report n'est pas activé pour cette catégorie, sinon
+      // augmenté du solde non dépensé des mois précédents.
+      categoryBudgets[category] = await BudgetService.getEffectiveCategoryBudget(
+          category, widget.month, userId: AppScope.activeUserId);
+      categoryCarryOver[category] = await BudgetService.getCategoryBudgetCarryOverEnabled(
+          category, userId: AppScope.activeUserId);
     }
 
     if (!mounted) return;
@@ -67,6 +74,7 @@ class _BudgetPageState extends State<BudgetPage> {
       _transactions = transactions;
       _globalBudget = globalBudget;
       _categoryBudgets = categoryBudgets;
+      _categoryCarryOver = categoryCarryOver;
       _loading = false;
     });
   }
@@ -164,54 +172,79 @@ class _BudgetPageState extends State<BudgetPage> {
 
   Future<void> _editCategoryBudget(String category) async {
     final current = await BudgetService.getCategoryBudget(category, userId: AppScope.activeUserId);
+    final currentCarryOver = await BudgetService.getCategoryBudgetCarryOverEnabled(
+        category, userId: AppScope.activeUserId);
 
     if (!mounted) return;
 
     final controller = TextEditingController(
       text: current == 0 ? '' : current.toStringAsFixed(2).replaceAll('.', ','),
     );
+    var carryOver = currentCarryOver;
 
-    final value = await showDialog<double>(
+    final result = await showDialog<(double, bool)>(
       context: context,
       builder: (dialogContext) {
-        return AlertDialog(
-          title: Text('Budget : $category'),
-          content: TextField(
-            controller: controller,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-              labelText: 'Montant mensuel',
-              suffixText: '€',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Annuler'),
-            ),
-            FilledButton(
-              onPressed: () {
-                final amount = double.tryParse(
-                  controller.text.replaceAll(',', '.'),
-                );
+        return StatefulBuilder(
+          builder: (dialogContext, setDialogState) {
+            return AlertDialog(
+              title: Text('Budget : $category'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: controller,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(
+                      labelText: 'Montant mensuel',
+                      suffixText: '€',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: TenaSpacing.md),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Reporter le solde non dépensé'),
+                    subtitle: const Text(
+                      "Ce qui n'est pas dépensé ce mois-ci s'ajoute au budget du mois suivant.",
+                    ),
+                    value: carryOver,
+                    onChanged: (v) => setDialogState(() => carryOver = v),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('Annuler'),
+                ),
+                FilledButton(
+                  onPressed: () {
+                    final amount = double.tryParse(
+                      controller.text.replaceAll(',', '.'),
+                    );
 
-                if (amount == null || amount < 0) return;
+                    if (amount == null || amount < 0) return;
 
-                Navigator.pop(dialogContext, amount);
-              },
-              child: const Text('Enregistrer'),
-            ),
-          ],
+                    Navigator.pop(dialogContext, (amount, carryOver));
+                  },
+                  child: const Text('Enregistrer'),
+                ),
+              ],
+            );
+          },
         );
       },
     );
 
     controller.dispose();
 
-    if (value == null) return;
+    if (result == null) return;
+    final (value, carryOverEnabled) = result;
 
     await BudgetService.setCategoryBudget(category, value, userId: AppScope.activeUserId);
+    await BudgetService.setCategoryBudgetCarryOver(category, carryOverEnabled,
+        userId: AppScope.activeUserId);
     await _load();
   }
 
@@ -433,6 +466,17 @@ class _BudgetPageState extends State<BudgetPage> {
                     ),
                   ),
                 ),
+                if (_categoryCarryOver[category] ?? false) ...[
+                  const SizedBox(width: TenaSpacing.sm),
+                  const Tooltip(
+                    message: 'Le solde non dépensé se reporte sur le mois suivant',
+                    child: Icon(
+                      Icons.repeat_rounded,
+                      size: 16,
+                      color: TenaColors.textTertiary,
+                    ),
+                  ),
+                ],
                 const SizedBox(width: TenaSpacing.sm),
                 const Icon(
                   Icons.chevron_right_rounded,

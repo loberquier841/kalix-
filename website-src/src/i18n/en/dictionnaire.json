@@ -1,4 +1,5 @@
 {
+ "Une recherche locale dans tout le site. Rien n’est envoyé ; une IA optionnelle peut être activée.": "A local search across the whole site. Nothing is sent anywhere; an optional AI can be enabled.",
  "KALIX — Vos finances, plus claires": "KALIX — Your finances, made clearer",
  "KALIX est une application de gestion financière personnelle, privée et locale : organiser ses comptes, suivre ses dépenses et comprendre sa situation. Essayez le simulateur interactif.": "KALIX is a personal finance app that is private and local: organise your accounts, track your spending and understand your situation. Try the interactive simulator.",
  "Aller au contenu": "Skip to content",
@@ -927,5 +928,7 @@
  "Tableau de bord, comptes, opérations, budgets, statistiques, objectifs.": "Dashboard, accounts, transactions, budgets, statistics, goals.",
  "Visite guidée facultative (Échap pour quitter) · réinitialisation en un clic.": "Optional guided tour (Esc to exit) · reset in one click.",
  "Filtrer et trier les opérations.": "Filter and sort transactions.",
- "Pour des calculs détaillés (crédit, épargne, trésorerie…), le <a1>laboratoire de simulations</a1>.": "For detailed calculations (loan, savings, cash flow…), the <a1>simulation lab</a1>."
+ "Pour des calculs détaillés (crédit, épargne, trésorerie…), le <a1>laboratoire de simulations</a1>.": "For detailed calculations (loan, savings, cash flow…), the <a1>simulation lab</a1>.",
+ "Posez votre question": "Ask your question",
+ "L’assistant cherche directement dans tout le site et vous répond.": "The assistant searches directly across the whole site and answers you."
 }

@@ -17,7 +17,7 @@
     if (u.origin !== location.origin || (u.pathname === location.pathname && u.search === location.search)) return;
     if (!/\.html$|\/$/.test(u.pathname) && u.pathname.indexOf('.') !== -1) return;
     e.preventDefault(); try { w.sessionStorage.setItem('kalix_pt', '1'); } catch (x) {}
-    cur.classList.remove('open'); cur.classList.add('cover');
+    cur.classList.remove('open'); cur.classList.add('cover'); d.body.classList.add('page-out');
     setTimeout(function () { location.href = a.href; }, 360);
   });
 })();

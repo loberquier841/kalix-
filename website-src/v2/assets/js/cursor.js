@@ -26,19 +26,33 @@
     dot.style.transform = 'translate(' + mx + 'px,' + my + 'px) translate(-50%,-50%)';
   }, { passive: true });
 
+  var isHover = false, isDown = false;
   var HOVER = 'a, button, [role="button"], input, textarea, select, summary, label, .btn, .card-link, .tab, [data-tilt]';
   d.addEventListener('pointerover', function (e) {
     var t = e.target.closest && e.target.closest(HOVER);
-    ring.classList.toggle('is-hover', !!t);
+    isHover = !!t; ring.classList.toggle('is-hover', isHover);
   }, { passive: true });
-  d.addEventListener('pointerdown', function () { ring.classList.add('is-down'); }, { passive: true });
-  d.addEventListener('pointerup', function () { ring.classList.remove('is-down'); }, { passive: true });
+  d.addEventListener('pointerdown', function (e) {
+    isDown = true; ring.classList.add('is-down');
+    var p = d.createElement('div'); p.className = 'kx-click-pulse'; p.setAttribute('aria-hidden', 'true');
+    p.style.left = e.clientX + 'px'; p.style.top = e.clientY + 'px';
+    d.body.appendChild(p); setTimeout(function () { p.remove(); }, 520);
+  }, { passive: true });
+  d.addEventListener('pointerup', function () { isDown = false; ring.classList.remove('is-down'); }, { passive: true });
   d.addEventListener('pointerleave', function () { dot.style.opacity = 0; ring.style.opacity = 0; });
   d.addEventListener('pointerenter', function () { dot.style.opacity = ''; ring.style.opacity = ''; });
 
+  var lx = mx, ly = my;
   function tick() {
     rx += (mx - rx) * 0.18; ry += (my - ry) * 0.18;
-    ring.style.transform = 'translate(' + rx + 'px,' + ry + 'px) translate(-50%,-50%)';
+    var vx = mx - lx, vy = my - ly; lx = mx; ly = my;
+    var speed = Math.min(Math.sqrt(vx * vx + vy * vy), 40);
+    var t = 'translate(' + rx + 'px,' + ry + 'px) translate(-50%,-50%)';
+    if (!isHover && !isDown && speed > 1.5) {
+      var angle = Math.atan2(vy, vx) * 180 / Math.PI;
+      t += ' rotate(' + angle.toFixed(1) + 'deg) scale(' + (1 + speed * 0.012).toFixed(2) + ',' + (1 - speed * 0.004).toFixed(2) + ') rotate(' + (-angle).toFixed(1) + 'deg)';
+    }
+    ring.style.transform = t;
     w.requestAnimationFrame(tick);
   }
   w.requestAnimationFrame(tick);

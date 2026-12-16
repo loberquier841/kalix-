@@ -32,6 +32,11 @@ pt:['simuladores gratuitos','idiomas','rastreadores publicitários','cálculos n
 it:['simulatori gratuiti','lingue','tracker pubblicitari','calcoli nel tuo browser','Prova il pianificatore','Confronta tre scenari di risparmio affiancati, con grafico, esportazione CSV e link di condivisione. Tutto resta sul tuo dispositivo.','Apri il pianificatore']};
 const KWH = {fr:['Essayez KALIX Web','La version web légère : vos données restent dans votre navigateur.','Découvrir KALIX Web'],en:['Try KALIX Web','The lightweight web version: your data stays in your browser.','Discover KALIX Web'],de:['KALIX Web testen','Die schlanke Webversion: Ihre Daten bleiben im Browser.','KALIX Web entdecken'],nl:['Probeer KALIX Web','De lichte webversie: uw gegevens blijven in uw browser.','KALIX Web ontdekken'],es:['Prueba KALIX Web','La versión web ligera: tus datos se quedan en tu navegador.','Descubrir KALIX Web'],pt:['Experimente o KALIX Web','A versão web leve: os seus dados ficam no seu navegador.','Descobrir o KALIX Web'],it:['Prova KALIX Web','La versione web leggera: i tuoi dati restano nel browser.','Scopri KALIX Web']};
 const nSim = ['cat-budget','cat-epargne-credit','cat-vie','cat-avance','cat-pro'].reduce((n,f)=>n+(fs.readFileSync(path.join(ROOT,'assets/js/sim',f+'.js'),'utf8').match(/T\.register\(/g)||[]).length,0);
+// Noms des simulateurs (français uniquement : les simulateurs ne sont pas traduits) pour que la recherche du site les trouve.
+const simNames = ['cat-budget','cat-epargne-credit','cat-vie','cat-avance','cat-pro'].flatMap(f => {
+  const text = fs.readFileSync(path.join(ROOT,'assets/js/sim',f+'.js'),'utf8');
+  return [...text.matchAll(/id:\s*'[a-z0-9-]+'.*?name:\s*'([^']+)'/g)].map(m => m[1]);
+}).join(' · ');
 const switchTo = (cur, file) => (m) => m.replace(/<a href="[^"]*"(\s+lang="([a-z]{2})")/g, (x, y, l) => `<a href="${l===cur ? file : (cur==='fr' ? '' : '../') + (l==='fr' ? '' : l+'/') + file}"${y}`);
 // Pages générées à partir du gabarit de faq.html (planificateur, kalix-web, glossaire) : canonical/hreflang/og:url
 // restent sinon ceux de faq.html (copiés avec le gabarit). Corrigé en ne touchant que l'en-tête (avant <main>).
@@ -188,7 +193,8 @@ for (const file of walk(ROOT)) {
   const title = ((s.match(/<title>([\s\S]*?)<\/title>/)||[])[1]||'').replace(/\s*[—|-]\s*KALIX.*$/,'').trim()||'KALIX';
   const desc = (s.match(/<meta name="description" content="([^"]*)"/)||[])[1]||'';
   const heads = [...s.matchAll(/<h[23][^>]*>([\s\S]*?)<\/h[23]>/g)].map(m=>strip(m[1])).join(' · ').slice(0,420);
-  index.push({l:lang,u:rel,t:title.replace(/&amp;/g,'&'),d:desc.replace(/&amp;/g,'&').slice(0,150),k:heads});
+  const isFrSim = lang === 'fr' && rel === 'simulateur.html';
+  index.push({l:lang,u:rel,t:title.replace(/&amp;/g,'&'),d:desc.replace(/&amp;/g,'&').slice(0,150),k:isFrSim ? (heads + ' · ' + simNames) : heads});
 }
 fs.writeFileSync(path.join(ROOT,'assets/search-index.json'), JSON.stringify(index));
 console.log('pages modifiées:',changed,'· entrées d’index:',index.length);

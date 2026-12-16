@@ -1,4 +1,5 @@
 {
+ "Une recherche locale dans tout le site. Rien n’est envoyé ; une IA optionnelle peut être activée.": "Lokale Suche auf der ganzen Website. Nichts wird gesendet; eine optionale KI kann aktiviert werden.",
  "KALIX — Vos finances, plus claires": "KALIX — Ihre Finanzen, klarer gesehen",
  "KALIX est une application de gestion financière personnelle, privée et locale : organiser ses comptes, suivre ses dépenses et comprendre sa situation. Essayez le simulateur interactif.": "KALIX ist eine private, lokale App für persönliche Finanzen: Konten ordnen, Ausgaben verfolgen und die eigene Lage verstehen. Probieren Sie den interaktiven Simulator aus.",
  "Aller au contenu": "Zum Inhalt springen",
@@ -927,5 +928,7 @@
  "Tableau de bord, comptes, opérations, budgets, statistiques, objectifs.": "Übersicht, Konten, Buchungen, Budgets, Statistiken, Ziele.",
  "Visite guidée facultative (Échap pour quitter) · réinitialisation en un clic.": "Optionale geführte Tour (Esc zum Beenden) · Zurücksetzen mit einem Klick.",
  "Filtrer et trier les opérations.": "Buchungen filtern und sortieren.",
- "Pour des calculs détaillés (crédit, épargne, trésorerie…), le <a1>laboratoire de simulations</a1>.": "Für detaillierte Berechnungen (Kredit, Sparen, Liquidität…) das <a1>Simulationslabor</a1>."
+ "Pour des calculs détaillés (crédit, épargne, trésorerie…), le <a1>laboratoire de simulations</a1>.": "Für detaillierte Berechnungen (Kredit, Sparen, Liquidität…) das <a1>Simulationslabor</a1>.",
+ "Posez votre question": "Stellen Sie Ihre Frage",
+ "L’assistant cherche directement dans tout le site et vous répond.": "Der Assistent durchsucht direkt die gesamte Website und antwortet Ihnen."
 }

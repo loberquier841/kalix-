@@ -113,6 +113,14 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
 }
 .ambient::before { width: 520px; height: 520px; top: -160px; left: 8%; background: radial-gradient(circle, rgba(82,120,246,.22), transparent 65%); }
 .ambient::after { width: 620px; height: 620px; top: 30%; right: -180px; background: radial-gradient(circle, rgba(139,117,232,.18), transparent 65%); }
+/* Aurore : dérive lente et continue, visible même sans survol ni défilement */
+@media (prefers-reduced-motion: no-preference) {
+  .ambient::before { animation: aurora-a 24s ease-in-out infinite; }
+  .ambient::after { animation: aurora-b 28s ease-in-out infinite; }
+}
+@keyframes aurora-a { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(60px, 40px) scale(1.15); } }
+@keyframes aurora-b { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-70px, -30px) scale(1.1); } }
+body.motion-off .ambient::before, body.motion-off .ambient::after { animation: none; }
 .grain { position: fixed; inset: 0; pointer-events: none; z-index: 0;
   background-image: linear-gradient(rgba(23,32,51,.03) 1px, transparent 1px), linear-gradient(90deg, rgba(23,32,51,.03) 1px, transparent 1px);
   background-size: 48px 48px; mask-image: linear-gradient(to bottom, #000, transparent 70%); -webkit-mask-image: linear-gradient(to bottom, #000, transparent 70%); }
@@ -246,13 +254,15 @@ body.has-glow #cursor-glow { opacity: 1; }
 .callout strong { color: inherit; }
 
 /* -------------------------------------------------- Héros */
-.hero { padding: clamp(48px, 8vw, 110px) 0 clamp(40px, 6vw, 80px); position: relative; }
-.hero h1 { font-size: var(--fs-hero); line-height: 1.04; margin-bottom: .35em; }
+.hero { padding: clamp(56px, 9vw, 130px) 0 clamp(44px, 6vw, 88px); position: relative; }
+.hero h1 { font-size: var(--fs-hero); line-height: 1.02; letter-spacing: -.03em; margin: 0 0 .4em; }
 .hero h1 em { font-style: normal; background: var(--grad-brand); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .06em; }
 @supports not (background-clip: text) { .hero h1 em { color: var(--blue); background: none; } }
+.hero .lead { max-width: 48ch; margin-top: .3em; }
 .hero-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: clamp(28px, 5vw, 72px); align-items: center; }
 @media (max-width: 960px) { .hero-grid { grid-template-columns: minmax(0, 1fr); } }
-.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 34px; }
+.hero-actions .btn { min-height: 50px; padding: 13px 24px; font-size: 1rem; }
 .hero-note { margin-top: 18px; font-size: var(--fs-small); color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
 .page-hero { padding: clamp(40px, 6vw, 84px) 0 clamp(20px, 3vw, 36px); }
 .page-hero h1 { max-width: 900px; }
@@ -263,7 +273,8 @@ body.has-glow #cursor-glow { opacity: 1; }
 .breadcrumb li + li::before { content: "/"; margin-right: 6px; color: var(--line-strong); }
 
 /* Maquette de console (héros) */
-.console { border-radius: 22px; background: linear-gradient(170deg, #fff, #F3F6FD); border: 1px solid var(--line); box-shadow: var(--shadow-2); overflow: hidden; }
+.console { border-radius: 22px; background: linear-gradient(170deg, #fff, #F3F6FD); border: 1px solid var(--line); box-shadow: var(--shadow-2); overflow: hidden; position: relative; }
+.console::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.9), transparent); opacity: .6; }
 .console-bar { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.7); font-size: .8rem; color: var(--muted); }
 .console-bar i { width: 10px; height: 10px; border-radius: 50%; background: #D9DFEB; display: inline-block; }
 .console-body { padding: clamp(16px, 2.5vw, 24px); display: grid; gap: 14px; }
@@ -273,7 +284,8 @@ body.has-glow #cursor-glow { opacity: 1; }
 /* -------------------------------------------------- KPI */
 .kpi { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; min-width: 0; }
 .kpi-label { font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-weight: 650; }
-.kpi-value { font-size: clamp(1.15rem, 1rem + .8vw, 1.6rem); font-weight: 750; color: var(--ink); margin-top: 4px; line-height: 1.2; overflow-wrap: anywhere; }
+.kpi-value { font-family: var(--font-mono); font-size: clamp(1.15rem, 1rem + .8vw, 1.6rem); font-weight: 650; letter-spacing: -.01em; color: var(--ink); margin-top: 4px; line-height: 1.2; overflow-wrap: anywhere; }
+.kpi.main .kpi-value { font-size: clamp(1.6rem, 1.3rem + 1.4vw, 2.3rem); }
 .kpi-hint { font-size: var(--fs-xs); color: var(--muted); margin-top: 4px; }
 .kpi.pos .kpi-value { color: var(--ok); }
 .kpi.neg .kpi-value { color: var(--danger); }
@@ -341,7 +353,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 
 /* -------------------------------------------------- Barres de progression */
 .progress { height: 10px; border-radius: 99px; background: var(--paper-2); overflow: hidden; border: 1px solid var(--line); }
-.progress > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #3158CF, #7C8DF6); width: 0; transition: width .8s var(--ease); }
+.progress > span { display: block; height: 100%; border-radius: inherit; background: var(--grad-brand); width: 0; transition: width .8s var(--ease); }
 .progress.over > span { background: repeating-linear-gradient(45deg, var(--danger), var(--danger) 6px, #D04436 6px, #D04436 12px); }
 
 /* -------------------------------------------------- Modale (dialog) */

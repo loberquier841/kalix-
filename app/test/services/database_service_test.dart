@@ -5,6 +5,8 @@ import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'package:kalix/models/account.dart';
+import 'package:kalix/models/transaction.dart' as model;
 import 'package:kalix/services/budget_service.dart';
 import 'package:kalix/services/crypto_service.dart';
 import 'package:kalix/services/database_service.dart';
@@ -278,6 +280,76 @@ group('DatabaseService — budgets', () {
 
     test('une erreur de lecture retourne une liste vide, pas de fausse donnée', () async {
       expect(await GoalService.getGoals(), isEmpty);
+    });
+  });
+
+  group('DatabaseService — getAccountBalanceHistory', () {
+    Future<Account> createAccount() async {
+      final now = DateTime.now();
+      final account = Account(
+        id: 'acc_history',
+        name: 'Compte test',
+        type: AccountType.checking,
+        initialBalanceCents: 10000,
+        createdAt: now,
+        updatedAt: now,
+      );
+      await DatabaseService.instance.insertAccount(account);
+      return account;
+    }
+
+    model.Transaction tx({
+      required model.TransactionType type,
+      required int amountCents,
+      required DateTime date,
+      String? transferAccountId,
+    }) {
+      return model.Transaction(
+        id: 'tx_${date.microsecondsSinceEpoch}_${amountCents}_$type',
+        amountCents: amountCents,
+        category: 'Test',
+        description: 'Test',
+        date: date,
+        type: type,
+        accountId: 'acc_history',
+        transferAccountId: transferAccountId,
+      );
+    }
+
+    test('un remboursement est compté comme un revenu dans l’historique, comme dans le solde courant', () async {
+      await createAccount();
+      final now = DateTime(2026, 12, 15);
+      await DatabaseService.instance.insertTransaction(
+        tx(type: model.TransactionType.refund, amountCents: 5000, date: now),
+      );
+
+      final history = await DatabaseService.instance
+          .getAccountBalanceHistory('acc_history', months: 1, now: now);
+      final balance = await DatabaseService.instance.getAccountBalance('acc_history');
+
+      // Avant le correctif, le remboursement était ignoré par l'historique
+      // (10000) alors que getAccountBalances le comptait déjà (15000) : les
+      // deux écrans auraient affiché un solde différent pour le même compte.
+      expect(history.single.balanceCents, 15000);
+      expect(balance!.balanceCents, 15000);
+      expect(history.single.balanceCents, balance.balanceCents);
+    });
+
+    test('un remboursement antérieur à la période affichée est bien reporté dans le solde de départ', () async {
+      await createAccount();
+      final now = DateTime(2026, 12, 15);
+      await DatabaseService.instance.insertTransaction(
+        tx(
+          type: model.TransactionType.refund,
+          amountCents: 3000,
+          date: DateTime(2026, 1, 10),
+        ),
+      );
+
+      final history = await DatabaseService.instance
+          .getAccountBalanceHistory('acc_history', months: 1, now: now);
+
+      expect(history.single.balanceCents, 13000);
     });
   });
 }

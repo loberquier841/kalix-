@@ -1271,7 +1271,9 @@ if (await hasTable('finance_entries')) {
     for (final tx in txs) {
       if (tx.date.isBefore(firstMonth)) {
         final amount = tx.amountCents.abs();
-        if (tx.type == model.TransactionType.income && tx.accountId == accountId) {
+        if ((tx.type == model.TransactionType.income ||
+                tx.type == model.TransactionType.refund) &&
+            tx.accountId == accountId) {
           running += amount;
         } else if (tx.type == model.TransactionType.expense && tx.accountId == accountId) {
           running -= amount;
@@ -1288,7 +1290,13 @@ if (await hasTable('finance_entries')) {
       for (final tx in txs) {
         if (tx.date.isBefore(month) || !tx.date.isBefore(next)) continue;
         final amount = tx.amountCents.abs();
-        if (tx.type == model.TransactionType.income && tx.accountId == accountId) {
+        // Un remboursement se comptait comme un revenu dans le solde courant
+        // (getAccountBalances) mais était ignoré ici : l'historique de solde
+        // convergeait vers un montant différent du solde réellement affiché
+        // pour tout compte ayant au moins un remboursement.
+        if ((tx.type == model.TransactionType.income ||
+                tx.type == model.TransactionType.refund) &&
+            tx.accountId == accountId) {
           running += amount;
         } else if (tx.type == model.TransactionType.expense && tx.accountId == accountId) {
           running -= amount;

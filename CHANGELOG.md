@@ -2,6 +2,13 @@
 
 Format : date — description. Les versions publiées seront ajoutées avec leur numéro.
 
+## 2026-12-16 — App : `getAccountBalanceHistory` ignorait les remboursements (bug dans du code non encore utilisé par aucun écran)
+- **Bug corrigé** : l'historique de solde mensuel d'un compte (`DatabaseService.getAccountBalanceHistory`, via `AccountService.history`) ne comptait pas les transactions de type « Remboursement », alors que le solde courant (`getAccountBalances`) les compte comme un revenu. Un compte avec un remboursement aurait donc affiché deux soldes différents selon l'écran.
+- Trouvé en auditant systématiquement chaque méthode de calcul de solde. **Aucun écran n'appelle encore cette méthode** (vérifié par recherche dans `lib/`) : zéro impact utilisateur aujourd'hui, mais le bug aurait été immédiatement visible au premier écran qui l'utiliserait.
+- Corrigé en traitant les remboursements comme des revenus dans les deux boucles de la méthode.
+- Testé (`test/services/database_service_test.dart`, 2 nouveaux tests, dont une comparaison directe solde courant / historique). Documenté dans `docs/KNOWN_ISSUES.md`.
+- Vérifié : `flutter analyze` 44 (identique), `flutter test` 451 réussis (2 nouveaux tests).
+
 ## 2026-12-15 — App : les plafonds de dépenses par catégorie étaient contournables en modifiant une transaction
 - **Bug corrigé** (KALIX-F07801–07850) : le dialogue complet « Nouvelle transaction / Modifier la transaction » (`_TransactionDialog`, seul moyen de modifier une transaction existante) n'appliquait jamais les règles de validation d'une catégorie (montant max, note obligatoire, types autorisés) — seule la feuille de saisie rapide les appliquait. Un plafond réglé par l'utilisateur pouvait donc être contourné en modifiant une transaction plutôt qu'en la créant.
 - Corrigé en appelant la même validation (`CategoryValidationRules.validateTransaction`) dans `_save()` du dialogue complet, avec le même message d'erreur.

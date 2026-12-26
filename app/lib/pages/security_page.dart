@@ -1,5 +1,6 @@
 import 'scam_help_page.dart';
 import 'trusted_devices_page.dart';
+import '../services/device_integrity_service.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -345,6 +346,10 @@ class _SecurityPageState extends State<SecurityPage> {
                 const SizedBox(height: TenaSpacing.md),
                 _autoLockCard(),
                 const SizedBox(height: TenaSpacing.md),
+                if (DeviceIntegrityService.isCompromised()) ...[
+                  _integrityWarning(),
+                  const SizedBox(height: TenaSpacing.md),
+                ],
                 _scamCard(),
                 const SizedBox(height: TenaSpacing.md),
                 _trustedDevicesCard(),
@@ -631,6 +636,23 @@ class _SecurityPageState extends State<SecurityPage> {
           MaterialPageRoute<void>(builder: (_) => const ScamHelpPage()),
         ),
       ),
+    );
+  }
+
+  Widget _integrityWarning() {
+    return TenaCard(
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(Icons.warning_amber_rounded, color: TenaColors.danger),
+        const SizedBox(width: TenaSpacing.md),
+        const Expanded(
+          child: Text(
+            'Cet appareil semble « rooté » ou « jailbreaké ». Sur un tel '
+            'appareil, certaines protections peuvent être contournées : '
+            'évite d’y conserver des données sensibles.',
+            style: TextStyle(fontSize: 13),
+          ),
+        ),
+      ]),
     );
   }
 

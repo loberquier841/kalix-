@@ -61,6 +61,31 @@ Constats issus de la lecture du code le 2026-12-06 (commit `8b39e8d`).
 ## Pas fait
 Épinglage de certificat (la banque passe par le serveur : à concevoir avec lui), détection root/jailbreak, attestation d'intégrité, obfuscation Dart (`--obfuscate --split-debug-info` au moment de la release), KDF Argon2id pour le PIN et mot de passe long (DEC-043).
 
+## Durcissement mobile (Lot 19, 2026-12-26)
+| Protection | État |
+|---|---|
+| Clé de chiffrement dans le trousseau système (Keychain iOS / Keystore Android) | **fait** (`SecureStorageKeyStore`, repli `PreferencesKeyStore` désactivé) |
+| Verrouillage automatique après inactivité (délai réglable) | **fait** (`main.dart`, minuteur d'inactivité ; réglage dans Sécurité) |
+| Blocage des captures d'écran (pages sensibles) | **fait** sur Android (`FLAG_SECURE`) ; iOS/desktop : non applicable / à vérifier sur appareil |
+| Re-authentification avant action sensible (export, sauvegarde, transfert, déconnexion banque, suppression de compte) | **fait** (`confirmIdentity` / `_authorizeSensitiveAction`) |
+| Nettoyage automatique du presse-papiers (montant/IBAN/clé copiés) | **fait** (`copySensitive`, effacement après 45 s si rien d'autre n'a été copié) |
+| Détection root/jailbreak (avertir, jamais bloquer) | **fait au mieux** (`DeviceIntegrityService` : indicateurs connus ; bannière dans Sécurité ; ne refuse aucune donnée) |
+| Épinglage de certificat sur les appels Bridge, sans repli silencieux | **reporté au Jour 3** (dépend de l'intégration Bridge ; principe retenu : bloquer et avertir, jamais continuer en clair) |
+| Obfuscation R8/ProGuard du code de release Android | à activer à la release (`flutter build apk --obfuscate --split-debug-info=...`), cf. RELEASE_PROCESS.md |
+| Attestation d'intégrité (Play Integrity / App Attest) | **reporté** (piste documentée, trop lourd cette semaine) |
+
+## Cryptographie et anti-arnaque (Lot 20, 2026-12-26)
+- Architecture des clés : voir `docs/CRYPTO_ARCHITECTURE.md` (chaque clé, où elle vit, sa protection, perte).
+- Écran d'aide anti-arnaque (`ScamHelpPage`, accessible depuis Sécurité) : rappelle que KALIX ne demande JAMAIS le PIN, le mot de passe ni un export par téléphone, SMS ou email.
+- **Attaques menées (point 4) :**
+  - (a) Extraire la clé/les libellés d'une sauvegarde ou du fichier de base sans passer par le déverrouillage → **bloqué** (`backup_key_exposure_test.dart`, `crypto_service` : tout est chiffré AES-GCM, clé hors fichier).
+  - (b) Déclencher une réinitialisation de mot de passe sur un compte tiers en ne connaissant que l'email → **sans objet dans l'app** : DEC-044 a écarté la réinitialisation par email. La récupération côté compte distant passe par le code de secours, avec limite de tentatives et expiration (API testée, `deploy/web-worker/test/api.test.mjs`, 28/28).
+  - (c) Hameçonnage « faux support KALIX » demandant le PIN ou un export → **l'app ne demande cela nulle part** ; l'écran anti-arnaque indique que ce serait toujours une arnaque.
+- **Fenêtre de prudence après réinitialisation par email (point 3) : sans objet** — DEC-044 n'autorise pas la réinitialisation par email ni la clé séquestrée. À revoir seulement si cette décision change.
+- **Reste à faire (non bloquant aujourd'hui) :**
+  - Point 5 — parcours « vrai client » de bout en bout avec banque en bac à sable : dépend du Jour 3 (connexion Bridge). Le questionnaire, les transactions, budgets et rapports sont déjà couverts par les tests ; la partie banque est à rejouer au Jour 3.
+  - Point 6 — mêmes attaques (réinitialisation sur compte tiers, hameçonnage) à tester côté **site vitrine** : à reprendre au Jour 6/10 ; rien de spécifique à corriger côté app aujourd'hui.
+
 ## Règles
 - Ne jamais réactiver le repli `PreferencesKeyStore` sans décision écrite.
 - Toute modification du format de chiffrement passe par une migration testée (lecture de l'ancien format).

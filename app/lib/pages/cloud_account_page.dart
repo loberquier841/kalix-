@@ -1,6 +1,7 @@
 import '../services/notification_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../ui/sensitive_clipboard.dart';
+import '../ui/confirm_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -226,6 +227,8 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
       });
 
   Future<void> _delete() async {
+    if (!await confirmIdentity(context, 'Confirmer avant suppression')) return;
+    if (!mounted) return;
     final pw = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,

@@ -254,16 +254,19 @@ class _ProfilePageState extends State<ProfilePage> {
         setState(() => _message = 'Trop de tentatives. Réessaie plus tard.');
         return false;
       }
+      final password = await target.usesPassword();
       if (!mounted) return false;
       var pin = '';
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('PIN du profil'),
+          title: Text(password ? 'Mot de passe du profil' : 'PIN du profil'),
           content: TextField(
             autofocus: true,
             obscureText: true,
-            keyboardType: TextInputType.number,
+            keyboardType: password
+                ? TextInputType.visiblePassword
+                : TextInputType.number,
             onChanged: (v) => pin = v,
             onSubmitted: (_) => Navigator.pop(ctx, true),
           ),

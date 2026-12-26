@@ -145,6 +145,8 @@ class _BackupsPageState extends State<BackupsPage> {
       // Échec fermé : action sensible refusée si l'état de sécurité est illisible.
       return false;
     }
+    final password = await sec.usesPassword();
+    if (!mounted) return false;
     final pin = await showDialog<String>(
       context: context,
       builder: (ctx) {
@@ -156,15 +158,18 @@ class _BackupsPageState extends State<BackupsPage> {
             content: TextField(
               controller: c,
               obscureText: true,
-              keyboardType: TextInputType.number,
-              maxLength: SecurityService.maxPinLength,
-              decoration: InputDecoration(labelText: 'PIN', errorText: err),
+              keyboardType: password
+                  ? TextInputType.visiblePassword
+                  : TextInputType.number,
+              decoration: InputDecoration(
+                  labelText: password ? 'Mot de passe' : 'PIN',
+                  errorText: err),
             ),
             actions: [
               TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
               FilledButton(
                 onPressed: () async {
-                  if (!SecurityService.isValidPin(c.text)) {
+                  if (!SecurityService.isValidSecret(c.text)) {
                     setS(() => err = 'PIN invalide');
                     return;
                   }

@@ -34,6 +34,7 @@ class _LockScreenState extends State<LockScreen> {
 
   bool _loading = true;
   bool _hasPin = false;
+  bool _password = false;
   bool _biometricsEnabled = false;
   bool _busy = false;
   bool _storageError = false;
@@ -58,6 +59,7 @@ class _LockScreenState extends State<LockScreen> {
     if (mounted) setState(() => _loading = true);
     try {
       final hasPin = await _security.hasPin();
+      final password = hasPin && await _security.usesPassword();
       final biometricsEnabled = await _security.biometricsEnabled();
       final biometricsAvailable = await _security.canUseBiometrics();
       final label = biometricsEnabled && biometricsAvailable
@@ -71,6 +73,7 @@ class _LockScreenState extends State<LockScreen> {
 
       setState(() {
         _hasPin = hasPin;
+        _password = password;
         _biometricsEnabled = biometricsEnabled && biometricsAvailable;
         _biometricLabel = label;
         _lockoutUntil = lockoutUntil;
@@ -99,8 +102,10 @@ class _LockScreenState extends State<LockScreen> {
 
     final pin = _pinController.text;
 
-    if (!SecurityService.isValidPin(pin)) {
-      setState(() => _error = 'Saisis ton PIN (4 à 8 chiffres).');
+    if (!SecurityService.isValidSecret(pin)) {
+      setState(() => _error = _password
+          ? 'Saisis ton mot de passe.'
+          : 'Saisis ton PIN (4 à 8 chiffres).');
       return;
     }
 
@@ -306,19 +311,23 @@ class _LockScreenState extends State<LockScreen> {
                       autofocus: true,
                       enabled: !_busy,
                       obscureText: true,
-                      keyboardType: TextInputType.number,
+                      keyboardType: _password
+                          ? TextInputType.visiblePassword
+                          : TextInputType.number,
                       textAlign: TextAlign.center,
-                      maxLength: SecurityService.maxPinLength,
+                      maxLength: _password
+                          ? SecurityService.maxSecretLength
+                          : SecurityService.maxPinLength,
                       inputFormatters: [
-                        FilteringTextInputFormatter.digitsOnly,
+                        if (!_password) FilteringTextInputFormatter.digitsOnly,
                       ],
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 22,
-                        letterSpacing: 10,
+                        letterSpacing: _password ? 1 : 10,
                         color: TenaColors.textPrimary,
                       ),
-                      decoration: const InputDecoration(
-                        hintText: 'PIN',
+                      decoration: InputDecoration(
+                        hintText: _password ? 'Mot de passe' : 'PIN',
                         counterText: '',
                         border: OutlineInputBorder(),
                       ),

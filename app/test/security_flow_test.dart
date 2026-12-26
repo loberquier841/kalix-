@@ -6,6 +6,9 @@ import 'package:kalix/services/security_service.dart';
 
 /// Service en mémoire : aucun plugin système n'est sollicité.
 class _FakeSecurity extends SecurityService {
+  @override
+  Future<bool> usesPassword() async => false;
+
   String? pin;
   String? backupCode;
   bool biometricsOn;

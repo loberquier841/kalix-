@@ -787,16 +787,6 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
       status: TenaModuleStatus.planned,
     ),
     const TenaNavItem(
-      title: 'Famille',
-      icon: Icons.family_restroom_rounded,
-      status: TenaModuleStatus.planned,
-    ),
-    const TenaNavItem(
-      title: 'Entreprise',
-      icon: Icons.business_outlined,
-      status: TenaModuleStatus.planned,
-    ),
-    const TenaNavItem(
       title: 'Autopilot',
       icon: Icons.bolt_rounded,
       status: TenaModuleStatus.planned,
@@ -871,6 +861,9 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
     if (index != 2) _globalSearchQuery = null;
     setState(() => selectedIndex = index);
   }
+
+  void _selectPageTitled(String title) =>
+      _selectPage(pages.indexWhere((p) => p.title == title));
 
   /// Sélectionne un module et referme le tiroir s'il est ouvert.
   void _selectPage(int index) {
@@ -1131,10 +1124,10 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
                 onInvoke: (_) => _showSearch(),
               ),
               _PreferencesIntent: CallbackAction<_PreferencesIntent>(
-                onInvoke: (_) => _selectPage(18),
+                onInvoke: (_) => _selectPageTitled('Paramètres'),
               ),
               _BackupsIntent: CallbackAction<_BackupsIntent>(
-                onInvoke: (_) => _selectPage(16),
+                onInvoke: (_) => _selectPageTitled('Sauvegardes'),
               ),
               _ExportIntent: CallbackAction<_ExportIntent>(
                 onInvoke: (_) => _handleExportCSV(),
@@ -1287,10 +1280,10 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
                 onInvoke: (_) => _showSearch(),
               ),
               _PreferencesIntent: CallbackAction<_PreferencesIntent>(
-                onInvoke: (_) => _selectPage(18),
+                onInvoke: (_) => _selectPageTitled('Paramètres'),
               ),
               _BackupsIntent: CallbackAction<_BackupsIntent>(
-                onInvoke: (_) => _selectPage(16),
+                onInvoke: (_) => _selectPageTitled('Sauvegardes'),
               ),
               _ExportIntent: CallbackAction<_ExportIntent>(
                 onInvoke: (_) => _handleExportCSV(),
@@ -1492,9 +1485,6 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
       'Documents' => 'Coffre documentaire/OCR local prévu. Non branché : aucun document fictif.',
       'Notifications' => 'Alertes locales calculées à partir de données réelles (budget/solde) visibles sur le Tableau de bord. Notifications système dédiées non branchées.',
       'Comparateur' => 'Module prévu, non branché sur des données réelles.',
-      'Famille' =>
-        'Espace partagé prévu. Non disponible en local dans cette version.',
-      'Entreprise' => 'Module prévu, non branché.',
       'Autopilot' =>
         'Automatisations locales prévues (règles explicites). Non actives.',
       _ => 'Module non branché sur des données réelles.',

@@ -29,6 +29,8 @@ Future<bool> confirmIdentity(
       return false;
     }
     if (!context.mounted) return false;
+    final password = await sec.usesPassword();
+    if (!context.mounted) return false;
     var pin = '';
     final entered = await showDialog<bool>(
       context: context,
@@ -37,9 +39,11 @@ Future<bool> confirmIdentity(
         content: TextField(
           autofocus: true,
           obscureText: true,
-          keyboardType: TextInputType.number,
-          maxLength: SecurityService.maxPinLength,
-          decoration: const InputDecoration(labelText: 'PIN'),
+          keyboardType: password
+              ? TextInputType.visiblePassword
+              : TextInputType.number,
+          decoration:
+              InputDecoration(labelText: password ? 'Mot de passe' : 'PIN'),
           onChanged: (v) => pin = v,
           onSubmitted: (_) => Navigator.pop(ctx, true),
         ),
@@ -63,7 +67,7 @@ Future<bool> confirmIdentity(
     await sec.recordFailedPinAttempt();
     if (context.mounted) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('PIN incorrect.')));
+          .showSnackBar(const SnackBar(content: Text('Code incorrect.')));
     }
     return false;
   } catch (_) {

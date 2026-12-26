@@ -80,7 +80,7 @@ void main() {
       await service.setBackupCode('ABCD-1234');
       final stored = backend.data['tena_backup_code']!;
       expect(stored.contains('ABCD-1234'), isFalse);
-      expect(stored.startsWith('v2\$'), isTrue);
+      expect(stored.startsWith('v3\$'), isTrue);
       expect(await service.verifyBackupCode('ABCD-1234'), isTrue);
       expect(await service.verifyBackupCode('abcd-1234'), isFalse);
       expect(await service.verifyBackupCode(''), isFalse);
@@ -93,7 +93,7 @@ void main() {
       expect(await service.verifyBackupCode('ANCIEN-CODE'), isTrue);
       final stored = backend.data['tena_backup_code']!;
       expect(stored.contains('ANCIEN-CODE'), isFalse);
-      expect(stored.startsWith('v2\$'), isTrue);
+      expect(stored.startsWith('v3\$'), isTrue);
       expect(await service.verifyBackupCode('ANCIEN-CODE'), isTrue);
     });
 

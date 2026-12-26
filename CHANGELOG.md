@@ -4,6 +4,8 @@ Format : date — description. Les versions publiées seront ajoutées avec leur
 
 ## 2026-12-26 — Comptes, identité et accès (plan « Jour 1 »)
 
+- Menus « Famille » et « Entreprise » retirés ; raccourci « Sauvegardes » corrigé (il ouvrait le compte).
+- PIN haché avec Argon2id ; mot de passe long possible depuis Sécurité.
 - Profils : suppression avec purge, icône, PIN propre à chaque profil.
 - Masquage des montants par profil ; journal des déverrouillages et alerte.
 - Verrouillage après inactivité ; code redemandé avant export et déconnexion bancaire ; presse-papiers vidé ; captures bloquées sur Android.

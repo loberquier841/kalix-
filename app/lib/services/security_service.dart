@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:cryptography/cryptography.dart' hide Hmac, Sha256;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
 
@@ -119,6 +120,64 @@ class SecurityService {
 
   static bool isValidPin(String pin) {
     return RegExp(r'^\d{4,8}$').hasMatch(pin);
+  }
+
+  /// Mot de passe au choix, à la place du PIN.
+  static const int minPasswordLength = 10;
+  static const int maxSecretLength = 128;
+
+  static bool isValidPassword(String value) =>
+      value.length >= minPasswordLength &&
+      value.length <= maxSecretLength &&
+      RegExp(r'[a-z]').hasMatch(value) &&
+      RegExp(r'[A-Z]').hasMatch(value) &&
+      RegExp(r'\d').hasMatch(value);
+
+  /// PIN ou mot de passe acceptable.
+  static bool isValidSecret(String value) =>
+      isValidPin(value) || isValidPassword(value);
+
+  // Argon2id, paramètres minimaux recommandés par l'OWASP (19 Mio, 2 passes).
+  static const int _memoryKiB = 19456;
+  static const int _passes = 2;
+
+  /// Format v3 : `v3$<Kio>$<passes>$<sel>$<condensat>` pour un PIN,
+  /// `v3pw$…` pour un mot de passe (l'écran sait alors quel clavier montrer).
+  static Future<String> hashSecret(String secret) async {
+    final salt = _randomSalt();
+    final digest = await _argon2(secret, salt, _memoryKiB, _passes);
+    final tag = isValidPassword(secret) ? 'v3pw' : 'v3';
+    return '$tag\$$_memoryKiB\$$_passes\$$salt\$$digest';
+  }
+
+  /// Vérifie contre un condensat v3, ou v1/v2 des versions précédentes.
+  static Future<bool> verifySecret(String secret, String stored) async {
+    final parts = stored.split(r'$');
+    if (parts.length != 5 || !parts[0].startsWith('v3')) {
+      return verifyPinHash(secret, stored);
+    }
+    final memory = int.tryParse(parts[1]) ?? 0;
+    final passes = int.tryParse(parts[2]) ?? 0;
+    // Bornes : un condensat altéré ne doit pas figer l'application.
+    if (memory < 8 || memory > 262144 || passes < 1 || passes > 10) {
+      return false;
+    }
+    return _constantTimeEquals(
+        await _argon2(secret, parts[3], memory, passes), parts[4]);
+  }
+
+  static Future<String> _argon2(
+      String secret, String salt, int memory, int passes) async {
+    final key = await Argon2id(
+      parallelism: 1,
+      memory: memory,
+      iterations: passes,
+      hashLength: 32,
+    ).deriveKey(
+      secretKey: SecretKey(utf8.encode(secret)),
+      nonce: utf8.encode(salt),
+    );
+    return base64Url.encode(await key.extractBytes());
   }
 
   /// Hache [pin] avec un sel aléatoire (ou [salt] fourni pour vérification).
@@ -254,7 +313,7 @@ class SecurityService {
 
   Future<void> setPin(String pin) async {
     try {
-      await _storage.write(_ownPinKey(_profileId()), hashPin(pin));
+      await _storage.write(_ownPinKey(_profileId()), await hashSecret(pin));
     } catch (e) {
       throw SecurityStorageException(
         'Impossible d’enregistrer le PIN dans le trousseau sécurisé.',
@@ -277,10 +336,13 @@ class SecurityService {
 
     if (stored == null || stored.isEmpty) return false;
 
-    final ok = verifyPinHash(pin, stored);
-    if (ok && stored.startsWith('v1\$')) {
-      // Migration progressive vers condensat renforcé.
-      await _storage.write(key, hashPin(pin));
+    final ok = await verifySecret(pin, stored);
+    if (ok && !stored.startsWith('v3')) {
+      // Migration vers Argon2id, seulement une fois le code vérifié. Un échec
+      // d'écriture laisse l'ancien condensat, toujours valable.
+      try {
+        await _storage.write(key, await hashSecret(pin));
+      } catch (_) {}
     }
     return ok;
   }
@@ -328,6 +390,17 @@ class SecurityService {
         'Impossible de vérifier la présence du PIN dans le trousseau sécurisé.',
         e,
       );
+    }
+  }
+
+  /// Vrai si le profil actif se déverrouille par mot de passe. En cas de
+  /// doute, faux : la vérification elle-même reste en échec fermé.
+  Future<bool> usesPassword() async {
+    try {
+      final (_, stored) = await _effectivePin();
+      return stored?.startsWith('v3pw') ?? false;
+    } catch (_) {
+      return false;
     }
   }
 
@@ -389,7 +462,7 @@ class SecurityService {
       }
 
       // Ne jamais stocker le code de secours en clair (S5).
-      await _storage.write(_backupCodeKey, hashPin(clean));
+      await _storage.write(_backupCodeKey, await hashSecret(clean));
     } catch (e) {
       throw SecurityStorageException(
         'Impossible d’enregistrer le code de secours.',
@@ -414,8 +487,8 @@ class SecurityService {
 
     if (stored == null || stored.isEmpty) return false;
 
-    if (stored.startsWith('v1\$') || stored.startsWith('v2\$')) {
-      return verifyPinHash(clean, stored);
+    if (RegExp(r'^v(1|2|3|3pw)\$').hasMatch(stored)) {
+      return verifySecret(clean, stored);
     }
 
     // Compatibilité ascendante avec un ancien code en clair : comparaison à
@@ -423,7 +496,7 @@ class SecurityService {
     final ok = _constantTimeEquals(stored, clean);
     if (ok) {
       try {
-        await _storage.write(_backupCodeKey, hashPin(clean));
+        await _storage.write(_backupCodeKey, await hashSecret(clean));
       } catch (_) {
         // La vérification a réussi ; la migration sera retentée au prochain
         // usage. Ne pas transformer un succès en échec.

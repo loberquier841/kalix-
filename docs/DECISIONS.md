@@ -121,11 +121,11 @@ Priorité confirmée par ce document et déjà suivie sans qu'il soit nécessair
 - Synchronisation directe entre deux appareils sur le réseau local, sans serveur (cohérent avec « serveurs minimum »), active seulement application ouverte et déverrouillée.
 - IA locale sur macOS via Ollama déjà installé par l'utilisateur, adresse figée sur `127.0.0.1` : aucun modèle téléchargé ni embarqué par KALIX.
 
-## 2026-12-26 — Décisions ouvertes (plan « Jour 1 »)
-| # | Sujet | Options | Recommandation |
-|---|---|---|---|
-| DEC-040 | Menus « Famille » et « Entreprise » (masqués, présents dans le code) | retirer / garder avec un plan | Retirer tant qu'aucun travail n'est prévu |
-| DEC-041 | Mot de passe maître en plus du PIN | l'ajouter / hors périmètre | Hors périmètre : doublon du PIN et de la phrase de sauvegarde |
-| DEC-042 | Récupération des données sans sauvegarde | phrase de 12–24 mots / clé à imprimer / rien de plus | Rien de plus pour l'instant : la sauvegarde portable et le compte chiffré couvrent le besoin |
-| DEC-043 | PIN ou mot de passe, et dérivation de clé | (a) Argon2id pour le condensat du PIN, mot de passe long en option / (b) en plus, clé de base combinée au code et à un secret matériel / (c) ne rien changer | (a) : (b) touche au chiffrement de toutes les données, avec risque de perte |
-| DEC-044 | Réinitialisation du code par email (clé séquestrée) | l'ajouter / ne pas l'ajouter | Ne pas l'ajouter : un email piraté donnerait accès aux finances |
+## 2026-12-26 — Décisions de Loïs (plan « Jour 1 », recommandations acceptées)
+| # | Décision |
+|---|---|
+| DEC-040 | Menus « Famille » et « Entreprise » retirés. Les espaces correspondants ne sont pas prévus. |
+| DEC-041 | Pas de mot de passe maître séparé : hors périmètre (KALIX-F00451–00500). |
+| DEC-042 | Pas de phrase ni de clé de récupération supplémentaire : sauvegarde portable et compte chiffré. |
+| DEC-043 | Argon2id pour le condensat du PIN, mot de passe long en option. La clé de la base reste indépendante du code. |
+| DEC-044 | Pas de réinitialisation du code par email ni de clé séquestrée. |

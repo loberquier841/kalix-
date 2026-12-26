@@ -53,4 +53,33 @@ void main() {
       expect(SecurityService.verifyPinHash('4821', 'v2\$sel\$hash'), isFalse);
     });
   });
+
+  group('SecurityService Argon2id', () {
+    test('PIN et mot de passe : v3, vérifiés, marqués différemment', () async {
+      final pin = await SecurityService.hashSecret('4821');
+      final password = await SecurityService.hashSecret('Motdepasse42');
+      expect(pin, startsWith(r'v3$'));
+      expect(password, startsWith(r'v3pw$'));
+      expect(await SecurityService.verifySecret('4821', pin), isTrue);
+      expect(await SecurityService.verifySecret('4822', pin), isFalse);
+      expect(
+          await SecurityService.verifySecret('Motdepasse42', password), isTrue);
+    });
+
+    test('un ancien condensat v2 reste lisible ; paramètres fous refusés',
+        () async {
+      final old = SecurityService.hashPin('4821', iterations: 1000);
+      expect(await SecurityService.verifySecret('4821', old), isTrue);
+      expect(
+          await SecurityService.verifySecret(
+              '4821', r'v3$99999999$2$sel$abc'),
+          isFalse);
+    });
+
+    test('le mot de passe exige longueur, casse et chiffre', () {
+      expect(SecurityService.isValidPassword('Motdepasse42'), isTrue);
+      expect(SecurityService.isValidPassword('motdepasse42'), isFalse);
+      expect(SecurityService.isValidPassword('Court4'), isFalse);
+    });
+  });
 }

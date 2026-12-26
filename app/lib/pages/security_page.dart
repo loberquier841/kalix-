@@ -164,9 +164,11 @@ class _SecurityPageState extends State<SecurityPage> {
   }
 
   Future<bool> _verifyCurrentPin() async {
+    final password = await _security.usesPassword();
+    if (!mounted) return false;
     final pin = await showDialog<String>(
       context: context,
-      builder: (_) => const _VerifyPinDialog(),
+      builder: (_) => _VerifyPinDialog(password: password),
     );
 
     if (pin == null) return false;
@@ -753,6 +755,17 @@ class _PinSetupDialogState extends State<_PinSetupDialog> {
   final _pinController = TextEditingController();
   final _confirmController = TextEditingController();
   String? _error;
+  bool _password = false;
+
+  /// Indication seulement : elle ne bloque jamais l'enregistrement.
+  String get _strength {
+    final v = _pinController.text;
+    var score = 0;
+    if (v.length >= 14) score++;
+    if (v.length >= 18) score++;
+    if (RegExp(r'[^A-Za-z0-9]').hasMatch(v)) score++;
+    return const ['Correct', 'Bon', 'Fort', 'Très fort'][score];
+  }
 
   @override
   void dispose() {
@@ -765,13 +778,19 @@ class _PinSetupDialogState extends State<_PinSetupDialog> {
     final pin = _pinController.text.trim();
     final confirm = _confirmController.text.trim();
 
-    if (!SecurityService.isValidPin(pin)) {
-      setState(() => _error = 'Le PIN doit contenir 4 à 8 chiffres.');
+    if (_password
+        ? !SecurityService.isValidPassword(pin)
+        : !SecurityService.isValidPin(pin)) {
+      setState(() => _error = _password
+          ? '10 caractères au moins, avec majuscule, minuscule et chiffre.'
+          : 'Le PIN doit contenir 4 à 8 chiffres.');
       return;
     }
 
     if (pin != confirm) {
-      setState(() => _error = 'Les deux PIN ne correspondent pas.');
+      setState(() => _error = _password
+          ? 'Les deux mots de passe ne correspondent pas.'
+          : 'Les deux PIN ne correspondent pas.');
       return;
     }
 
@@ -781,30 +800,60 @@ class _PinSetupDialogState extends State<_PinSetupDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Définir un PIN'),
+      title: const Text('Définir un code'),
       content: Form(
         key: _formKey,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: false, label: Text('PIN')),
+                ButtonSegment(value: true, label: Text('Mot de passe')),
+              ],
+              selected: {_password},
+              onSelectionChanged: (v) => setState(() {
+                _password = v.single;
+                _error = null;
+                _pinController.clear();
+                _confirmController.clear();
+              }),
+            ),
+            const SizedBox(height: TenaSpacing.md),
             TextFormField(
               controller: _pinController,
               autofocus: true,
               obscureText: true,
-              keyboardType: TextInputType.number,
-              maxLength: SecurityService.maxPinLength,
-              decoration: const InputDecoration(
-                labelText: 'Nouveau PIN',
-                helperText: '4 à 8 chiffres',
+              keyboardType: _password
+                  ? TextInputType.visiblePassword
+                  : TextInputType.number,
+              maxLength: _password
+                  ? SecurityService.maxSecretLength
+                  : SecurityService.maxPinLength,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                labelText: _password ? 'Nouveau mot de passe' : 'Nouveau PIN',
+                helperText: !_password
+                    ? '4 à 8 chiffres'
+                    : SecurityService.isValidPassword(_pinController.text)
+                        ? 'Solidité : $_strength'
+                        : 'Recommandé : 10 caractères, majuscule, chiffre',
               ),
             ),
             const SizedBox(height: TenaSpacing.md),
             TextFormField(
               controller: _confirmController,
               obscureText: true,
-              keyboardType: TextInputType.number,
-              maxLength: SecurityService.maxPinLength,
-              decoration: const InputDecoration(labelText: 'Confirmer le PIN'),
+              keyboardType: _password
+                  ? TextInputType.visiblePassword
+                  : TextInputType.number,
+              maxLength: _password
+                  ? SecurityService.maxSecretLength
+                  : SecurityService.maxPinLength,
+              decoration: InputDecoration(
+                  labelText: _password
+                      ? 'Confirmer le mot de passe'
+                      : 'Confirmer le PIN'),
             ),
             if (_error != null) ...[
               const SizedBox(height: TenaSpacing.md),
@@ -832,7 +881,9 @@ class _PinSetupDialogState extends State<_PinSetupDialog> {
 
 /// Dialogue demandant le PIN actuel avant une opération sensible.
 class _VerifyPinDialog extends StatefulWidget {
-  const _VerifyPinDialog();
+  const _VerifyPinDialog({required this.password});
+
+  final bool password;
 
   @override
   State<_VerifyPinDialog> createState() => _VerifyPinDialogState();
@@ -851,8 +902,10 @@ class _VerifyPinDialogState extends State<_VerifyPinDialog> {
   void _submit() {
     final pin = _pinController.text.trim();
 
-    if (!SecurityService.isValidPin(pin)) {
-      setState(() => _error = 'Saisis ton PIN (4 à 8 chiffres).');
+    if (!SecurityService.isValidSecret(pin)) {
+      setState(() => _error = widget.password
+          ? 'Saisis ton mot de passe.'
+          : 'Saisis ton PIN (4 à 8 chiffres).');
       return;
     }
 
@@ -870,9 +923,16 @@ class _VerifyPinDialogState extends State<_VerifyPinDialog> {
             controller: _pinController,
             autofocus: true,
             obscureText: true,
-            keyboardType: TextInputType.number,
-            maxLength: SecurityService.maxPinLength,
-            decoration: const InputDecoration(labelText: 'PIN actuel'),
+            keyboardType: widget.password
+                ? TextInputType.visiblePassword
+                : TextInputType.number,
+            maxLength: widget.password
+                ? SecurityService.maxSecretLength
+                : SecurityService.maxPinLength,
+            decoration: InputDecoration(
+                labelText: widget.password
+                    ? 'Mot de passe actuel'
+                    : 'PIN actuel'),
             onSubmitted: (_) => _submit(),
           ),
           if (_error != null)

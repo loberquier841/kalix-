@@ -451,20 +451,20 @@ class _GoalsPageState extends State<GoalsPage> {
                                 )
                               else
                                 const Text(
-                                  'Objectif atteint 🎉',
+                                  'Objectif atteint',
                                   style: TextStyle(
                                     color: Colors.green,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
                               if (daysLeft != null && daysLeft > 0)
-                                Text('📅 $daysLeft j'),
+                                Text('$daysLeft j restants'),
                               if (requiredMonthly != null && requiredMonthly > 0)
-                                Text('💰 ${_money(requiredMonthly)}/mois'),
+                                Text('${_money(requiredMonthly)}/mois'),
                               if (nextMilestone != null)
-                                Text('🎯 Prochain: $nextMilestone%'),
+                                Text('Prochain palier : $nextMilestone %'),
                               if (prevMilestone != null)
-                                Text('✅ $prevMilestone% atteint'),
+                                Text('$prevMilestone % atteint'),
                             ],
                           ),
                         ],

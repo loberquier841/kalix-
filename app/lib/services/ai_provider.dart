@@ -251,6 +251,6 @@ class NoOpAiProvider implements AiProvider {
   Future<String> ask({required String prompt, required List<AiChatMessage> history}) async {
     // Simulate a tiny delay to keep UI responsiveness.
     await Future<void>.delayed(const Duration(milliseconds: 300));
-    return '🛈 Aucun fournisseur d’IA n’est configuré. Cette requête reste locale et ne fait aucune appel réseau.';
+    return 'Aucun fournisseur d’IA n’est configuré. Cette requête reste locale et ne fait aucun appel réseau.';
   }
 }

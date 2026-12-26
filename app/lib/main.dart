@@ -2294,7 +2294,7 @@ class _DashboardPageState extends State<DashboardPage> {
     final heading = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(_firstName.isEmpty ? 'Bonjour 👋' : 'Bonjour $_firstName 👋',
+        Text(_firstName.isEmpty ? 'Bonjour' : 'Bonjour $_firstName',
             style: TenaLabels.title),
         const SizedBox(height: TenaSpacing.xs),
         Text('Voici la situation de ton budget.', style: TenaLabels.subtitle),

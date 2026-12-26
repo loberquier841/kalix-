@@ -65,7 +65,41 @@ void main() {
     expect(list.first.category, 'Logement');
     final f = await DocumentService.resolveFile(list.first);
     expect(f, isNotNull);
-    expect(await f!.readAsBytes(), [1,2,3,4,5]);
+    // Au repos, le fichier est chiffré : illisible hors de l'app.
+    final onDisk = await f!.readAsBytes();
+    expect(CryptoService.isEncryptedBytes(onDisk), isTrue);
+    expect(onDisk, isNot([1,2,3,4,5]));
+    // Déchiffré par l'app, on retrouve l'original.
+    expect(await DocumentService.readBytes(list.first), [1,2,3,4,5]);
+  });
+
+  test('Lot 23 : ticket scanné temporaire effacé, fichier choisi conservé', () async {
+    await seedTx('tx1');
+    final tempRoot = await Directory(p.join(tempDir.path, 'cache')).create();
+    DocumentService.testTemporaryDirectory = tempRoot.path;
+    // Un ticket scanné : copie dans le cache, effacée après l'import.
+    final scan = File(p.join(tempRoot.path, 'scan.jpg'))..writeAsBytesSync([1,2,3]);
+    await DocumentService.importFile(
+        transactionId: 'tx1', source: scan, deleteSourceIfTemporary: true);
+    expect(await scan.exists(), isFalse);
+    // Un fichier choisi hors cache n'est jamais supprimé.
+    final chosen = File(p.join(tempDir.path, 'garde.pdf'))..writeAsBytesSync([4,5]);
+    await DocumentService.importFile(
+        transactionId: 'tx1', source: chosen, deleteSourceIfTemporary: true);
+    expect(await chosen.exists(), isTrue);
+    DocumentService.testTemporaryDirectory = null;
+  });
+
+  test('Lot 23 : un justificatif en clair déjà présent est chiffré', () async {
+    await seedTx('tx1');
+    final src = File(p.join(tempDir.path, 'ancien.pdf'))..writeAsBytesSync([5,5,5]);
+    final doc = await DocumentService.importFile(transactionId: 'tx1', source: src);
+    final f = await DocumentService.resolveFile(doc);
+    // Simule un fichier d'avant le chiffrement (écrit en clair).
+    await f!.writeAsBytes([5,5,5], flush: true);
+    await DocumentService.migratePlainAttachmentsForTest();
+    expect(CryptoService.isEncryptedBytes(await f.readAsBytes()), isTrue);
+    expect(await DocumentService.readBytes(doc), [5,5,5]);
   });
 
   test('modification métadonnées + plusieurs justificatifs', () async {
@@ -124,7 +158,8 @@ void main() {
     expect(docs.length, 1);
     final f = await DocumentService.resolveFile(docs.first);
     expect(f, isNotNull);
-    expect(await f!.readAsBytes(), [4,5,6,7]);
+    expect(CryptoService.isEncryptedBytes(await f!.readAsBytes()), isTrue);
+    expect(await DocumentService.readBytes(docs.first), [4,5,6,7]);
   });
 
   test('export backup marque contentMissing si fichier absent (pas de faux succès)', () async {

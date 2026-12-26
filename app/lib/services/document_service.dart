@@ -1,10 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:crypto/crypto.dart' as crypto_hash;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'crypto_service.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../models/transaction_document.dart';
@@ -22,6 +24,21 @@ class DocumentService {
   @visibleForTesting
   static String? testDocumentsRoot;
 
+  /// Dossier temporaire simulé en test (le plugin natif est absent).
+  @visibleForTesting
+  static String? testTemporaryDirectory;
+
+  @visibleForTesting
+  static Future<void> migratePlainAttachmentsForTest() =>
+      _migratePlainAttachments(testDocumentsRoot ?? '');
+
+  static Future<Directory> _tempDir() async {
+    if (testTemporaryDirectory != null) {
+      return Directory(testTemporaryDirectory!);
+    }
+    return getTemporaryDirectory();
+  }
+
   static Future<String> documentsRoot() async {
     if (testDocumentsRoot != null) return testDocumentsRoot!;
     final dir = await getApplicationDocumentsDirectory();
@@ -29,6 +46,7 @@ class DocumentService {
     await Directory(root).create(recursive: true);
     // Migration de l'ancien dossier tena_attachments vers kalix_attachments
     await _migrateLegacyAttachments(dir.path);
+    await _migratePlainAttachments(root);
     return root;
   }
 
@@ -109,6 +127,7 @@ class DocumentService {
     String? category,
     String? note,
     String? userId,
+    bool deleteSourceIfTemporary = false,
   }) async {
     userId ??= AppScope.activeUserId;
     if (!await source.exists()) {
@@ -122,7 +141,12 @@ class DocumentService {
     final rel = p.join(userId, transactionId, '${id}_$safeName');
     final target = await _resolveRelative(rel);
     await target.parent.create(recursive: true);
-    await target.writeAsBytes(bytes, flush: true);
+    // Chiffré au repos : ouvert hors de l'app, le fichier est illisible.
+    await target.writeAsBytes(await CryptoService.encryptBytes(bytes),
+        flush: true);
+    // Le ticket scanné est une copie temporaire : on l'efface après l'import,
+    // mais jamais un fichier que la personne a choisi elle-même sur le disque.
+    if (deleteSourceIfTemporary) await _deleteIfTemporary(source);
     final sha = crypto_hash.sha256.convert(bytes).toString();
     final doc = TransactionDocument(
       id: id,
@@ -139,6 +163,74 @@ class DocumentService {
     );
     await DatabaseService.instance.insertDocument(doc, userId: userId);
     return doc;
+  }
+
+  /// Supprime [source] seulement si elle vit dans un dossier temporaire du
+  /// système (cache de l'outil de scan/sélection), jamais ailleurs.
+  static Future<void> _deleteIfTemporary(File source) async {
+    try {
+      final temp = await _tempDir();
+      final cacheDirs = <String>[p.normalize(temp.path)];
+      try {
+        final support = await getApplicationSupportDirectory();
+        cacheDirs.add(p.normalize(support.path));
+      } catch (_) {}
+      final path = p.normalize(source.path);
+      final inTemp = cacheDirs.any((d) => path.startsWith('$d${p.separator}'));
+      if (inTemp && await source.exists()) await source.delete();
+    } catch (_) {
+      // Ne jamais faire échouer un import pour un ménage de fichier.
+    }
+  }
+
+  /// Contenu en clair d'un justificatif (déchiffré en mémoire).
+  static Future<Uint8List?> readBytes(TransactionDocument doc) async {
+    final f = await resolveFile(doc);
+    if (f == null) return null;
+    try {
+      return await CryptoService.decryptBytes(await f.readAsBytes());
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Écrit une copie en clair dans un dossier temporaire, pour qu'une
+  /// application externe puisse l'ouvrir. Les copies précédentes sont effacées
+  /// à chaque appel pour ne pas laisser traîner de clair.
+  static Future<File?> materializeForOpening(TransactionDocument doc) async {
+    final bytes = await readBytes(doc);
+    if (bytes == null) return null;
+    final temp = await _tempDir();
+    final dir = Directory(p.join(temp.path, 'kalix_open'));
+    if (await dir.exists()) {
+      try { await dir.delete(recursive: true); } catch (_) {}
+    }
+    await dir.create(recursive: true);
+    final out = File(p.join(dir.path, _safeSegment(doc.fileName)));
+    await out.writeAsBytes(bytes, flush: true);
+    return out;
+  }
+
+  /// Chiffre sur place les justificatifs encore en clair (migration douce).
+  /// N'écrit que des fichiers déjà présents, ne supprime jamais de données.
+  static Future<void> _migratePlainAttachments(String root) async {
+    try {
+      final dir = Directory(root);
+      if (!await dir.exists()) return;
+      await for (final e in dir.list(recursive: true, followLinks: false)) {
+        if (e is! File) continue;
+        try {
+          final bytes = await e.readAsBytes();
+          if (CryptoService.isEncryptedBytes(bytes)) continue;
+          final enc = await CryptoService.encryptBytes(bytes);
+          final tmp = File('${e.path}.enc');
+          await tmp.writeAsBytes(enc, flush: true);
+          await tmp.rename(e.path);
+        } catch (_) {
+          // Un fichier illisible ne bloque pas les autres.
+        }
+      }
+    } catch (_) {}
   }
 
   static Future<List<TransactionDocument>> listForTransaction(
@@ -170,7 +262,7 @@ class DocumentService {
   /// système refuse l'ouverture : l'appelant doit alors afficher l'erreur, sans
   /// prétendre que le document s'est ouvert.
   static Future<bool> openExternal(TransactionDocument doc) async {
-    final file = await resolveFile(doc);
+    final file = await materializeForOpening(doc);
     if (file == null) return false;
     try {
       return await launchUrl(
@@ -244,7 +336,8 @@ class DocumentService {
       final f = await resolveFile(d);
       if (f != null && await f.exists()) {
         try {
-          json['contentBase64'] = base64Encode(await f.readAsBytes());
+          json['contentBase64'] =
+              base64Encode(await CryptoService.decryptBytes(await f.readAsBytes()));
         } catch (_) {
           json['contentMissing'] = true;
         }
@@ -270,7 +363,9 @@ class DocumentService {
         if (b64 != null && b64.isNotEmpty) {
           final target = await _resolveRelative(doc.relativePath);
           await target.parent.create(recursive: true);
-          await target.writeAsBytes(base64Decode(b64), flush: true);
+          await target.writeAsBytes(
+              await CryptoService.encryptBytes(base64Decode(b64)),
+              flush: true);
         }
         n++;
       } catch (_) {

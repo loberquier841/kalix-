@@ -29,7 +29,7 @@ Constats issus de la lecture du code le 2026-12-06 (commit `8b39e8d`).
 | S9 | Info | `apps/web` : next-auth + bcrypt + middleware : surface serveur inutile pour un site vitrine. |
 | S10 | Moyenne | **Notifications en clair** dans `SharedPreferences` (constaté le 2026-12-16). <br>**CORRIGÉ le 2026-12-16 (non commité)** : chiffrées via `CryptoService`, anciennes entrées chiffrées à la première lecture. Tests : `notification_rules_month_test.dart`. |
 | S11 | Moyenne | **Conversations IA en clair** (titres et messages, tables `ai_conversations` / `ai_messages`, constaté le 2026-12-16). <br>**CORRIGÉ le 2026-12-16 (non commité)** : chiffrées via `CryptoService`, lignes existantes chiffrées à la première lecture. Tests : `ai_conversation_service_test.dart`. Les anciennes valeurs peuvent subsister dans les pages libres du fichier SQLite ou d'anciennes copies. |
-| S12 | Moyenne | **Justificatifs non chiffrés** (constaté le 2026-12-26) : les images et PDF joints sont copiés tels quels dans `kalix_attachments/`. À chiffrer (avec migration testée des fichiers existants). |
+| S12 | ~~Moyenne~~ | **Corrigé le 2026-12-26 (Lot 23).** Les justificatifs (images, PDF) sont chiffrés au repos (AES-256-GCM, en-tête `KXB1`, même clé que la base) ; les fichiers déjà présents en clair sont chiffrés sur place au prochain démarrage (`document_service_test.dart`). Ouverts hors de l'app, ils sont illisibles. |
 
 ## Précisions du 2026-12-26
 - **S3 en pratique** : une personne qui copie le fichier `.db` ne lit ni montants ni libellés, mais voit combien de lignes existent et comment elles sont liées. Résolu seulement par SQLCipher ([étude](docs/SQLCIPHER_STUDY.md), non implémenté).
@@ -46,6 +46,17 @@ Constats issus de la lecture du code le 2026-12-06 (commit `8b39e8d`).
 - Android : captures d'écran bloquées dans toute l'app (`FLAG_SECURE`), non vérifié sur téléphone.
 - Journal chiffré des déverrouillages, alerte après 3 codes faux en 2 minutes.
 - Masquage des montants par profil (affichage seulement). KALIX n'envoie aucune notification système : rien n'apparaît sur l'écran de verrouillage.
+- Justificatifs chiffrés au repos (Lot 23). Un export CSV redemande le code avant d'être généré (`transactions_page.dart`). Les tickets scannés (copies temporaires) sont effacés après l'import, jamais un fichier choisi par la personne.
+
+## Ce que KALIX écrit sur le disque (inventaire, Lot 23)
+| Écriture | Emplacement | Au repos |
+|---|---|---|
+| Base SQLite | dossier de données de l'app | champs sensibles chiffrés (`tena1:`) ; fichier `.db` non chiffré en lui-même |
+| Justificatifs | `kalix_attachments/<profil>/` | **chiffrés** (`KXB1`, depuis le Lot 23) |
+| Sauvegardes locales/portables | dossier choisi | chiffrées (AES-GCM ; portable : Argon2id) |
+| Ticket scanné (temporaire) | cache système | effacé dès l'import terminé |
+| Export CSV | chemin choisi par la personne | en clair, mais seulement après ressaisie du code |
+| Copie pour « Ouvrir » un justificatif | `cache/kalix_open/` | en clair, transitoire, remplacée à chaque ouverture |
 
 ## Pas fait
 Épinglage de certificat (la banque passe par le serveur : à concevoir avec lui), détection root/jailbreak, attestation d'intégrité, obfuscation Dart (`--obfuscate --split-debug-info` au moment de la release), KDF Argon2id pour le PIN et mot de passe long (DEC-043).

@@ -50,7 +50,7 @@ class _TransactionDocumentsPageState extends State<TransactionDocumentsPage> {
       final files = await openFiles(acceptedTypeGroups: const [typeGroup]);
       if (files.isEmpty) return;
       for (final xf in files) {
-        await DocumentService.importFile(transactionId: widget.transaction.id, source: File(xf.path), displayName: xf.name, userId: AppScope.activeUserId);
+        await DocumentService.importFile(transactionId: widget.transaction.id, source: File(xf.path), displayName: xf.name, userId: AppScope.activeUserId, deleteSourceIfTemporary: true);
       }
       await _load();
       if (mounted) tenaShowSnack(context, '${files.length} justificatif(s) ajouté(s) localement.');
@@ -78,9 +78,9 @@ class _TransactionDocumentsPageState extends State<TransactionDocumentsPage> {
   }
 
   Future<void> _preview(TransactionDocument d) async {
-    final f = await DocumentService.resolveFile(d);
+    final bytes = await DocumentService.readBytes(d);
     if (!mounted) return;
-    if (f == null) {
+    if (bytes == null) {
       await showDialog<void>(context: context, builder: (c)=>AlertDialog(title: const Text('Fichier manquant'), content: Text('Le fichier local est introuvable/corrompu.\nRelatif: ${d.relativePath}'), actions: [FilledButton(onPressed: ()=>Navigator.pop(c), child: const Text('Fermer'))]));
       return;
     }
@@ -89,7 +89,7 @@ class _TransactionDocumentsPageState extends State<TransactionDocumentsPage> {
     final desktop = PlatformInfo.isWindows || PlatformInfo.isMacOS || PlatformInfo.isLinux;
     await showDialog<void>(context: context, builder: (c)=>AlertDialog(
       title: Text(d.fileName, maxLines: 1, overflow: TextOverflow.ellipsis),
-      content: SizedBox(width: 520, child: isImage ? Image.file(f, fit: BoxFit.contain, errorBuilder: (_, _, _) => const Text('Aperçu image impossible (fichier invalide).'))
+      content: SizedBox(width: 520, child: isImage ? Image.memory(bytes, fit: BoxFit.contain, errorBuilder: (_, _, _) => const Text('Aperçu image impossible (fichier invalide).'))
         : Text(isPdf ? 'PDF stocké localement (conservé/restaurable).\nRelatif: ${d.relativePath}\nTaille: ${d.sizeBytes} o\nSHA-256: ${d.sha256 ?? '—'}' : 'Type: ${d.mimeType}\nTaille: ${d.sizeBytes} o\nRelatif: ${d.relativePath}')),
       actions: [
         if (desktop)

@@ -4,6 +4,8 @@ Format : date — description. Les versions publiées seront ajoutées avec leur
 
 ## 2026-12-26 — Comptes, identité et accès (plan « Jour 1 »)
 
+- Justificatifs chiffrés au repos ; tickets scannés temporaires effacés après import.
+- Questionnaire d'accueil complet : 5 étapes, réglages rapides, thème et couleur en direct, versionnage.
 - Menus « Famille » et « Entreprise » retirés ; raccourci « Sauvegardes » corrigé (il ouvrait le compte).
 - PIN haché avec Argon2id ; mot de passe long possible depuis Sécurité.
 - Profils : suppression avec purge, icône, PIN propre à chaque profil.

@@ -134,3 +134,10 @@ Environnement : Flutter 3.47.7, Dart 3.13.5, macOS 27.2, M2.
 
 ## Client de compte (2026-12-12)
 `flutter analyze` : 0 erreur ; `flutter test` : 401 réussis (dont chiffrement et clé de secours). Essai complet **client Dart ↔ vraie API (Node + SQLite)** réussi avec `KALIX_CLOUD_TEST_URL=http://localhost:8787` (inscription, doublon refusé, envoi/récupération, conflit, appareils, mot de passe perdu via clé de secours, suppression). **Non vérifié** : affichage de la page « Compte KALIX » dans le navigateur (clics sur le canevas Flutter non fiables dans l'outil d'essai), D1 réel, téléphone réel.
+
+## Jour 1 — reprise (2026-12-26)
+- `flutter analyze` : **0 erreur** (infos seulement + 1 warning préexistant `_rollback` dans `lib/core/module_registry.dart`, fichier non touché).
+- `flutter test -j 1` : **616 réussis, 1 ignoré, 0 échec.**
+- `flutter test` (parallèle par défaut) : fait apparaître une course connue de `sqflite_common_ffi` (isolate FFI de base partagé par le processus) — quelques tests widget tombent par intermittence avec « This database has already been closed ». Reproductible avec des fichiers de test non modifiés aujourd'hui et aux bases pourtant isolées ; ce n'est pas un défaut du code applicatif. **Lancer la suite en série : `flutter test -j 1`.**
+- Couvre : questionnaire d'accueil (Lot 4), PIN/mot de passe Argon2id (Lot 21, `security_service_test.dart`), justificatifs chiffrés au repos + effacement des tickets temporaires (Lot 23, `document_service_test.dart`).
+- **Non testé sur appareil** : biométrie, blocage de capture Android, verrouillage par inactivité, rendu du questionnaire sur mobile/desktop réels.

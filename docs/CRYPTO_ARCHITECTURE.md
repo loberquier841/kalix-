@@ -27,4 +27,4 @@
 | Réinitialiser le mot de passe d'un tiers avec son seul email | pas de parcours par email dans l'app ; la route `/api/recover` du serveur exige la clé de secours (non re-testée ce jour) |
 | Hameçonnage « donnez votre PIN » | l'app ne demande le PIN que pour déverrouiller, changer de profil ou confirmer une action ; écran « Attention aux arnaques » dans Sécurité |
 | Extraction de la clé depuis la mémoire d'un appareil compromis | **non testé** ; non couvert |
-| Lire un justificatif joint directement sur le disque | **réussit** : voir SECURITY.md S12 |
+| Lire un justificatif joint directement sur le disque | bloqué depuis le Lot 23 (chiffré AES-GCM, en-tête `KXB1`) |

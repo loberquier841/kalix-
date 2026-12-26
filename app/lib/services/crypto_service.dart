@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
 import 'package:meta/meta.dart';
@@ -180,6 +181,49 @@ class CryptoService {
   }
 
   static bool _isEncrypted(String value) => value.startsWith(_marker);
+
+  /// En-tête des fichiers chiffrés (justificatifs). Un fichier sans cet en-tête
+  /// est un fichier d'avant le chiffrement : il est renvoyé tel quel, pour une
+  /// migration progressive et sans perte.
+  static const List<int> _fileMagic = [0x4B, 0x58, 0x42, 0x31, 0x00]; // KXB1\0
+
+  static bool isEncryptedBytes(List<int> data) {
+    if (data.length < _fileMagic.length) return false;
+    for (var i = 0; i < _fileMagic.length; i++) {
+      if (data[i] != _fileMagic[i]) return false;
+    }
+    return true;
+  }
+
+  /// Chiffre un contenu binaire (AES-GCM, même clé que la base). Idempotent :
+  /// un contenu déjà chiffré est renvoyé inchangé.
+  static Future<Uint8List> encryptBytes(List<int> data) async {
+    if (isEncryptedBytes(data)) return Uint8List.fromList(data);
+    final keyBase64 = await _masterKey();
+    final box = await _algorithm.encrypt(
+      data,
+      secretKey: SecretKey(base64Decode(keyBase64)),
+    );
+    return Uint8List.fromList([..._fileMagic, ...box.concatenation()]);
+  }
+
+  /// Déchiffre un contenu binaire. Un contenu sans en-tête (ancien fichier en
+  /// clair) est renvoyé tel quel.
+  static Future<Uint8List> decryptBytes(List<int> data) async {
+    if (!isEncryptedBytes(data)) return Uint8List.fromList(data);
+    final keyBase64 = await _masterKey();
+    final payload = data.sublist(_fileMagic.length);
+    final box = SecretBox.fromConcatenation(
+      payload,
+      nonceLength: _algorithm.nonceLength,
+      macLength: _algorithm.macAlgorithm.macLength,
+    );
+    final clear = await _algorithm.decrypt(
+      box,
+      secretKey: SecretKey(base64Decode(keyBase64)),
+    );
+    return Uint8List.fromList(clear);
+  }
 
   /// Chiffre une valeur. Les valeurs déjà chiffrées sont renvoyées telles
   /// quelles pour rendre l'opération idempotente.

@@ -78,7 +78,7 @@ class _HealthCenterPageState extends State<HealthCenterPage> {
                                 const SizedBox(height: 4),
                                 Text(
                                   _report!.databaseMessage,
-                                  style: const TextStyle(color: TenaColors.textSecondary, fontSize: 13),
+                                  style: TextStyle(color: TenaColors.textSecondary, fontSize: 13),
                                 ),
                               ],
                             ),

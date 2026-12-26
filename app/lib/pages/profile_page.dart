@@ -589,7 +589,7 @@ class _ProfilePageState extends State<ProfilePage> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text('Apparence & accessibilité', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
-              const Text('Préférences locales (appareil). Thème premium noir/blanc/or.', style: TextStyle(color: TenaColors.textSecondary, fontSize: 12)),
+              Text('Préférences locales (appareil). Thème premium noir/blanc/or.', style: TextStyle(color: TenaColors.textSecondary, fontSize: 12)),
               const SizedBox(height: 12),
               DropdownButtonFormField<ThemeMode>(
                 initialValue: a.themeMode,
@@ -604,7 +604,7 @@ class _ProfilePageState extends State<ProfilePage> {
               const SizedBox(height: 10),
               Row(children: [
                 const Expanded(child: Text('Taille du texte')),
-                Text('${(a.textScale*100).round()}%', style: const TextStyle(color: TenaColors.textSecondary)),
+                Text('${(a.textScale*100).round()}%', style: TextStyle(color: TenaColors.textSecondary)),
               ]),
               Slider(min: 0.85, max: 1.35, divisions: 10, value: a.textScale, onChanged: a.setTextScale),
               SwitchListTile.adaptive(

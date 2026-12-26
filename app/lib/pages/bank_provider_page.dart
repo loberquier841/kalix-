@@ -120,7 +120,7 @@ class _BankProviderPageState extends State<BankProviderPage> {
                       children: [
                         Text(
                           entry.displayName,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
                             color: TenaColors.textPrimary,
@@ -156,7 +156,7 @@ class _BankProviderPageState extends State<BankProviderPage> {
                               color: TenaColors.textTertiary.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(6),
                             ),
-                            child: const Text(
+                            child: Text(
                               'En préparation',
                               style: TextStyle(
                                 fontSize: 10,
@@ -170,7 +170,7 @@ class _BankProviderPageState extends State<BankProviderPage> {
                     const SizedBox(height: TenaSpacing.xs),
                     Text(
                       entry.supportedCountries.join(', '),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         color: TenaColors.textSecondary,
                       ),
@@ -189,7 +189,7 @@ class _BankProviderPageState extends State<BankProviderPage> {
           const SizedBox(height: TenaSpacing.sm),
           Text(
             _providerDescription(entry),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12.5,
               color: TenaColors.textSecondary,
               height: 1.4,
@@ -201,7 +201,7 @@ class _BankProviderPageState extends State<BankProviderPage> {
               'Ce fournisseur est déclaré mais son connecteur distant n’est '
               'pas encore branché dans KALIX. Aucun secret n’est stocké en '
               'attente.',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 fontStyle: FontStyle.italic,
                 color: TenaColors.textTertiary,
@@ -280,7 +280,7 @@ class _BankProviderPageState extends State<BankProviderPage> {
                     style: TenaLabels.title.copyWith(fontSize: 16),
                   ),
                   const SizedBox(height: TenaSpacing.md),
-                  const Text(
+                  Text(
                     'Indiquez l’URL HTTPS du service GoCardless que vous '
                     'hébergez. Aucun identifiant bancaire ni clé API n’est '
                     'saisi ici : ils restent sur votre connecteur.',

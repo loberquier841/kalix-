@@ -130,7 +130,7 @@ class FinanceChart extends StatelessWidget {
                         child: Text(
                           tenaMoneyCompact(value),
                           textAlign: TextAlign.right,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: TenaColors.textTertiary,
                             fontSize: 10.5,
                           ),
@@ -166,7 +166,7 @@ class FinanceChart extends StatelessWidget {
                         padding: const EdgeInsets.only(top: 8),
                         child: Text(
                           labels[index],
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: TenaColors.textTertiary,
                             fontSize: 10.5,
                           ),
@@ -181,7 +181,7 @@ class FinanceChart extends StatelessWidget {
                 enabled: true,
                 touchTooltipData: LineTouchTooltipData(
                   getTooltipColor: (_) => TenaColors.surfaceRaised,
-                  tooltipBorder: const BorderSide(color: TenaColors.border),
+                  tooltipBorder: BorderSide(color: TenaColors.border),
                   // L'infobulle affiche les deux séries du jour survolé :
                   // comparer revenus et dépenses du même jour est l'usage
                   // principal du graphique.
@@ -204,7 +204,7 @@ class FinanceChart extends StatelessWidget {
                     return [
                       LineTooltipItem(
                         label,
-                        const TextStyle(
+                        TextStyle(
                           color: TenaColors.textSecondary,
                           fontWeight: FontWeight.w600,
                           fontSize: 12,
@@ -331,7 +331,7 @@ class _Legend extends StatelessWidget {
         const SizedBox(width: TenaSpacing.sm),
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12.5,
             fontWeight: FontWeight.w600,
             color: TenaColors.textSecondary,

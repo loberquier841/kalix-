@@ -167,6 +167,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
   int _step = 0;
   String? _goal;
   bool _biometric = false;
+  bool _usePassword = false;
   bool _canBiometric = false;
   bool _remoteAi = false;
   bool _saving = false;
@@ -216,6 +217,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
     super.dispose();
   }
 
+  bool get _secretOk => _usePassword
+      ? SecurityService.isValidPassword(_pin.text)
+      : SecurityService.isValidPin(_pin.text);
+
   String? _validate() {
     String? check(TextEditingController c, String what, {bool negative = false}) {
       if (c.text.trim().isEmpty) return null;
@@ -227,10 +232,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
     }
 
     return switch (_steps[_step]) {
-      'settings' =>
-        _pin.text.isEmpty || SecurityService.isValidPin(_pin.text)
-            ? null
-            : 'Le PIN fait 4 à 8 chiffres. Tu peux aussi laisser vide.',
+      'settings' => _pin.text.isEmpty || _secretOk
+          ? null
+          : _usePassword
+              ? '10 caractères au moins, avec majuscule, minuscule et chiffre.'
+              : 'Le PIN fait 4 à 8 chiffres. Tu peux aussi laisser vide.',
       'accounts' => check(_balance, 'Solde', negative: true) ??
           check(_salary, 'Salaire') ??
           check(_budget, 'Plafond'),
@@ -513,26 +519,51 @@ class _OnboardingPageState extends State<OnboardingPage> {
         'Tout est modifiable plus tard — rien n’est figé.',
         [
           _block('Sécurité'),
+          SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment(value: false, label: Text('PIN')),
+              ButtonSegment(value: true, label: Text('Mot de passe')),
+            ],
+            selected: {_usePassword},
+            onSelectionChanged: (v) => setState(() {
+              _usePassword = v.single;
+              _biometric = false;
+              _error = null;
+              _pin.clear();
+            }),
+          ),
+          const SizedBox(height: 10),
           TextField(
+            key: ValueKey(_usePassword),
             controller: _pin,
             obscureText: true,
-            keyboardType: TextInputType.number,
-            maxLength: SecurityService.maxPinLength,
+            keyboardType: _usePassword
+                ? TextInputType.visiblePassword
+                : TextInputType.number,
+            maxLength: _usePassword
+                ? SecurityService.maxSecretLength
+                : SecurityService.maxPinLength,
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
-              labelText: 'Code PIN (4 à 8 chiffres)',
-              helperText: 'Activable à tout moment dans Sécurité.',
+            decoration: InputDecoration(
+              labelText: _usePassword
+                  ? 'Mot de passe recommandé (10 caractères+)'
+                  : 'Code PIN (4 à 8 chiffres)',
+              helperText: _usePassword && _secretOk
+                  ? 'Solidité : ${SecurityService.passwordStrength(_pin.text)}'
+                  : 'Demandé à chaque ouverture. Activable à tout moment '
+                      'dans Sécurité.',
+              helperMaxLines: 2,
               counterText: '',
-              border: OutlineInputBorder(),
+              border: const OutlineInputBorder(),
             ),
           ),
           if (_canBiometric)
             SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
               title: const Text('Activer Face ID / l’empreinte'),
-              subtitle: const Text('Le PIN reste la solution de secours.'),
+              subtitle: const Text('Le code reste la solution de secours.'),
               value: _biometric,
-              onChanged: SecurityService.isValidPin(_pin.text)
+              onChanged: _secretOk
                   ? (on) async {
                       final ok = !on ||
                           await SecurityService().authenticateBiometric();

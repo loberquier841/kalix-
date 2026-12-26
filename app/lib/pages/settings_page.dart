@@ -209,7 +209,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                   ),
                   const SizedBox(height: TenaSpacing.xs),
-                  const Text(
+                  Text(
                     'Tes données restent sur cet appareil, sauf si tu actives '
                     'toi-même une fonction en ligne ou un transfert.',
                     style: TextStyle(
@@ -303,7 +303,7 @@ class _SettingsPageState extends State<SettingsPage> {
         const SizedBox(height: 2),
         Text(
           subtitle,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12.5,
             color: TenaColors.textSecondary,
           ),
@@ -324,7 +324,7 @@ class _SettingsPageState extends State<SettingsPage> {
             style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
           ),
           const SizedBox(height: TenaSpacing.xs),
-          const Text(
+          Text(
             'Sombre par défaut, clair pour les environnements lumineux.',
             style: TextStyle(fontSize: 12.5, color: TenaColors.textSecondary),
           ),
@@ -398,7 +398,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
             ],
           ),
-          const Text(
+          Text(
             'Désactive les transitions et les animations non essentielles.',
             style: TextStyle(fontSize: 12.5, color: TenaColors.textSecondary),
           ),
@@ -473,7 +473,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     'reprise de l’application.'
                 : 'Configure un code PIN ou la biométrie pour empêcher '
                     'l’accès aux données si l’appareil est déverrouillé.',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12.5,
               color: TenaColors.textSecondary,
               height: 1.4,
@@ -589,7 +589,7 @@ class _SettingsPageState extends State<SettingsPage> {
             style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
           ),
           const SizedBox(height: TenaSpacing.xs),
-          const Text(
+          Text(
             'Les montants, libellés et autres champs sensibles sont chiffrés ; '
             'le fichier de base ne l’est pas en entier. Le dossier de support '
             'reçoit les documents, exports et sauvegardes locales.',
@@ -617,7 +617,7 @@ class _SettingsPageState extends State<SettingsPage> {
             style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
           ),
           const SizedBox(height: TenaSpacing.xs),
-          const Text(
+          Text(
             'Crée une copie chiffrée locale ou portable (protégée par une '
             'phrase de passe), et restaure-la en cas de besoin.',
             style: TextStyle(
@@ -681,7 +681,7 @@ class _SettingsPageState extends State<SettingsPage> {
             const SizedBox(width: TenaSpacing.sm),
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
                 color: TenaColors.textSecondary,
@@ -700,7 +700,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           child: SelectableText(
             path ?? 'Indisponible sur cette plateforme.',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               color: TenaColors.textSecondary,
               fontFamily: 'monospace',
@@ -738,8 +738,8 @@ class _SettingsPageState extends State<SettingsPage> {
       label: Text(label),
       onPressed: onPressed,
       backgroundColor: TenaColors.surfaceRaised,
-      side: const BorderSide(color: TenaColors.border),
-      labelStyle: const TextStyle(
+      side: BorderSide(color: TenaColors.border),
+      labelStyle: TextStyle(
         fontSize: 12.5,
         color: TenaColors.textPrimary,
       ),
@@ -807,7 +807,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 'Le paiement en ligne n’est pas configuré sur cette '
                     'installation. Aucun abonnement n’est simulé ni facturé.',
             },
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12.5,
               color: TenaColors.textSecondary,
               height: 1.4,
@@ -870,7 +870,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                   Text(
                     'Version $tenaVersionLabel',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12.5,
                       color: TenaColors.textSecondary,
                     ),
@@ -880,7 +880,7 @@ class _SettingsPageState extends State<SettingsPage> {
             ],
           ),
           const SizedBox(height: TenaSpacing.md),
-          const Text(
+          Text(
             'Application de gestion financière personnelle, locale et hors '
             'ligne. Les montants sont stockés en centimes entiers et les '
             'données sensibles sont chiffrées au repos.',
@@ -912,7 +912,7 @@ class _SettingsPageState extends State<SettingsPage> {
             ],
           ),
           const SizedBox(height: TenaSpacing.sm),
-          const Text(
+          Text(
             'Le diagnostic copié ne contient aucun montant, transaction ou '
             'donnée personnelle.',
             style: TextStyle(fontSize: 11.5, color: TenaColors.textTertiary),

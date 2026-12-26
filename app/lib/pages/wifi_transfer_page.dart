@@ -93,7 +93,7 @@ class _WifiTransferPageState extends State<WifiTransferPage> {
       body: ListView(
         padding: const EdgeInsets.all(TenaSpacing.lg),
         children: [
-          const Text(
+          Text(
             'Copie tes données d’un appareil à l’autre, sur le même Wi-Fi. '
             'Elles voyagent chiffrées. Ce qui existe déjà sur l’appareil qui '
             'reçoit n’est pas écrasé.',
@@ -124,7 +124,7 @@ class _WifiTransferPageState extends State<WifiTransferPage> {
                       style: const TextStyle(
                           fontSize: 24, fontWeight: FontWeight.w700)),
                   const SizedBox(height: TenaSpacing.md),
-                  const Text(
+                  Text(
                     'Garde cet écran ouvert. Valable 5 minutes, une seule fois.',
                     style: TextStyle(color: TenaColors.textSecondary),
                   ),

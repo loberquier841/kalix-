@@ -547,7 +547,7 @@ class _StatisticsPageState extends State<StatisticsPage> with SingleTickerProvid
     );
 
     if (projection.status == ProjectionStatus.noData) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.symmetric(vertical: TenaSpacing.md),
         child: Text(
           'Ce mois n\'a pas encore commencé : aucune prévision ne peut être '
@@ -583,7 +583,7 @@ class _StatisticsPageState extends State<StatisticsPage> with SingleTickerProvid
               : 'Extrapolation sur la base de la moyenne journalière des '
                   '${projection.elapsedDays} jours écoulés. Estimation '
                   ' indicative, non contractuelle.',
-          style: const TextStyle(fontSize: 11, color: TenaColors.textTertiary),
+          style: TextStyle(fontSize: 11, color: TenaColors.textTertiary),
         ),
       ],
     );

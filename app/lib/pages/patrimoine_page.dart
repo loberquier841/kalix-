@@ -259,7 +259,7 @@ class _EntryTile extends StatelessWidget {
                         entry.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 15,
                           color: TenaColors.textPrimary,
@@ -268,7 +268,7 @@ class _EntryTile extends StatelessWidget {
                     ),
                     if (entry.archived) ...[
                       const SizedBox(width: TenaSpacing.sm),
-                      const Text(
+                      Text(
                         'archivée',
                         style: TextStyle(fontSize: 11, color: TenaColors.textTertiary),
                       ),
@@ -284,7 +284,7 @@ class _EntryTile extends StatelessWidget {
                   ].join(' · '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
                     color: TenaColors.textSecondary,
                   ),

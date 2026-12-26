@@ -11,6 +11,9 @@ class TenaColors {
   /// Couleur choisie dans les réglages ; `null` = doré d'origine.
   static Color? accent;
 
+  /// Vrai quand le thème clair est affiché : fonds et textes s'inversent.
+  static bool light = false;
+
   const TenaColors._();
 
   /// Or principal : couleur d'accent, réservée aux éléments qui méritent
@@ -18,31 +21,33 @@ class TenaColors {
   static Color get gold => accent ?? const Color(0xFFD4AF37);
 
   /// Or éclairci, utilisé sur fond sombre pour rester lisible.
-  static Color get goldLight => accent == null ? const Color(0xFFE8CC6A) : Color.lerp(accent, Colors.white, 0.35)!;
+  static Color get goldLight => light
+      ? Color.lerp(gold, Colors.black, 0.35)!
+      : Color.lerp(gold, Colors.white, 0.35)!;
 
   /// Or discret, pour les fonds et bordures sans trop de poids visuel.
   static Color get goldMuted => accent == null ? const Color(0xFF8A7434) : Color.lerp(accent, Colors.black, 0.4)!;
 
   /// Fond le plus profond (écrans, app bar).
-  static const Color background = Color(0xFF09090B);
+  static Color get background => Color(light ? 0xFFF7F7F8 : 0xFF09090B);
 
   /// Fond de carte.
-  static const Color surface = Color(0xFF141416);
+  static Color get surface => Color(light ? 0xFFFFFFFF : 0xFF141416);
 
   /// Fond légèrement élevé (champs, tuiles).
-  static const Color surfaceRaised = Color(0xFF1C1C20);
+  static Color get surfaceRaised => Color(light ? 0xFFF0F0F2 : 0xFF1C1C20);
 
   /// Bordure standard.
-  static const Color border = Color(0xFF2A2A30);
+  static Color get border => Color(light ? 0xFFE1E1E6 : 0xFF2A2A30);
 
   /// Texte principal.
-  static const Color textPrimary = Color(0xFFF5F5F7);
+  static Color get textPrimary => Color(light ? 0xFF17171B : 0xFFF5F5F7);
 
   /// Texte secondaire.
-  static const Color textSecondary = Color(0xFFA0A0AB);
+  static Color get textSecondary => Color(light ? 0xFF5A5A66 : 0xFFA0A0AB);
 
   /// Texte discret (légendes, axes).
-  static const Color textTertiary = Color(0xFF6E6E7A);
+  static Color get textTertiary => Color(light ? 0xFF6E6E7A : 0xFF6E6E7A);
 
   /// Revenus et validations.
   static const Color success = Color(0xFF4ADE80);
@@ -57,7 +62,12 @@ class TenaColors {
   static const Color info = Color(0xFF60A5FA);
 
   /// Or dégradé des cartes mises en avant (solde, bouton IA).
-  static const List<Color> goldGradient = [Color(0xFF3A2F12), Color(0xFF241C08)];
+  static List<Color> get goldGradient => light
+      ? [
+          Color.lerp(gold, Colors.white, 0.82)!,
+          Color.lerp(gold, Colors.white, 0.92)!
+        ]
+      : const [Color(0xFF3A2F12), Color(0xFF241C08)];
 
   static const LinearGradient goldSheen = LinearGradient(
     begin: Alignment.topLeft,
@@ -125,14 +135,14 @@ class TenaShadows {
 class TenaLabels {
   const TenaLabels._();
 
-  static const TextStyle overline = TextStyle(
+  static TextStyle get overline => TextStyle(
     fontSize: 11,
     letterSpacing: 1.3,
     fontWeight: FontWeight.w700,
     color: TenaColors.textTertiary,
   );
 
-  static const TextStyle title = TextStyle(
+  static TextStyle get title => TextStyle(
     fontSize: 19,
     fontWeight: FontWeight.w700,
     color: TenaColors.textPrimary,
@@ -140,20 +150,20 @@ class TenaLabels {
   );
 
   /// Titre de section de second niveau (sous-titres d'écran).
-  static const TextStyle titleLarge = TextStyle(
+  static TextStyle get titleLarge => TextStyle(
     fontSize: 17,
     fontWeight: FontWeight.w700,
     color: TenaColors.textPrimary,
     letterSpacing: -0.2,
   );
 
-  static const TextStyle subtitle = TextStyle(
+  static TextStyle get subtitle => TextStyle(
     fontSize: 13.5,
     color: TenaColors.textSecondary,
     height: 1.35,
   );
 
-  static const TextStyle body = TextStyle(
+  static TextStyle get body => TextStyle(
     fontSize: 13,
     color: TenaColors.textPrimary,
     height: 1.35,

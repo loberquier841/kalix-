@@ -256,7 +256,7 @@ class _TenaQuickTransactionSheetState extends State<TenaQuickTransactionSheet>
       child: Padding(
         padding: EdgeInsets.only(bottom: keyboardOpen ? insets : 0),
         child: Container(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: TenaColors.surface,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
             border: Border(
@@ -310,7 +310,7 @@ class _TenaQuickTransactionSheetState extends State<TenaQuickTransactionSheet>
       child: SegmentedButton<TransactionType>(
         style: ButtonStyle(
           visualDensity: VisualDensity.comfortable,
-          side: const WidgetStatePropertyAll(
+          side: WidgetStatePropertyAll(
             BorderSide(color: TenaColors.border),
           ),
           backgroundColor: WidgetStateProperty.resolveWith((states) {
@@ -387,7 +387,7 @@ class _TenaQuickTransactionSheetState extends State<TenaQuickTransactionSheet>
             IconButton(
               tooltip: 'Effacer',
               onPressed: _clearAll,
-              icon: const Icon(
+              icon: Icon(
                 Icons.backspace_outlined,
                 size: 20,
                 color: TenaColors.textSecondary,
@@ -400,7 +400,7 @@ class _TenaQuickTransactionSheetState extends State<TenaQuickTransactionSheet>
 
   Widget _categorySelector() {
     if (_categories.isEmpty) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.symmetric(horizontal: TenaSpacing.lg),
         child: Row(
           children: [
@@ -482,25 +482,25 @@ class _TenaQuickTransactionSheetState extends State<TenaQuickTransactionSheet>
         textInputAction: TextInputAction.done,
         decoration: InputDecoration(
           hintText: 'Description (ex. Courses Carrefour)',
-          hintStyle: const TextStyle(
+          hintStyle: TextStyle(
             color: TenaColors.textTertiary,
             fontSize: 13.5,
           ),
           filled: true,
           fillColor: TenaColors.surfaceRaised,
           isDense: true,
-          prefixIcon: const Icon(
+          prefixIcon: Icon(
             Icons.edit_outlined,
             size: 17,
             color: TenaColors.textTertiary,
           ),
           border: OutlineInputBorder(
             borderRadius: TenaRadius.md,
-            borderSide: const BorderSide(color: TenaColors.border),
+            borderSide: BorderSide(color: TenaColors.border),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: TenaRadius.md,
-            borderSide: const BorderSide(color: TenaColors.border),
+            borderSide: BorderSide(color: TenaColors.border),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: TenaRadius.md,
@@ -509,7 +509,7 @@ class _TenaQuickTransactionSheetState extends State<TenaQuickTransactionSheet>
             ),
           ),
         ),
-        style: const TextStyle(fontSize: 14, color: TenaColors.textPrimary),
+        style: TextStyle(fontSize: 14, color: TenaColors.textPrimary),
       ),
     );
   }
@@ -545,18 +545,18 @@ class _TenaQuickTransactionSheetState extends State<TenaQuickTransactionSheet>
       ),
       child: Row(
         children: [
-          const Icon(
+          Icon(
             Icons.calendar_today_rounded,
             size: 15,
             color: TenaColors.textTertiary,
           ),
           const SizedBox(width: TenaSpacing.sm),
-          const Text('DATE : ', style: TenaLabels.overline),
+          Text('DATE : ', style: TenaLabels.overline),
           Flexible(
             child: Text(
               label,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
                 color: TenaColors.textPrimary,
@@ -578,7 +578,7 @@ class _TenaQuickTransactionSheetState extends State<TenaQuickTransactionSheet>
           IconButton(
             tooltip: 'Changer la date',
             onPressed: _chooseDate,
-            icon: const Icon(
+            icon: Icon(
               Icons.date_range_rounded,
               size: 18,
               color: TenaColors.textSecondary,
@@ -649,7 +649,7 @@ class _TenaQuickTransactionSheetState extends State<TenaQuickTransactionSheet>
                         onLongPress: _clearAll,
                         onTap: _backspace,
                         borderRadius: TenaRadius.md,
-                        child: const Center(
+                        child: Center(
                           child: Icon(
                             Icons.backspace_outlined,
                             color: TenaColors.textSecondary,
@@ -734,7 +734,7 @@ class _KeyCap extends StatelessWidget {
         child: Center(
           child: Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w600,
               color: TenaColors.textPrimary,
@@ -758,7 +758,7 @@ void tenaShowSnack(BuildContext context, String message) {
         shape: RoundedRectangleBorder(borderRadius: TenaRadius.md),
         content: Text(
           message,
-          style: const TextStyle(color: TenaColors.textPrimary, fontSize: 13.5),
+          style: TextStyle(color: TenaColors.textPrimary, fontSize: 13.5),
         ),
       ),
     );

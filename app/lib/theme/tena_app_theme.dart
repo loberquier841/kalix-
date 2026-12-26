@@ -209,7 +209,10 @@ ThemeData buildTenaLightTheme() {
   const textSecondary = Color(0xFF5A5A66);
   const textTertiary = Color(0xFF8A8A96);
   final scheme = ColorScheme.light(
-    primary: Color(0xFF9A7B1F), // or plus lisible sur fond clair
+    // Accent assombri : lisible sur fond clair.
+    primary: TenaColors.accent == null
+        ? const Color(0xFF9A7B1F)
+        : Color.lerp(TenaColors.accent, Colors.black, 0.25)!,
     onPrimary: Colors.white,
     primaryContainer: Color(0xFFF3E6B8),
     onPrimaryContainer: Color(0xFF2A2108),
@@ -388,7 +391,7 @@ ThemeData _applyComponents(ThemeData base, ColorScheme scheme,
     ),
     progressIndicatorTheme:
         ProgressIndicatorThemeData(color: focus, linearTrackColor: track),
-    textTheme: TextTheme(
+    textTheme: base.textTheme.merge(TextTheme(
       headlineSmall: TextStyle(
           fontWeight: FontWeight.w700,
           letterSpacing: -0.3,
@@ -400,6 +403,6 @@ ThemeData _applyComponents(ThemeData base, ColorScheme scheme,
       bodyMedium: TextStyle(color: textSecondary, height: 1.4),
       bodySmall: TextStyle(color: textTertiary),
       labelLarge: const TextStyle(fontWeight: FontWeight.w600),
-    ),
+    )),
   );
 }

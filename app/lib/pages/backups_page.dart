@@ -379,7 +379,7 @@ class _BackupsPageState extends State<BackupsPage> {
                 const Text('Sauvegarde / restauration locale',
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   '100% local/offline. Chiffrement local (keystore) ou export portable par phrase de passe '
                   '(Argon2id/PBKDF2 + AES-GCM). Aucune clé/phrase stockée en clair. '
                   'Validation + empreinte avant restauration, sauvegarde de secours automatique, aucun écrasement silencieux.',
@@ -412,7 +412,7 @@ class _BackupsPageState extends State<BackupsPage> {
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
                   : _files.isEmpty
-                      ? const Center(
+                      ? Center(
                           child: Text('Aucune sauvegarde (.tenabackup) dans ce dossier.',
                               style: TextStyle(color: TenaColors.textSecondary)))
                       : ListView.separated(
@@ -426,7 +426,7 @@ class _BackupsPageState extends State<BackupsPage> {
                                 leading: Icon(Icons.description_outlined, color: TenaColors.gold),
                                 title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
                                 subtitle: Text(f.path, maxLines: 1, overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 11, color: TenaColors.textTertiary)),
+                                    style: TextStyle(fontSize: 11, color: TenaColors.textTertiary)),
                                 trailing: Wrap(spacing: 4, children: [
                                   IconButton(tooltip: 'Aperçu / valider', icon: const Icon(Icons.visibility_outlined), onPressed: _busy ? null : () => _inspect(f)),
                                   IconButton(tooltip: 'Restaurer', icon: const Icon(Icons.restore), onPressed: _busy ? null : () => _restore(f)),

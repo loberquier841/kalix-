@@ -598,7 +598,7 @@ class _BankingPageState extends State<BankingPage> {
               Text(
                 _error!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: TenaColors.textSecondary),
+                style: TextStyle(color: TenaColors.textSecondary),
               ),
               const SizedBox(height: TenaSpacing.lg),
               FilledButton(
@@ -630,7 +630,7 @@ class _BankingPageState extends State<BankingPage> {
               borderRadius: TenaRadius.md,
               border: Border.all(color: TenaColors.info.withValues(alpha: 0.25)),
             ),
-            child: const Row(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(Icons.info_outline, size: 18, color: TenaColors.info),
@@ -676,7 +676,7 @@ class _BankingPageState extends State<BankingPage> {
                         Expanded(
                           child: Text(
                             balance.account.name,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
                               color: TenaColors.textPrimary,
@@ -717,7 +717,7 @@ class _BankingPageState extends State<BankingPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Pas encore prêt pour tout le monde : il faut un petit serveur '
                 'à toi et un compte chez un service bancaire (GoCardless). '
                 'La connexion est en lecture seule.',
@@ -849,7 +849,7 @@ class _BankingPageState extends State<BankingPage> {
               Expanded(
                 child: Text(
                   _institutionName(connection.institutionId),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: TenaColors.textPrimary,
@@ -984,7 +984,7 @@ class _AccountDetailSheetState extends State<_AccountDetailSheet> {
   Widget build(BuildContext context) {
     return Container(
       height: MediaQuery.sizeOf(context).height * 0.7,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: TenaColors.background,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -995,7 +995,7 @@ class _AccountDetailSheetState extends State<_AccountDetailSheet> {
           children: [
             Text(widget.balance.account.name, style: TenaLabels.title),
             const SizedBox(height: TenaSpacing.md),
-            const Text(
+            Text(
               'OPÉRATIONS DU COMPTE',
               style: TenaLabels.overline,
             ),
@@ -1004,7 +1004,7 @@ class _AccountDetailSheetState extends State<_AccountDetailSheet> {
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
                   : _transactions.isEmpty
-                      ? const Center(
+                      ? Center(
                           child: Text(
                             'Aucune opération rattachée à ce compte. Les '
                             'transactions se créent depuis la page '
@@ -1236,7 +1236,7 @@ class _BankConnectorDialogState extends State<_BankConnectorDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Indiquez l’URL HTTPS du service GoCardless que vous hébergez. '
                 'Les identifiants du fournisseur restent sur ce service ; '
                 'KALIX ne les demande jamais.',
@@ -1338,7 +1338,7 @@ class _BankAuthorizationDialogState extends State<_BankAuthorizationDialog> {
               ),
             ),
             const SizedBox(height: TenaSpacing.sm),
-            const Text(
+            Text(
               'Vous saisirez vos identifiants bancaires uniquement sur le site '
               'de votre banque. KALIX ne les reçoit jamais.',
               style: TextStyle(
@@ -1409,7 +1409,7 @@ class _BankSessionDialog extends StatelessWidget {
                 style: TextStyle(fontSize: 12, color: TenaColors.danger),
               ),
             const SizedBox(height: TenaSpacing.md),
-            const Text(
+            Text(
               'Après avoir autorisé l’accès dans votre banque, revenez ici '
               'pour vérifier le statut. Aucune opération n’est importée '
               'automatiquement.',

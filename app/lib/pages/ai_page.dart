@@ -647,7 +647,7 @@ class _AiPageState extends State<AiPage> {
                     children: [
                       Text(
                         'Modèle d’IA locale',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                           color: TenaColors.textPrimary,
@@ -656,7 +656,7 @@ class _AiPageState extends State<AiPage> {
                       const SizedBox(height: 2),
                       Text(
                         model.displayName,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: TenaColors.textSecondary,
@@ -672,7 +672,7 @@ class _AiPageState extends State<AiPage> {
             if (model.sizeBytes > 0)
               Text(
                 'Taille approximative : ${model.sizeLabel}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
                   color: TenaColors.textTertiary,
                 ),
@@ -688,7 +688,7 @@ class _AiPageState extends State<AiPage> {
               const SizedBox(height: TenaSpacing.xs),
               Text(
                 'Téléchargement... ${model.progressPercent} %',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
                   color: TenaColors.textSecondary,
                 ),
@@ -741,7 +741,7 @@ class _AiPageState extends State<AiPage> {
               'réseau. Le téléchargement du modèle est facultatif et doit être '
               'effectué manuellement (aucun fichier multi-Go n’est récupéré '
               'automatiquement).',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 color: TenaColors.textTertiary,
                 height: 1.4,
@@ -810,7 +810,7 @@ class _AiPageState extends State<AiPage> {
           width: 52,
           height: 52,
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: TenaColors.goldGradient,
@@ -895,7 +895,7 @@ class _AiPageState extends State<AiPage> {
           Expanded(
             child: Column(
               children: [
-                const Text('PÉRIODE ANALYSÉE', style: TenaLabels.overline),
+                Text('PÉRIODE ANALYSÉE', style: TenaLabels.overline),
                 const SizedBox(height: 2),
                 Text(
                   _monthLabel(widget.period.selectedMonth),
@@ -983,7 +983,7 @@ class _AiPageState extends State<AiPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'L’analyse KALIX n’invente aucun chiffre. Ajoutez des transactions '
             'ou choisissez un mois avec des mouvements pour voir apparaître '
             'les constats, les tendances et les conseils.',
@@ -1027,7 +1027,7 @@ class _AiPageState extends State<AiPage> {
                 ),
               ),
               const SizedBox(width: TenaSpacing.md),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Score indicatif calculé uniquement à partir de règles '
                   'explicites : solde, épargne, budget et concentration des '
@@ -1074,7 +1074,7 @@ class _AiPageState extends State<AiPage> {
         children: [
           Text(
             variationText,
-            style: const TextStyle(
+            style: TextStyle(
               color: TenaColors.textPrimary,
               fontSize: 13,
               height: 1.4,
@@ -1155,7 +1155,7 @@ class _AiPageState extends State<AiPage> {
               ),
               title: Text(
                 PrivacyService.mask(insight.title),
-                style: const TextStyle(
+                style: TextStyle(
                   color: TenaColors.textPrimary,
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
@@ -1189,7 +1189,7 @@ class _AiPageState extends State<AiPage> {
                 Expanded(
                   child: Text(
                     category.category,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: TenaColors.textPrimary,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -1198,7 +1198,7 @@ class _AiPageState extends State<AiPage> {
                 ),
                 Text(
                   tenaMoney(category.total),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: TenaColors.textPrimary,
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
@@ -1236,7 +1236,7 @@ class _AiPageState extends State<AiPage> {
               leading: Icon(Icons.repeat_rounded, color: TenaColors.gold, size: 19),
               title: Text(
                 item.label,
-                style: const TextStyle(
+                style: TextStyle(
                   color: TenaColors.textPrimary,
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
@@ -1293,7 +1293,7 @@ class _AiPageState extends State<AiPage> {
           const SizedBox(height: TenaSpacing.md),
           Row(
             children: [
-              const Text('Objectif', style: TenaLabels.subtitle),
+              Text('Objectif', style: TenaLabels.subtitle),
               Expanded(
                 child: Slider(
                   value: _savingsTargetPercent.toDouble(),
@@ -1328,7 +1328,7 @@ class _AiPageState extends State<AiPage> {
             ],
           ),
           const SizedBox(height: TenaSpacing.sm),
-          const Text(
+          Text(
             'Hypothèse illustrative fondée sur vos dépenses réelles : la '
             'catégorie concernée et votre budget restent sous votre contrôle.',
             style: TextStyle(fontSize: 11, color: TenaColors.textTertiary, height: 1.35),
@@ -1504,7 +1504,7 @@ class _AiSettingsDialogState extends State<_AiSettingsDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('ÉTAT ACTUEL', style: TenaLabels.overline),
+                Text('ÉTAT ACTUEL', style: TenaLabels.overline),
                 const SizedBox(height: TenaSpacing.xs),
                 Text(currentState, style: TenaLabels.subtitle),
                 Text(keyState, style: TenaLabels.subtitle),

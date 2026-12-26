@@ -178,7 +178,7 @@ class _TransactionDocumentsPageState extends State<TransactionDocumentsPage> {
         TenaCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Transaction: ${widget.transaction.description.isEmpty ? widget.transaction.category : widget.transaction.description}', style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
-          const Text('Local/offline. Chemins relatifs en base, fichiers copiés sous l’espace app. Sauvegarde/restauration réelles.', style: TextStyle(color: TenaColors.textSecondary, fontSize: 12)),
+          Text('Local/offline. Chemins relatifs en base, fichiers copiés sous l’espace app. Sauvegarde/restauration réelles.', style: TextStyle(color: TenaColors.textSecondary, fontSize: 12)),
           const SizedBox(height: 10),
           Row(children: [
             Expanded(child: TextField(onChanged: (v)=>setState(()=>_query=v), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Rechercher / filtrer (nom, note, catégorie)', isDense: true, border: OutlineInputBorder()))),
@@ -187,7 +187,7 @@ class _TransactionDocumentsPageState extends State<TransactionDocumentsPage> {
           ]),
         ])),
         const SizedBox(height: 12),
-        Expanded(child: _loading ? const Center(child: CircularProgressIndicator()) : items.isEmpty ? const Center(child: Text('Aucun justificatif. Ajoutez un PDF ou une image.', style: TextStyle(color: TenaColors.textSecondary)))
+        Expanded(child: _loading ? const Center(child: CircularProgressIndicator()) : items.isEmpty ? Center(child: Text('Aucun justificatif. Ajoutez un PDF ou une image.', style: TextStyle(color: TenaColors.textSecondary)))
           : ListView.separated(itemCount: items.length, separatorBuilder: (_, _) => const SizedBox(height: 8), itemBuilder: (c,i){
             final d = items[i];
             return FutureBuilder<bool>(future: DocumentService.fileExists(d), builder: (c,s){

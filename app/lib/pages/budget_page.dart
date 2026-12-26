@@ -368,7 +368,7 @@ class _BudgetPageState extends State<BudgetPage> {
                 final title = Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Budget', style: TenaLabels.title),
+                    Text('Budget', style: TenaLabels.title),
                     const SizedBox(height: TenaSpacing.xs),
                     Text(
                       '${_monthName()} — contrôle ton budget mensuel.',
@@ -465,7 +465,7 @@ class _BudgetPageState extends State<BudgetPage> {
               ),
             ),
             const SizedBox(width: TenaSpacing.lg),
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -501,7 +501,7 @@ class _BudgetPageState extends State<BudgetPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('BUDGET GLOBAL', style: TenaLabels.overline),
+          Text('BUDGET GLOBAL', style: TenaLabels.overline),
           const SizedBox(height: TenaSpacing.md),
           TenaAmountRow(
             label: 'Dépensé',
@@ -583,7 +583,7 @@ class _BudgetPageState extends State<BudgetPage> {
                 ),
                 if (_categoryCarryOver[category] ?? false) ...[
                   const SizedBox(width: TenaSpacing.sm),
-                  const Tooltip(
+                  Tooltip(
                     message: 'Le solde non dépensé se reporte sur le mois suivant',
                     child: Icon(
                       Icons.repeat_rounded,
@@ -593,7 +593,7 @@ class _BudgetPageState extends State<BudgetPage> {
                   ),
                 ],
                 const SizedBox(width: TenaSpacing.sm),
-                const Icon(
+                Icon(
                   Icons.chevron_right_rounded,
                   size: 20,
                   color: TenaColors.textTertiary,

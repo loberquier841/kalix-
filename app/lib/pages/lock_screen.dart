@@ -256,7 +256,7 @@ class _LockScreenState extends State<LockScreen> {
                   width: 72,
                   height: 72,
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
+                    gradient: LinearGradient(
                       colors: TenaColors.goldGradient,
                     ),
                     borderRadius: TenaRadius.xl,
@@ -280,7 +280,7 @@ class _LockScreenState extends State<LockScreen> {
                   ),
                 ),
                 const SizedBox(height: TenaSpacing.sm),
-                const Text(
+                Text(
                   'Application verrouillée',
                   style: TextStyle(
                     color: TenaColors.textSecondary,
@@ -291,7 +291,7 @@ class _LockScreenState extends State<LockScreen> {
                 if (_loading)
                   const CircularProgressIndicator(strokeWidth: 2)
                 else if (_storageError) ...[
-                  const Text(
+                  Text(
                     'Le stockage sécurisé du système est inaccessible. Par '
                     'sécurité, KALIX reste verrouillé. Vos données ne sont '
                     'pas supprimées.',
@@ -367,7 +367,7 @@ class _LockScreenState extends State<LockScreen> {
                     child: const Text('Utiliser un code de secours'),
                   ),
                   if (!_hasPin && !_biometricsEnabled) ...[
-                    const Text(
+                    Text(
                       'Aucun déverrouillage configuré.',
                       style: TextStyle(color: TenaColors.textSecondary),
                     ),
@@ -381,8 +381,9 @@ class _LockScreenState extends State<LockScreen> {
                     ),
                   ],
                   const SizedBox(height: TenaSpacing.xl),
-                  const Text(
-                    'Le PIN est vérifié sur cet appareil uniquement. '
+                  Text(
+                    '${_password ? 'Le mot de passe' : 'Le PIN'} est vérifié '
+                    'sur cet appareil uniquement. '
                     'Aucune donnée n’est envoyée sur Internet.',
                     textAlign: TextAlign.center,
                     style: TextStyle(

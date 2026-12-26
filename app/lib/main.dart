@@ -143,6 +143,33 @@ Future<void> main() async {
 class TenaBudgetApp extends StatelessWidget {
   const TenaBudgetApp({super.key});
 
+  /// Le thème sombre se construit toujours avec les couleurs sombres.
+  static ThemeData _darkTheme() {
+    final shown = TenaColors.light;
+    TenaColors.light = false;
+    final theme = buildTenaDarkTheme();
+    TenaColors.light = shown;
+    return theme;
+  }
+
+  /// Les couleurs de [TenaColors] ne préviennent pas les widgets : au
+  /// changement de clair à sombre, tout l'arbre est redessiné, sans perdre
+  /// l'état des écrans.
+  static void _syncBrightness(BuildContext context) {
+    final light = Theme.of(context).brightness == Brightness.light;
+    if (light == TenaColors.light) return;
+    TenaColors.light = light;
+    void redraw(Element element) {
+      element.markNeedsBuild();
+      element.visitChildren(redraw);
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final root = WidgetsBinding.instance.rootElement;
+      if (root != null) redraw(root);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -153,9 +180,10 @@ class TenaBudgetApp extends StatelessWidget {
           title: 'KALIX',
           debugShowCheckedModeBanner: false,
           theme: buildTenaLightTheme(),
-          darkTheme: buildTenaDarkTheme(),
+          darkTheme: _darkTheme(),
           themeMode: a.themeMode,
           builder: (context, child) {
+            _syncBrightness(context);
             final media = MediaQuery.of(context);
             return MediaQuery(
               data: media.copyWith(
@@ -1767,7 +1795,7 @@ class _DashboardPageState extends State<DashboardPage> {
       padding: EdgeInsets.zero,
       onTap: () => widget.onNavigate(7),
       child: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           borderRadius: TenaRadius.lg,
           gradient: LinearGradient(
             begin: Alignment.centerLeft,
@@ -1882,7 +1910,7 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
             ),
             const SizedBox(width: TenaSpacing.lg),
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1916,7 +1944,7 @@ class _DashboardPageState extends State<DashboardPage> {
       highlighted: true,
       padding: EdgeInsets.zero,
       child: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           borderRadius: TenaRadius.lg,
           gradient: LinearGradient(
             begin: Alignment.topLeft,
@@ -1936,7 +1964,7 @@ class _DashboardPageState extends State<DashboardPage> {
               children: [
                 Row(
                   children: [
-                    const Text('SOLDE DU MOIS', style: TenaLabels.overline),
+                    Text('SOLDE DU MOIS', style: TenaLabels.overline),
                     const Spacer(),
                     Container(
                       padding: const EdgeInsets.symmetric(
@@ -2002,7 +2030,7 @@ class _DashboardPageState extends State<DashboardPage> {
                             'Tu as mis de côté ${tenaMoney(net)} ce mois-ci.'
                       : 'Tes dépenses dépassent tes revenus de '
                             '${tenaMoney(net.abs())}.',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     color: TenaColors.textSecondary,
                   ),
@@ -2189,7 +2217,7 @@ class _DashboardPageState extends State<DashboardPage> {
               color: TenaColors.surface,
               shape: RoundedRectangleBorder(
                 borderRadius: TenaRadius.lg,
-                side: const BorderSide(color: TenaColors.border),
+                side: BorderSide(color: TenaColors.border),
               ),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
@@ -2216,7 +2244,7 @@ class _DashboardPageState extends State<DashboardPage> {
                         fit: BoxFit.scaleDown,
                         child: Text(
                           action.label,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: TenaColors.textPrimary,
@@ -2382,7 +2410,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 color: TenaColors.gold,
               ),
               const SizedBox(width: TenaSpacing.sm),
-              const Expanded(
+              Expanded(
                 child: Text('ALERTES', style: TenaLabels.overline),
               ),
               Text(
@@ -2437,7 +2465,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 Text(
                   '${chart.labels.length} jour'
                   '${chart.labels.length > 1 ? 's' : ''}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     color: TenaColors.textTertiary,
                   ),
@@ -2542,7 +2570,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 isRealized
                     ? 'Mois échu'
                     : '${projection.totalDays - projection.elapsedDays} j. restants',
-                style: const TextStyle(fontSize: 12, color: TenaColors.textTertiary),
+                style: TextStyle(fontSize: 12, color: TenaColors.textTertiary),
               ),
             ],
           ),
@@ -2575,7 +2603,7 @@ class _DashboardPageState extends State<DashboardPage> {
             Text(
               'Extrapolation indicative sur la base des '
               '${projection.elapsedDays} jours déjà écoulés — non contractuelle.',
-              style: const TextStyle(fontSize: 11, color: TenaColors.textTertiary),
+              style: TextStyle(fontSize: 11, color: TenaColors.textTertiary),
             ),
           ],
         ],
@@ -2610,7 +2638,7 @@ class _DashboardPageState extends State<DashboardPage> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('OBJECTIFS', style: TenaLabels.overline),
+            Text('OBJECTIFS', style: TenaLabels.overline),
             const SizedBox(height: TenaSpacing.md),
             ...goals
                 .take(3)
@@ -2646,7 +2674,7 @@ class _DashboardPageState extends State<DashboardPage> {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text('ACTIVITÉ RÉCENTE', style: TenaLabels.overline),
               ),
               if (transactions.isNotEmpty)
@@ -2799,7 +2827,7 @@ class _AlertRow extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       PrivacyService.mask(alert.message),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         color: TenaColors.textSecondary,
                         height: 1.35,
@@ -2808,7 +2836,7 @@ class _AlertRow extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
                 size: 18,
                 color: TenaColors.textTertiary,
@@ -2841,7 +2869,7 @@ class _ForecastStat extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: 12, color: TenaColors.textSecondary),
+          style: TextStyle(fontSize: 12, color: TenaColors.textSecondary),
         ),
         const SizedBox(height: 2),
         FittedBox(
@@ -2993,7 +3021,7 @@ class _OverviewMiniStat extends StatelessWidget {
             const SizedBox(width: 6),
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 color: TenaColors.textSecondary,
                 fontWeight: FontWeight.w600,
@@ -3007,7 +3035,7 @@ class _OverviewMiniStat extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w700,
               color: TenaColors.textPrimary,

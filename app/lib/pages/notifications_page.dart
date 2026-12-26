@@ -79,14 +79,14 @@ class _NotificationsPageState extends State<NotificationsPage> {
       appBar: AppBar(title: const Text('Notifications')),
       body: Padding(padding: const EdgeInsets.all(TenaSpacing.lg), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Expanded(child: Text('Alertes locales calculées depuis tes données réelles.', style: const TextStyle(color: TenaColors.textSecondary, fontSize: 12))),
+          Expanded(child: Text('Alertes locales calculées depuis tes données réelles.', style: TextStyle(color: TenaColors.textSecondary, fontSize: 12))),
           TextButton(onPressed: _clearAll, child: const Text('Tout effacer')),
           IconButton(tooltip: 'Régler les alertes', icon: const Icon(Icons.tune), onPressed: _openSettings),
           IconButton(tooltip: 'Actualiser', icon: const Icon(Icons.refresh), onPressed: _refresh),
         ]),
         const SizedBox(height: 12),
         Expanded(child: _loading ? const Center(child: CircularProgressIndicator())
-          : _items.isEmpty ? const Center(child: Text('Aucune notification pour le moment.', style: TextStyle(color: TenaColors.textSecondary)))
+          : _items.isEmpty ? Center(child: Text('Aucune notification pour le moment.', style: TextStyle(color: TenaColors.textSecondary)))
           : ListView.separated(itemCount: _items.length, separatorBuilder: (_, __) => const SizedBox(height: 8), itemBuilder: (c,i){
             final n = _items[i];
             final color = n.severity == NotificationSeverity.critical ? TenaColors.danger : (n.severity == NotificationSeverity.warning ? TenaColors.gold : TenaColors.info);

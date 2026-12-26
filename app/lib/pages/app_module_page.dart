@@ -89,10 +89,10 @@ class AppModulePage extends StatelessWidget {
                 ),
                 const SizedBox(height: TenaSpacing.xl),
                 Text(summary,
-                    style: const TextStyle(
+                    style: TextStyle(
                         color: TenaColors.textSecondary, height: 1.5)),
                 const SizedBox(height: TenaSpacing.lg),
-                const Text(
+                Text(
                   'Aucune donnée fictive. Données financières 100% locales (aucun serveur). '
                   'Les sauvegardes chiffrées et l’import CSV sont accessibles via Transactions/Profil selon disponibilité.',
                   style: TextStyle(

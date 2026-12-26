@@ -226,7 +226,7 @@ class _ReportsPageState extends State<ReportsPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (!hasData)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(bottom: TenaSpacing.sm),
               child: Text(
                 'Aucune donnée sur les 12 derniers mois : le graphique '
@@ -259,7 +259,7 @@ class _ReportsPageState extends State<ReportsPage> {
           ),
           const SizedBox(height: TenaSpacing.sm),
           if (report.topCategories.isEmpty)
-            const Text(
+            Text(
               'Aucune dépense ce mois.',
               style: TextStyle(
                 color: TenaColors.textSecondary,
@@ -276,7 +276,7 @@ class _ReportsPageState extends State<ReportsPage> {
                     Text(
                       PrivacyService.mask('${category.total.toStringAsFixed(2).replaceAll('.', ',')} ${Money.symbol} '
                       '(${(category.share * 100).round()}%)'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: TenaColors.textSecondary,
                         fontSize: 12,
                       ),
@@ -311,7 +311,7 @@ class _ReportsPageState extends State<ReportsPage> {
             style: TextStyle(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: TenaSpacing.xs),
-          const Text(
+          Text(
             'Détectées parmi les transactions réelles des 12 derniers mois. '
             'Aucun abonnement n’est inventé.',
             style: TextStyle(
@@ -322,7 +322,7 @@ class _ReportsPageState extends State<ReportsPage> {
           ),
           const SizedBox(height: TenaSpacing.md),
           if (recurring.isEmpty)
-            const Text(
+            Text(
               'Aucune dépense récurrente détectée pour le moment.',
               style: TextStyle(
                 color: TenaColors.textSecondary,
@@ -353,7 +353,7 @@ class _ReportsPageState extends State<ReportsPage> {
                           Text(
                             '${item.frequency.label} • ${item.category} • '
                             '${item.occurrences} occurrences',
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: TenaColors.textTertiary,
                               fontSize: 11.5,
                             ),
@@ -375,7 +375,7 @@ class _ReportsPageState extends State<ReportsPage> {
                         Text(
                           PrivacyService.mask('${item.amount.toStringAsFixed(2).replaceAll('.', ',')} ${Money.symbol} par '
                           'prélèvement'),
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: TenaColors.textTertiary,
                             fontSize: 11.5,
                           ),
@@ -389,7 +389,7 @@ class _ReportsPageState extends State<ReportsPage> {
             const Divider(height: TenaSpacing.xl),
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Total récurrent estimé',
                     style: TextStyle(
@@ -430,7 +430,7 @@ class _ReportsPageState extends State<ReportsPage> {
           Expanded(
             child: Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 color: TenaColors.textSecondary,
                 fontSize: 13,
               ),

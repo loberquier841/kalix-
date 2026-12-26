@@ -532,7 +532,7 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
                 ),
               ),
               const SizedBox(width: TenaSpacing.md),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -561,19 +561,19 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
             controller: _csvTextController,
             onChanged: (_) => _sourceLabel = null,
             maxLines: 8,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'monospace',
               fontSize: 12,
               color: TenaColors.textPrimary,
             ),
             decoration: InputDecoration(
               hintText: 'date;libellé;montant;catégorie\n15/01/2026;Courses;-45,50;Alimentation\n01/02/2026;Salaire;3200,00;Revenus',
-              hintStyle: const TextStyle(color: TenaColors.textTertiary),
+              hintStyle: TextStyle(color: TenaColors.textTertiary),
               filled: true,
               fillColor: TenaColors.surface,
               border: OutlineInputBorder(
                 borderRadius: TenaRadius.md,
-                borderSide: const BorderSide(color: TenaColors.border),
+                borderSide: BorderSide(color: TenaColors.border),
               ),
             ),
           ),
@@ -659,7 +659,7 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Rapport final d’importation',
               style: TextStyle(
                 color: TenaColors.textPrimary,
@@ -671,7 +671,7 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
             Text(
               'Importées : ${result.imported} • Mises à jour : ${result.updated} '
               '• Ignorées pour protection : ${result.skipped}',
-              style: const TextStyle(
+              style: TextStyle(
                 color: TenaColors.textSecondary,
                 fontSize: 12.5,
               ),
@@ -717,7 +717,7 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Mapping des colonnes (vérifier/corriger)',
             style: TextStyle(
               fontWeight: FontWeight.bold,
@@ -725,7 +725,7 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Si débit/crédit sont mappés et tous deux non nuls sur une ligne, la ligne est signalée en erreur (aucun calcul net automatique).',
             style: TextStyle(fontSize: 11, color: TenaColors.textSecondary),
           ),
@@ -784,7 +784,7 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Bilan avant validation',
             style: TextStyle(
               fontWeight: FontWeight.bold,
@@ -823,13 +823,13 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
               value: _includeProbableDuplicates,
               onChanged: (v) =>
                   setState(() => _includeProbableDuplicates = v ?? false),
-              title: const Text(
+              title: Text(
                 'Inclure les doublons probables (IDs uniques, aucun écrasement)',
                 style: TextStyle(fontSize: 13, color: TenaColors.textPrimary),
               ),
               controlAffinity: ListTileControlAffinity.leading,
             ),
-            const Text(
+            Text(
               'Une empreinte identique n\'est pas une preuve certaine d\'identité. Les doublons restent exclus par défaut.',
               style: TextStyle(fontSize: 11, color: TenaColors.textSecondary),
             ),
@@ -863,7 +863,7 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Aperçu fidèle (données réellement préparées)',
             style: TextStyle(
               fontWeight: FontWeight.bold,
@@ -923,7 +923,7 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
                         ),
                   title: Text(
                     p?.description ?? '(ligne invalide)',
-                    style: const TextStyle(color: TenaColors.textPrimary),
+                    style: TextStyle(color: TenaColors.textPrimary),
                   ),
                   subtitle: Text(
                     'L${r.rowIndex} • $status${p != null ? ' • ${p.category} • ${p.date.day.toString().padLeft(2, '0')}/${p.date.month.toString().padLeft(2, '0')}/${p.date.year}' : ''}'
@@ -950,7 +950,7 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
               padding: const EdgeInsets.only(top: 8),
               child: Text(
                 '… ${a.rows.length - 80} ligne(s) supplémentaires non affichées.',
-                style: const TextStyle(
+                style: TextStyle(
                   color: TenaColors.textSecondary,
                   fontSize: 12,
                 ),

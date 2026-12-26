@@ -757,6 +757,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
     final visibleTransactions = _filteredTransactions;
 
     return Scaffold(
+      // À gauche : le bouton « Ajouter » de l'application occupe la droite.
+      floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _showExportImportMenu,
         icon: const Icon(Icons.import_export),

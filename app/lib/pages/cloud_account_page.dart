@@ -332,12 +332,12 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
         child: TenaCard(
           padding: const EdgeInsets.symmetric(horizontal: TenaSpacing.md, vertical: TenaSpacing.sm),
           child: Row(children: [
-            const Icon(Icons.dns_outlined, size: 18, color: TenaColors.textSecondary),
+            Icon(Icons.dns_outlined, size: 18, color: TenaColors.textSecondary),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 CloudServerSettings.resolvedUrl(''),
-                style: const TextStyle(fontSize: 11, color: TenaColors.textSecondary),
+                style: TextStyle(fontSize: 11, color: TenaColors.textSecondary),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -353,7 +353,7 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
         title: const Text('Adresse du serveur KALIX'),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Laissez vide pour utiliser l’adresse par défaut (${CloudServerSettings.defaultUrl}).',
-              style: const TextStyle(fontSize: 12, color: TenaColors.textSecondary)),
+              style: TextStyle(fontSize: 12, color: TenaColors.textSecondary)),
           const SizedBox(height: 12),
           TextField(
             controller: controller,
@@ -458,7 +458,7 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
         ),
       ),
       const SizedBox(height: 16),
-      const Row(children: [
+      Row(children: [
         Icon(Icons.lock_rounded, size: 18),
         SizedBox(width: 8),
         Expanded(child: Text('Chiffré sur votre appareil. Le serveur ne lit rien.', style: TextStyle(color: TenaColors.textSecondary))),
@@ -491,7 +491,7 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
               _lastSyncAt == null
                   ? 'Aucune synchronisation effectuée sur cet appareil.'
                   : 'Dernière synchronisation : ${_formatSyncTime(_lastSyncAt!)} (version ${CloudAccountPage._knownVersion}).',
-              style: const TextStyle(fontSize: 11, color: TenaColors.textSecondary),
+              style: TextStyle(fontSize: 11, color: TenaColors.textSecondary),
             ),
           ),
         ]),

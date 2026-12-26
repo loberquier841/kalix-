@@ -80,7 +80,7 @@ class _LinkedSyncCardState extends State<LinkedSyncCard> {
           const Text('Synchro automatique',
               style: TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: TenaSpacing.sm),
-          const Text(
+          Text(
             'Comptes, transactions, catégories, abonnements, budgets et objectifs se mettent à jour tout '
             'seuls entre deux appareils, quand KALIX est ouvert sur les deux et '
             'qu’ils sont sur le même Wi-Fi.',
@@ -135,7 +135,7 @@ class _LinkedSyncCardState extends State<LinkedSyncCard> {
                 style: const TextStyle(
                     fontSize: 20, fontWeight: FontWeight.w700)),
             const SizedBox(height: TenaSpacing.sm),
-            const Text(
+            Text(
               'Ne donne ce code à personne : il donne accès à tes comptes.',
               style: TextStyle(color: TenaColors.textSecondary),
             ),

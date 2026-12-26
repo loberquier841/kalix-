@@ -312,7 +312,7 @@ class TenaStatCard extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     color: TenaColors.textSecondary,
                     fontWeight: FontWeight.w600,
@@ -490,7 +490,7 @@ class TenaEmptyState extends StatelessWidget {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
                 color: TenaColors.textPrimary,
@@ -500,7 +500,7 @@ class TenaEmptyState extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13.5,
                 color: TenaColors.textSecondary,
                 height: 1.4,

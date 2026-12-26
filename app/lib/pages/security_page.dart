@@ -798,14 +798,8 @@ class _PinSetupDialogState extends State<_PinSetupDialog> {
   bool _password = false;
 
   /// Indication seulement : elle ne bloque jamais l'enregistrement.
-  String get _strength {
-    final v = _pinController.text;
-    var score = 0;
-    if (v.length >= 14) score++;
-    if (v.length >= 18) score++;
-    if (RegExp(r'[^A-Za-z0-9]').hasMatch(v)) score++;
-    return const ['Correct', 'Bon', 'Fort', 'Très fort'][score];
-  }
+  String get _strength =>
+      SecurityService.passwordStrength(_pinController.text);
 
   @override
   void dispose() {

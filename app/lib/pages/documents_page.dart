@@ -58,7 +58,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
         TenaCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${_docs.length} justificatif(s) (profil actif)', style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
-          const Text('Stockage local/offline. Chemins relatifs, métadonnées persistantes, sauvegarde/restauration réelles. Aucun envoi réseau.', style: TextStyle(color: TenaColors.textSecondary, fontSize: 12)),
+          Text('Stockage local/offline. Chemins relatifs, métadonnées persistantes, sauvegarde/restauration réelles. Aucun envoi réseau.', style: TextStyle(color: TenaColors.textSecondary, fontSize: 12)),
           const SizedBox(height: 10),
           Row(children: [
             Expanded(child: TextField(onChanged: (v)=>setState(()=>_query=v), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Rechercher (nom, note, transaction)', isDense: true, border: OutlineInputBorder()))),
@@ -68,7 +68,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
           SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Afficher uniquement les fichiers manquants'), value: _onlyMissing, onChanged: (v)=>setState(()=>_onlyMissing=v)),
         ])),
         const SizedBox(height: 12),
-        Expanded(child: _loading ? const Center(child: CircularProgressIndicator()) : base.isEmpty ? const Center(child: Text('Aucun justificatif. Ajoutez-en depuis une transaction.', style: TextStyle(color: TenaColors.textSecondary)))
+        Expanded(child: _loading ? const Center(child: CircularProgressIndicator()) : base.isEmpty ? Center(child: Text('Aucun justificatif. Ajoutez-en depuis une transaction.', style: TextStyle(color: TenaColors.textSecondary)))
           : ListView.separated(itemCount: base.length, separatorBuilder: (_, _) => const SizedBox(height: 8), itemBuilder: (c,i){
             final d = base[i];
             return FutureBuilder<bool>(future: DocumentService.fileExists(d), builder: (c,s){

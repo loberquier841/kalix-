@@ -69,8 +69,8 @@ class TenaSidebar extends StatelessWidget {
           ];
     return Container(
       width: collapsed ? collapsedWidth : null,
-      decoration: const BoxDecoration(
-        color: Color(0xFF0D0D10),
+      decoration: BoxDecoration(
+        color: Color(TenaColors.light ? 0xFFFFFFFF : 0xFF0D0D10),
         border: Border(right: BorderSide(color: TenaColors.border)),
       ),
       child: SafeArea(
@@ -92,7 +92,7 @@ class TenaSidebar extends StatelessWidget {
                       contentPadding: EdgeInsets.zero,
                       border: OutlineInputBorder(
                           borderRadius: TenaRadius.md,
-                          borderSide: const BorderSide(color: TenaColors.border)),
+                          borderSide: BorderSide(color: TenaColors.border)),
                     ),
                     style: const TextStyle(fontSize: 12),
                   ),
@@ -107,7 +107,7 @@ class TenaSidebar extends StatelessWidget {
                       _SidebarItem(item: e.$2, selected: selectedIndex == e.$1,
                           onTap: () => onSelected(e.$1), compact: collapsed, index: e.$1),
                     if (filtered.isEmpty && showLabels)
-                      const Padding(padding: EdgeInsets.all(16),
+                      Padding(padding: EdgeInsets.all(16),
                           child: Text('Aucun module',
                               style: TextStyle(color: TenaColors.textTertiary, fontSize: 12))),
                   ] else ...[
@@ -228,7 +228,7 @@ class _SidebarItem extends StatelessWidget {
                   ),
                   if (item.status == TenaModuleStatus.planned)
                     Container(width: 6, height: 6, margin: const EdgeInsets.only(left: 6),
-                        decoration: const BoxDecoration(color: TenaColors.textTertiary, shape: BoxShape.circle)),
+                        decoration: BoxDecoration(color: TenaColors.textTertiary, shape: BoxShape.circle)),
                 ]),
         ),
       ),
@@ -310,13 +310,13 @@ class _SidebarFooter extends StatelessWidget {
               ),
             ),
             const SizedBox(width: TenaSpacing.md),
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Donnees chiffrees',
+                    'Données chiffrées',
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,

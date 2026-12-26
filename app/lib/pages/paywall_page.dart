@@ -242,7 +242,7 @@ class _BenefitList extends StatelessWidget {
                 Expanded(
                   child: Text(
                     label,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       color: TenaColors.textSecondary,
                     ),
@@ -306,7 +306,7 @@ class _StatusBlock extends StatelessWidget {
           Expanded(
             child: Text(
               _message,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 height: 1.45,
                 color: TenaColors.textSecondary,
@@ -344,7 +344,7 @@ class _DemoSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
               Icon(Icons.science_outlined, size: 15, color: Color(0xFFFBBF24)),
               SizedBox(width: TenaSpacing.sm),
@@ -352,7 +352,7 @@ class _DemoSection extends StatelessWidget {
             ],
           ),
           const SizedBox(height: TenaSpacing.sm),
-          const Text(
+          Text(
             'Accès de test pour l’interface uniquement. Aucun paiement n’est '
             'effectué, cet état n’existe pas en production.',
             style: TextStyle(

@@ -184,7 +184,7 @@ class TenaTransactionRow extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: TenaSpacing.sm),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: TenaColors.border)),
       ),
       child: Row(
@@ -222,7 +222,7 @@ class TenaTransactionRow extends StatelessWidget {
                   subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11.5,
                     color: TenaColors.textTertiary,
                   ),
@@ -248,7 +248,7 @@ class TenaTransactionRow extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   trailingDate!,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 10.5,
                     color: TenaColors.textTertiary,
                   ),

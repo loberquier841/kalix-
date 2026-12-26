@@ -134,6 +134,15 @@ class SecurityService {
       RegExp(r'\d').hasMatch(value);
 
   /// PIN ou mot de passe acceptable.
+  /// Indication seulement : elle ne bloque jamais l'enregistrement.
+  static String passwordStrength(String v) {
+    var score = 0;
+    if (v.length >= 14) score++;
+    if (v.length >= 18) score++;
+    if (RegExp(r'[^A-Za-z0-9]').hasMatch(v)) score++;
+    return const ['Correct', 'Bon', 'Fort', 'Très fort'][score];
+  }
+
   static bool isValidSecret(String value) =>
       isValidPin(value) || isValidPassword(value);
 

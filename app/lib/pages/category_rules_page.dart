@@ -63,7 +63,7 @@ class _CategoryRulesPageState extends State<CategoryRulesPage> {
                 child: ListView(
                   padding: const EdgeInsets.all(TenaSpacing.lg),
                   children: [
-                    const Text(
+                    Text(
                       'Chaque fois que vous changez manuellement la catégorie '
                       'd’une transaction, KALIX mémorise une règle locale pour '
                       'reconnaître des opérations similaires à l’avenir — '
@@ -85,7 +85,7 @@ class _CategoryRulesPageState extends State<CategoryRulesPage> {
                     const SizedBox(height: TenaSpacing.sm),
                     if (_learned.isEmpty)
                       TenaCard(
-                        child: const Text(
+                        child: Text(
                           'Aucune règle apprise pour l’instant. Corrigez la '
                           'catégorie d’une transaction pour en créer une.',
                           style: TextStyle(color: TenaColors.textSecondary),
@@ -110,7 +110,7 @@ class _CategoryRulesPageState extends State<CategoryRulesPage> {
                                       ),
                                       Text(
                                         rule.keywords.join(', '),
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 12.5,
                                           color: TenaColors.textSecondary,
                                         ),
@@ -140,7 +140,7 @@ class _CategoryRulesPageState extends State<CategoryRulesPage> {
                         child: TenaCard(
                           child: Row(
                             children: [
-                              const Icon(Icons.lock_outline, size: 18, color: TenaColors.textSecondary),
+                              Icon(Icons.lock_outline, size: 18, color: TenaColors.textSecondary),
                               const SizedBox(width: TenaSpacing.sm),
                               Expanded(
                                 child: Column(
@@ -152,7 +152,7 @@ class _CategoryRulesPageState extends State<CategoryRulesPage> {
                                     ),
                                     Text(
                                       rule.keywords.join(', '),
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 12.5,
                                         color: TenaColors.textSecondary,
                                       ),

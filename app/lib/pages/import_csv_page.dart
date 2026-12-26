@@ -186,7 +186,7 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
     if (text.isEmpty) {
       setState(() {
         _statusMessage = null;
-        _errorMessage = 'Veuillez coller le contenu de votre fichier CSV.';
+        _errorMessage = 'Colle le contenu de ton fichier CSV.';
       });
       return;
     }
@@ -388,7 +388,7 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
     final prepared = _selectedPrepared(analysis);
     if (prepared.isEmpty) {
       setState(
-        () => _errorMessage = 'Aucune ligne importable. Vérifiez le mapping, les erreurs ou les doublons.',
+        () => _errorMessage = 'Aucune ligne importable. Vérifie le mapping, les erreurs ou les doublons.',
       );
       return;
     }

@@ -468,7 +468,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
           content: Text(
             '« '
             '${transaction.description.isEmpty ? transaction.category : transaction.description}'
-            ' » sera déplacée dans les transactions supprimées. Vous pourrez la '
+            ' » sera déplacée dans les transactions supprimées. Tu pourras la '
             'restaurer à tout moment : aucune donnée n’est perdue.',
           ),
           actions: [

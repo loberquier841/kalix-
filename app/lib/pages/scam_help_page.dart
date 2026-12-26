@@ -10,23 +10,23 @@ class ScamHelpPage extends StatelessWidget {
     (
       'Faux support KALIX',
       '« Votre compte est bloqué, envoyez-nous votre code PIN ou un export '
-          'pour le débloquer. » KALIX ne peut pas bloquer votre app et n’a '
+          'pour le débloquer. » KALIX ne peut pas bloquer ton app et n’a '
           'besoin ni de l’un ni de l’autre.'
     ),
     (
       'Faux conseiller bancaire',
       '« Une fraude est en cours, confirmez-la avec le code reçu par SMS. » '
-          'Raccrochez et rappelez votre banque au numéro écrit sur votre carte.'
+          'Raccroche et rappelle ta banque au numéro écrit sur ta carte.'
     ),
     (
       'Faux email de sécurité',
-      'Un lien qui imite KALIX ou votre banque et demande un mot de passe. '
-          'N’ouvrez pas le lien.'
+      'Un lien qui imite KALIX ou ta banque et demande un mot de passe. '
+          'N’ouvre pas le lien.'
     ),
     (
       'Prise en main à distance',
-      'Quelqu’un vous demande d’installer un logiciel pour « vous aider » et '
-          'voit votre écran. Refusez.'
+      'Quelqu’un te demande d’installer un logiciel pour « vous aider » et '
+          'voit ton écran. Refuse.'
     ),
   ];
 
@@ -38,8 +38,8 @@ class ScamHelpPage extends StatelessWidget {
         padding: const EdgeInsets.all(TenaSpacing.lg),
         children: [
           const Text(
-            'KALIX ne vous demandera JAMAIS votre code PIN, votre mot de '
-            'passe, votre code de secours ou un export de vos données, ni par '
+            'KALIX ne te demandera JAMAIS ton code PIN, ton mot de '
+            'passe, ton code de secours ou un export de tes données, ni par '
             'téléphone, ni par SMS, ni par email. Toute demande de ce type est '
             'une arnaque.',
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),

@@ -241,7 +241,7 @@ class _BackupsPageState extends State<BackupsPage> {
                   preview.hasCollisions
                       ? '${preview.collisionCount} identifiant(s) existent déjà '
                           'et seront conservés par défaut :'
-                      : 'Aucun identifiant en collision avec vos données actuelles.',
+                      : 'Aucun identifiant en collision avec tes données actuelles.',
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 for (final entry in preview.collisions.entries)
@@ -270,7 +270,7 @@ class _BackupsPageState extends State<BackupsPage> {
                       : null,
                   title: const Text('Remplacer les éléments en collision'),
                   subtitle: const Text(
-                    'Désactivé par défaut : vos données actuelles sont conservées.',
+                    'Désactivé par défaut : tes données actuelles sont conservées.',
                   ),
                 ),
                 const SizedBox(height: TenaSpacing.sm),
@@ -391,7 +391,7 @@ class _BackupsPageState extends State<BackupsPage> {
                     child: TextField(
                       controller: _dirController,
                       decoration: const InputDecoration(
-                        labelText: 'Dossier (choisi par vous)',
+                        labelText: 'Dossier (choisi par toi)',
                         isDense: true,
                         border: OutlineInputBorder(),
                       ),

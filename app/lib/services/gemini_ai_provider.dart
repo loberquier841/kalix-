@@ -89,7 +89,7 @@ class GeminiAiProvider implements AiProvider {
     final host = uri.host.toLowerCase();
     final isLoopback = host == 'localhost' || host == '127.0.0.1' || host == '::1';
     if (uri.scheme == 'http' && isLoopback) return null;
-    return 'Utilisez une URL HTTPS pour Gemini (HTTP uniquement sur localhost).';
+    return 'Utilise une URL HTTPS pour Gemini (HTTP uniquement sur localhost).';
   }
 
   Uri get _endpoint {

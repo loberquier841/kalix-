@@ -488,7 +488,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
   Widget _welcome() => _stepBody(
         'Bienvenue sur Kalix',
-        'Avant de commencer, dites-nous comment vous appeler.',
+        'Avant de commencer, dis-nous comment t’appeler.',
         [
           Center(
               child: Image.asset('assets/kalix_prism.png',
@@ -642,8 +642,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
   Widget _theme() => ListenableBuilder(
         listenable: _appearance,
         builder: (context, _) => _stepBody(
-          'Personnalisez votre Kalix',
-          'Choisissez l’apparence de l’app. Tout reste modifiable plus tard '
+          'Personnalise ton Kalix',
+          'Choisis l’apparence de l’app. Tout reste modifiable plus tard '
               'dans Préférences.',
           [
             SegmentedButton<ThemeMode>(
@@ -664,7 +664,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Aperçu (exemple, pas vos données)'),
+                      const Text('Aperçu (exemple, pas tes données)'),
                       Text('1 234,56 ${Money.symbol}',
                           style: TextStyle(
                               fontSize: 26,
@@ -686,8 +686,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
       );
 
   Widget _accounts() => _stepBody(
-        'Ajoutez vos comptes',
-        'Trois façons de commencer : connecter votre banque, importer un '
+        'Ajoute tes comptes',
+        'Trois façons de commencer : connecter ta banque, importer un '
             'historique, ou plus tard.',
         [
           FilledButton.icon(

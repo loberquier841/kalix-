@@ -227,7 +227,7 @@ class CsvFileService {
     final sheets = XlsxImportService.listSheets(file.bytes);
     if (sheets.length > 1 && sheetPath == null) {
       throw XlsxImportException(
-        'Ce classeur contient ${sheets.length} feuilles : choisissez-en une.',
+        'Ce classeur contient ${sheets.length} feuilles : choisis-en une.',
       );
     }
     final conversion = XlsxImportService.convertBytesToCsv(

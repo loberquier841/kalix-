@@ -1,5 +1,3 @@
-import '../services/notification_service.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../ui/sensitive_clipboard.dart';
 import '../ui/confirm_identity.dart';
 import 'package:flutter/material.dart';
@@ -110,7 +108,7 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
       await job();
       if (ok != null) _say(ok);
     } on CloudConflict {
-      _say('Une version plus récente existe sur le compte. Récupérez-la d’abord.', error: true);
+      _say('Une version plus récente existe sur le compte. Récupère-la d’abord.', error: true);
     } on CloudException catch (e) {
       _say(e.message, error: true);
     } catch (e) {
@@ -147,7 +145,7 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
             _pass.clear();
             _key.clear();
             setState(() => _mode = _Mode.login);
-            _say('Mot de passe changé. Connectez-vous.');
+            _say('Mot de passe changé. Connecte-toi.');
         }
       });
 
@@ -158,9 +156,9 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
       barrierDismissible: false,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => AlertDialog(
-          title: const Text('Votre clé de secours'),
+          title: const Text('Ta clé de secours'),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Notez-la maintenant. Elle ne sera plus affichée.'),
+            const Text('Note-la maintenant. Elle ne sera plus affichée.'),
             const SizedBox(height: 12),
             SelectableText(key, style: const TextStyle(fontFamily: 'monospace', fontSize: 16, fontWeight: FontWeight.w700, height: 1.5)),
             const SizedBox(height: 8),
@@ -325,7 +323,7 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
       builder: (ctx) => AlertDialog(
         title: const Text('Adresse du serveur KALIX'),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Laissez vide pour utiliser l’adresse par défaut (${CloudServerSettings.defaultUrl}).',
+          Text('Laisse vide pour utiliser l’adresse par défaut (${CloudServerSettings.defaultUrl}).',
               style: TextStyle(fontSize: 12, color: TenaColors.textSecondary)),
           const SizedBox(height: 12),
           TextField(
@@ -434,7 +432,7 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
       Row(children: [
         Icon(Icons.lock_rounded, size: 18),
         SizedBox(width: 8),
-        Expanded(child: Text('Chiffré sur votre appareil. Le serveur ne lit rien.', style: TextStyle(color: TenaColors.textSecondary))),
+        Expanded(child: Text('Chiffré sur ton appareil. Le serveur ne lit rien.', style: TextStyle(color: TenaColors.textSecondary))),
       ]),
     ];
   }

@@ -35,10 +35,10 @@ enum CloudStatus { ready, notInstalled, noDatabase, noTables, offline }
 
 String cloudStatusHelp(CloudStatus s) => switch (s) {
       CloudStatus.ready => '',
-      CloudStatus.notInstalled => 'Comptes non installés sur ce serveur. Déployez la version « App + comptes » (fichier _worker.js).',
+      CloudStatus.notInstalled => 'Comptes non installés sur ce serveur. Déploie la version « App + comptes » (fichier _worker.js).',
       CloudStatus.noDatabase => 'Base des comptes non liée. Dans Cloudflare : Paramètres › Fonctions › Liaisons D1 › variable DB.',
-      CloudStatus.noTables => 'Base vide. Dans Cloudflare › D1 › Console : collez SCHEMA_A_COLLER.sql.',
-      CloudStatus.offline => 'Serveur injoignable. Vérifiez la connexion.',
+      CloudStatus.noTables => 'Base vide. Dans Cloudflare › D1 › Console : colle SCHEMA_A_COLLER.sql.',
+      CloudStatus.offline => 'Serveur injoignable. Vérifie la connexion.',
     };
 
 class CloudSession {
@@ -176,7 +176,7 @@ class KalixCloudService {
     try {
       res = await http.Response.fromStream(await _http.send(req).timeout(const Duration(seconds: 30)));
     } catch (_) {
-      throw const CloudException('NETWORK', 'Serveur injoignable. Vos données locales ne sont pas affectées.');
+      throw const CloudException('NETWORK', 'Serveur injoignable. Tes données locales ne sont pas affectées.');
     }
     Map<String, dynamic> j;
     try {
@@ -194,12 +194,12 @@ class KalixCloudService {
   static String _explain(int status, String? code) {
     switch (code) {
       case 'identifiants_invalides': return 'E-mail ou mot de passe (ou clé de secours) incorrect.';
-      case 'trop_de_tentatives': return 'Trop de tentatives. Réessayez dans 15 minutes.';
+      case 'trop_de_tentatives': return 'Trop de tentatives. Réessaie dans 15 minutes.';
       case 'compte_existant': return 'Un compte existe déjà avec cet e-mail.';
       case 'compte_indisponible': return 'Le service de comptes n’est pas activé sur ce serveur.';
       case 'email_invalide': return 'Adresse e-mail invalide.';
       case 'trop_gros': return 'Données trop volumineuses (limite ≈ 1,5 Mo chiffrés).';
-      case 'non_connecte': return 'Session expirée : reconnectez-vous.';
+      case 'non_connecte': return 'Session expirée : reconnecte-toi.';
     }
     return 'Erreur du serveur ($status${code == null ? '' : ' : $code'}).';
   }

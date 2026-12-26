@@ -56,7 +56,7 @@ class _BankProviderPageState extends State<BankProviderPage> {
 
   Future<void> _configure() async {
     if (_selectedProviderId == null || _baseUrl == null || _baseUrl!.trim().isEmpty) {
-      setState(() => _error = 'Choisissez un fournisseur et une URL valide.');
+      setState(() => _error = 'Choisis un fournisseur et une URL valide.');
       return;
     }
     setState(() {
@@ -217,15 +217,15 @@ class _BankProviderPageState extends State<BankProviderPage> {
     switch (entry.id) {
       case BankProviderId.gocardless:
         return 'Agrégateur européen couvrant de nombreuses banques françaises. '
-            'Lecture seule via un connecteur distant que vous hébergez. '
+            'Lecture seule via un connecteur distant que tu héberges. '
             'Secret API conservé côté connecteur, jamais dans KALIX. '
             'Code testé (bac à sable simulé), jamais essayé avec un vrai '
             'compte GoCardless.';
       case BankProviderId.powens:
         return 'Fournisseur bancaire de référence pour KALIX (DEC-035). '
             'Agrégateur français couvrant la France, l\'Allemagne, l\'Espagne '
-            'et l\'Italie. Connecteur distant requis : hébergez le connecteur '
-            'Powens de KALIX (`connector/bin/server_powens.dart`), avec vos '
+            'et l\'Italie. Connecteur distant requis : héberge le connecteur '
+            'Powens de KALIX (`connector/bin/server_powens.dart`), avec tes '
             'identifiants d\'application Powens (sandbox ou production). '
             'Aucun secret bancaire n\'est stocké par KALIX. '
             'Code testé (bac à sable simulé), jamais essayé avec un vrai '
@@ -233,7 +233,7 @@ class _BankProviderPageState extends State<BankProviderPage> {
       case BankProviderId.enableBanking:
         return 'Agrégateur européen couvrant les 30 pays EEE et 2,700+ banques. '
             'Spécialement fort sur les comptes professionnels et les virements SEPA. '
-            'Connecteur distant requis : hébergez un connecteur Enable Banking '
+            'Connecteur distant requis : héberge un connecteur Enable Banking '
             '(sandbox ou production). Aucun secret bancaire n\'est stocké par '
             'KALIX. Données : balances, transactions, historique étendu, '
             'SEPA Instant disponible à de nombreuses banques françaises.';
@@ -252,11 +252,11 @@ class _BankProviderPageState extends State<BankProviderPage> {
         padding: const EdgeInsets.all(TenaSpacing.lg),
         children: [
           TenaSectionTitle(
-            title: 'Choisissez un fournisseur',
+            title: 'Choisis un fournisseur',
             subtitle:
-                'KALIX ne se connecte jamais directement à votre banque. Il '
+                'KALIX ne se connecte jamais directement à ta banque. Il '
                 'passe par un fournisseur d’agrégation via un connecteur '
-                'distant que vous hébergez. Les secrets restent sur ce '
+                'distant que tu héberges. Les secrets restent sur ce '
                 'connecteur.',
             icon: Icons.account_balance_outlined,
           ),
@@ -281,9 +281,9 @@ class _BankProviderPageState extends State<BankProviderPage> {
                   ),
                   const SizedBox(height: TenaSpacing.md),
                   Text(
-                    'Indiquez l’URL HTTPS du service GoCardless que vous '
-                    'hébergez. Aucun identifiant bancaire ni clé API n’est '
-                    'saisi ici : ils restent sur votre connecteur.',
+                    'Indiquez l’URL HTTPS du service GoCardless que tu '
+                    'héberges. Aucun identifiant bancaire ni clé API n’est '
+                    'saisi ici : ils restent sur ton connecteur.',
                     style: TextStyle(
                       fontSize: 12.5,
                       color: TenaColors.textSecondary,

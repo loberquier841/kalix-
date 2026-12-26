@@ -343,7 +343,7 @@ class BankConnectorSettings {
     final isLoopback = host == 'localhost' || host == '127.0.0.1' || host == '::1';
     if (uri.scheme == 'https') return null;
     if (uri.scheme == 'http' && isLoopback) return null;
-    return 'Utilisez HTTPS, sauf pour un connecteur local en http://localhost.';
+    return 'Utilise HTTPS, sauf pour un connecteur local en http://localhost.';
   }
 }
 
@@ -372,7 +372,7 @@ class RemoteBankConnector implements BankProvider {
     if (url == null || url.isEmpty) {
       throw const BankConnectorException(
         'CONNECTOR_NOT_CONFIGURED',
-        'Configurez d’abord l’URL du service bancaire distant.',
+        'Configure d’abord l’URL du service bancaire distant.',
       );
     }
     return RemoteBankConnector(client: client, baseUrl: url);
@@ -418,7 +418,7 @@ class RemoteBankConnector implements BankProvider {
     } on SocketException {
       throw const BankConnectorException(
         'CONNECTOR_UNREACHABLE',
-        'Service bancaire injoignable. Vérifiez l’URL et votre connexion.',
+        'Service bancaire injoignable. Vérifie l’URL et ta connexion.',
       );
     } on HttpException {
       throw const BankConnectorException(

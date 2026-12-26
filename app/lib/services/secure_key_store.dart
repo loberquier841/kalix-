@@ -75,7 +75,7 @@ class SecureStorageKeyStore implements SecretKeyStore {
       if (PlatformInfo.isLinux) {
         throw StateError(
           'libsecret indisponible : impossible de migrer la clé maître. '
-          'Installez libsecret-1-0 et assurez-vous qu\'un Secret Service '
+          'Installe libsecret-1-0 et assure-toi qu\'un Secret Service '
           '(gnome-keyring, kwallet, etc.) est en cours d\'exécution. '
           'Erreur originale: $e',
         );
@@ -98,7 +98,7 @@ class SecureStorageKeyStore implements SecretKeyStore {
       if (PlatformInfo.isLinux) {
         throw StateError(
           'libsecret indisponible : impossible de lire la clé maître. '
-          'Installez libsecret-1-0 et assurez-vous qu\'un Secret Service '
+          'Installe libsecret-1-0 et assure-toi qu\'un Secret Service '
           '(gnome-keyring, kwallet, etc.) est en cours d\'exécution. '
           'Erreur originale: $e',
         );
@@ -115,7 +115,7 @@ class SecureStorageKeyStore implements SecretKeyStore {
       if (PlatformInfo.isLinux) {
         throw StateError(
           'libsecret indisponible : impossible d\'écrire la clé maître. '
-          'Installez libsecret-1-0 et assurez-vous qu\'un Secret Service '
+          'Installe libsecret-1-0 et assure-toi qu\'un Secret Service '
           '(gnome-keyring, kwallet, etc.) est en cours d\'exécution. '
           'Erreur originale: $e',
         );

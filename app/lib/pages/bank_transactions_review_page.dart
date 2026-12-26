@@ -90,7 +90,7 @@ class _BankTransactionsReviewPageState
         ),
       );
       if (!mounted) return;
-      tenaShowSnack(context, 'Opération ajoutée à vos transactions.');
+      tenaShowSnack(context, 'Opération ajoutée à tes transactions.');
       await _load();
     } catch (error) {
       if (!mounted) return;
@@ -182,7 +182,7 @@ class _BankTransactionsReviewPageState
                       icon: Icons.receipt_long_outlined,
                       title: 'Aucune opération importée',
                       message:
-                          'Synchronisez une connexion bancaire pour voir ses '
+                          'Synchronise une connexion bancaire pour voir ses '
                           'opérations apparaître ici.',
                     )
                   : RefreshIndicator(

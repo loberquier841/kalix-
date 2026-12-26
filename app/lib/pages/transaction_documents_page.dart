@@ -187,7 +187,7 @@ class _TransactionDocumentsPageState extends State<TransactionDocumentsPage> {
           ]),
         ])),
         const SizedBox(height: 12),
-        Expanded(child: _loading ? const Center(child: CircularProgressIndicator()) : items.isEmpty ? Center(child: Text('Aucun justificatif. Ajoutez un PDF ou une image.', style: TextStyle(color: TenaColors.textSecondary)))
+        Expanded(child: _loading ? const Center(child: CircularProgressIndicator()) : items.isEmpty ? Center(child: Text('Aucun justificatif. Ajoute un PDF ou une image.', style: TextStyle(color: TenaColors.textSecondary)))
           : ListView.separated(itemCount: items.length, separatorBuilder: (_, _) => const SizedBox(height: 8), itemBuilder: (c,i){
             final d = items[i];
             return FutureBuilder<bool>(future: DocumentService.fileExists(d), builder: (c,s){

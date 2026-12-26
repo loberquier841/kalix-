@@ -293,7 +293,7 @@ class _LockScreenState extends State<LockScreen> {
                 else if (_storageError) ...[
                   Text(
                     'Le stockage sécurisé du système est inaccessible. Par '
-                    'sécurité, KALIX reste verrouillé. Vos données ne sont '
+                    'sécurité, KALIX reste verrouillé. Tes données ne sont '
                     'pas supprimées.',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: TenaColors.textSecondary),

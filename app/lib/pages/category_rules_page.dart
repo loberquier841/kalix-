@@ -64,7 +64,7 @@ class _CategoryRulesPageState extends State<CategoryRulesPage> {
                   padding: const EdgeInsets.all(TenaSpacing.lg),
                   children: [
                     Text(
-                      'Chaque fois que vous changez manuellement la catégorie '
+                      'Chaque fois que tu changes manuellement la catégorie '
                       'd’une transaction, KALIX mémorise une règle locale pour '
                       'reconnaître des opérations similaires à l’avenir — '
                       'sans aucun envoi à distance.',
@@ -86,7 +86,7 @@ class _CategoryRulesPageState extends State<CategoryRulesPage> {
                     if (_learned.isEmpty)
                       TenaCard(
                         child: Text(
-                          'Aucune règle apprise pour l’instant. Corrigez la '
+                          'Aucune règle apprise pour l’instant. Corrige la '
                           'catégorie d’une transaction pour en créer une.',
                           style: TextStyle(color: TenaColors.textSecondary),
                         ),

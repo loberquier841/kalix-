@@ -68,7 +68,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
           SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Afficher uniquement les fichiers manquants'), value: _onlyMissing, onChanged: (v)=>setState(()=>_onlyMissing=v)),
         ])),
         const SizedBox(height: 12),
-        Expanded(child: _loading ? const Center(child: CircularProgressIndicator()) : base.isEmpty ? Center(child: Text('Aucun justificatif. Ajoutez-en depuis une transaction.', style: TextStyle(color: TenaColors.textSecondary)))
+        Expanded(child: _loading ? const Center(child: CircularProgressIndicator()) : base.isEmpty ? Center(child: Text('Aucun justificatif. Ajoutes-en depuis une transaction.', style: TextStyle(color: TenaColors.textSecondary)))
           : ListView.separated(itemCount: base.length, separatorBuilder: (_, _) => const SizedBox(height: 8), itemBuilder: (c,i){
             final d = base[i];
             return FutureBuilder<bool>(future: DocumentService.fileExists(d), builder: (c,s){

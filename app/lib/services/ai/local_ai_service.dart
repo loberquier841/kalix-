@@ -313,15 +313,15 @@ class LocalAiService {
 
     // Aucune intention reconnue : réponse générique honnête.
     final text = _model.isReady
-        ? "Je n’ai pas compris votre question. Vous pouvez me demander votre "
-            "solde, vos dépenses par catégorie, un résumé mensuel, une "
-            "comparaison avec le mois précédent, ou l’état de vos objectifs "
+        ? "Je n’ai pas compris ta question. Tu peux me demander ton "
+            "solde, tes dépenses par catégorie, un résumé mensuel, une "
+            "comparaison avec le mois précédent, ou l’état de tes objectifs "
             "d’épargne."
         : "Aucun modèle d’IA local n’est installé. Je peux répondre à des "
-            "questions simples sur vos finances (solde, dépenses par "
+            "questions simples sur tes finances (solde, dépenses par "
             "catégorie, résumé mensuel) grâce aux outils de KALIX, mais je "
             "ne peux pas générer de réponse libre sans modèle. "
-            "Installez un modèle local depuis les réglages IA, ou posez une "
+            "Installe un modèle local depuis les réglages IA, ou pose une "
             "question ciblée ci-dessus.";
 
     return AiLocalResponse(
@@ -351,7 +351,7 @@ class LocalAiService {
 
   String _formatBalance(BalanceResult b) {
     final sign = b.balanceCents >= 0 ? '+' : '';
-    return 'Ce mois-ci, vous avez encaissé ${b.incomeEuros.toStringAsFixed(2)} ${Money.symbol} '
+    return 'Ce mois-ci, tu as encaissé ${b.incomeEuros.toStringAsFixed(2)} ${Money.symbol} '
         'et dépensé ${b.expenseEuros.toStringAsFixed(2)} ${Money.symbol}, soit un solde de '
         '${sign}${b.balanceEuros.toStringAsFixed(2)} ${Money.symbol} sur '
         '${b.transactionCount} opération(s).';
@@ -362,7 +362,7 @@ class LocalAiService {
       return 'Aucune dépense catégorisée ce mois-ci.';
     }
     final buffer = StringBuffer(
-        'Vos principales catégories de dépenses ce mois-ci :\n');
+        'Tes principales catégories de dépenses ce mois-ci :\n');
     for (final item in r.items.take(5)) {
       buffer.writeln(
           '• ${item.category}: ${item.amountEuros.toStringAsFixed(2)} ${Money.symbol} '

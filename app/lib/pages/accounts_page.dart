@@ -549,7 +549,7 @@ class _InitialBalanceDialogState extends State<_InitialBalanceDialog> {
         keyboardType: TextInputType.number,
         decoration: const InputDecoration(
           hintText:
-              'Entrez le solde en centimes (ex: 1500 = 15.00€)',
+              'Entre le solde en centimes (ex: 1500 = 15.00€)',
         ),
         onChanged: (value) {
           setState(() {

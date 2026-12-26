@@ -228,7 +228,7 @@ class RemoteBankService {
     if (sessionId == null || sessionId.isEmpty) {
       throw const RemoteBankServiceException(
         'MISSING_SESSION',
-        'Session bancaire introuvable. Recommencez la connexion.',
+        'Session bancaire introuvable. Recommence la connexion.',
       );
     }
     final session = await connector.getSession(sessionId);

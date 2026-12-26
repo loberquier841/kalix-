@@ -3424,11 +3424,11 @@ if (await hasTable('finance_entries')) {
 
   static void _checkAndSetMigrationMessage(int oldVersion, int newVersion) {
     if (oldVersion < 3 && newVersion >= 3) {
-      _migrationMessage = 'Vos données ont été migrées vers le chiffrement renforcé au démarrage précédent.';
+      _migrationMessage = 'Tes données ont été migrées vers le chiffrement renforcé au démarrage précédent.';
     } else if (oldVersion < 5 && newVersion >= 5) {
-      _migrationMessage = 'Vos budgets et objectifs ont été chiffrés pour une sécurité renforcée.';
+      _migrationMessage = 'Tes budgets et objectifs ont été chiffrés pour une sécurité renforcée.';
     } else if (oldVersion < 7 && newVersion >= 7) {
-      _migrationMessage = 'Vos objectifs d\'épargne ont été enrichis avec catégories, dates cibles et contributions récurrentes.';
+      _migrationMessage = 'Tes objectifs d\'épargne ont été enrichis avec catégories, dates cibles et contributions récurrentes.';
     } else if (oldVersion < 9 && newVersion >= 9) {
       _migrationMessage = 'Justificatifs locaux et isolation des profils activés (données préservées).';
     } else if (oldVersion < 10 && newVersion >= 10) {
@@ -3436,7 +3436,7 @@ if (await hasTable('finance_entries')) {
     } else if (oldVersion < 11 && newVersion >= 11) {
       _migrationMessage = 'Patrimoine déclaratif ajouté (comptes, actifs et passifs saisis localement).';
     } else if (oldVersion < 12 && newVersion >= 12) {
-      _migrationMessage = 'Comptes financiers ajoutés : vos transactions existantes sont rattachées au compte principal.';
+      _migrationMessage = 'Comptes financiers ajoutés : tes transactions existantes sont rattachées au compte principal.';
     } else {
       _migrationMessage = null;
     }

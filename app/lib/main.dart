@@ -430,7 +430,7 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
         content: Text(
           filePath != null
               ? 'Restaurer depuis : $filePath\n\nCette action remplacera toutes les données actuelles.'
-              : 'Choisissez un fichier de sauvegarde à restaurer.\n\nCette action remplacera toutes les données actuelles.',
+              : 'Choisis un fichier de sauvegarde à restaurer.\n\nCette action remplacera toutes les données actuelles.',
         ),
         actions: [
           TextButton(
@@ -528,7 +528,7 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
                   preview.hasCollisions
                       ? '${preview.collisionCount} identifiant(s) existent déjà '
                           'et seront conservés par défaut.'
-                      : 'Aucun identifiant en collision avec vos données actuelles.',
+                      : 'Aucun identifiant en collision avec tes données actuelles.',
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 for (final entry in preview.collisions.entries)

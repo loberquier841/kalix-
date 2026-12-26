@@ -81,7 +81,7 @@ class _ImportHistoryPageState extends State<ImportHistoryPage> {
                   icon: Icons.history_rounded,
                   title: 'Aucun import pour le moment',
                   message:
-                      'Les relevés que vous importez (CSV, OFX, QIF, CAMT, '
+                      'Les relevés que tu importes (CSV, OFX, QIF, CAMT, '
                       'Excel) apparaîtront ici.',
                 )
               : RefreshIndicator(

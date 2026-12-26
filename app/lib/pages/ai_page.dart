@@ -226,7 +226,7 @@ class _AiPageState extends State<AiPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Supprimer la conversation'),
-        content: Text('Êtes‑vous sûr de vouloir supprimer "${conv.title}" ? Cette action est irréversible.'),
+        content: Text('Veux-tu vraiment supprimer "${conv.title}" ? Cette action est irréversible.'),
         actions: [
           TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Annuler')),
           ElevatedButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Supprimer')),
@@ -984,8 +984,8 @@ class _AiPageState extends State<AiPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'L’analyse KALIX n’invente aucun chiffre. Ajoutez des transactions '
-            'ou choisissez un mois avec des mouvements pour voir apparaître '
+            'L’analyse KALIX n’invente aucun chiffre. Ajoute des transactions '
+            'ou choisis un mois avec des mouvements pour voir apparaître '
             'les constats, les tendances et les conseils.',
             style: TenaLabels.subtitle,
           ),
@@ -1134,7 +1134,7 @@ class _AiPageState extends State<AiPage> {
 
     return _sectionCard(
       eyebrow: 'Conseils locaux',
-      title: 'Ce que disent vos données',
+      title: 'Ce que disent tes données',
       child: Column(
         children: [
           for (final insight in insights.take(6)) ...[
@@ -1286,7 +1286,7 @@ class _AiPageState extends State<AiPage> {
                 ? 'Aucune marge sûre n’a été détectée : la simulation reste à zéro '
                     'plutôt que de promettre une économie hypothétique.'
                 : 'La marge détectée correspond à 10 % du principal poste de '
-                    'dépense. Choisissez l’objectif à projeter : aucun montant '
+                    'dépense. Choisis l’objectif à projeter : aucun montant '
                     'n’est modifié.',
             style: TenaLabels.subtitle,
           ),
@@ -1329,8 +1329,8 @@ class _AiPageState extends State<AiPage> {
           ),
           const SizedBox(height: TenaSpacing.sm),
           Text(
-            'Hypothèse illustrative fondée sur vos dépenses réelles : la '
-            'catégorie concernée et votre budget restent sous votre contrôle.',
+            'Hypothèse illustrative fondée sur tes dépenses réelles : la '
+            'catégorie concernée et ton budget restent sous ton contrôle.',
             style: TextStyle(fontSize: 11, color: TenaColors.textTertiary, height: 1.35),
           ),
         ],
@@ -1351,7 +1351,7 @@ class _AiPageState extends State<AiPage> {
             Expanded(
               child: Text(
                 'Moteur déterministe KALIX : tous les montants affichés ici '
-                'proviennent de vos transactions enregistrées. Aucun solde ni '
+                'proviennent de tes transactions enregistrées. Aucun solde ni '
                 'opération n’est généré par un modèle de langage.',
                 style: TenaLabels.subtitle,
               ),
@@ -1438,7 +1438,7 @@ class _AiSettingsDialogState extends State<_AiSettingsDialog> {
     final customModel = _modelController.text.trim();
     final model = _modelChoice == _customModel ? customModel : _modelChoice;
     if (_provider == 'gemini' && model.isEmpty) {
-      setState(() => _error = 'Indiquez un identifiant de modèle Gemini.');
+      setState(() => _error = 'Indique un identifiant de modèle Gemini.');
       return;
     }
 

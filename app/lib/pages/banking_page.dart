@@ -177,7 +177,7 @@ class _BankingPageState extends State<BankingPage> {
   Future<void> _loadInstitutions() async {
     final service = _bankService;
     if (service == null) {
-      tenaShowSnack(context, 'Configurez d’abord le connecteur.', error: true);
+      tenaShowSnack(context, 'Configure d’abord le connecteur.', error: true);
       return;
     }
     setState(() => _bankBusy = true);
@@ -205,7 +205,7 @@ class _BankingPageState extends State<BankingPage> {
   Future<void> _startSession() async {
     final service = _bankService;
     if (service == null) {
-      tenaShowSnack(context, 'Configurez d’abord le connecteur.', error: true);
+      tenaShowSnack(context, 'Configure d’abord le connecteur.', error: true);
       return;
     }
     if (_institutions.isEmpty) await _loadInstitutions();
@@ -301,7 +301,7 @@ class _BankingPageState extends State<BankingPage> {
       } else {
         tenaShowSnack(
           context,
-          'Impossible d’ouvrir le navigateur. Ouvrez le lien manuellement.',
+          'Impossible d’ouvrir le navigateur. Ouvre le lien manuellement.',
           error: true,
         );
       }
@@ -342,7 +342,7 @@ class _BankingPageState extends State<BankingPage> {
     if (_balances.isEmpty) {
       tenaShowSnack(
         context,
-        'Créez d’abord un compte local pour recevoir les opérations.',
+        'Crée d’abord un compte local pour recevoir les opérations.',
         error: true,
       );
       return;
@@ -1237,7 +1237,7 @@ class _BankConnectorDialogState extends State<_BankConnectorDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Indiquez l’URL HTTPS du service GoCardless que vous hébergez. '
+                'Indique l’URL HTTPS du service GoCardless que tu héberges. '
                 'Les identifiants du fournisseur restent sur ce service ; '
                 'KALIX ne les demande jamais.',
                 style: TextStyle(fontSize: 12, color: TenaColors.textSecondary),
@@ -1339,8 +1339,8 @@ class _BankAuthorizationDialogState extends State<_BankAuthorizationDialog> {
             ),
             const SizedBox(height: TenaSpacing.sm),
             Text(
-              'Vous saisirez vos identifiants bancaires uniquement sur le site '
-              'de votre banque. KALIX ne les reçoit jamais.',
+              'Tu saisiras tes identifiants bancaires uniquement sur le site '
+              'de ta banque. KALIX ne les reçoit jamais.',
               style: TextStyle(
                 fontSize: 11,
                 color: TenaColors.textSecondary,
@@ -1410,7 +1410,7 @@ class _BankSessionDialog extends StatelessWidget {
               ),
             const SizedBox(height: TenaSpacing.md),
             Text(
-              'Après avoir autorisé l’accès dans votre banque, revenez ici '
+              'Après avoir autorisé l’accès dans ta banque, reviens ici '
               'pour vérifier le statut. Aucune opération n’est importée '
               'automatiquement.',
               style: TextStyle(

@@ -5,6 +5,8 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
 
+import 'app_scope.dart';
+
 /// Exception levée lorsque le stockage sécurisé du système est inaccessible.
 ///
 /// Ne jamais masquer cette erreur par `false` sur une vérification de
@@ -72,12 +74,40 @@ class SecurityService {
 
   final SecurityStorageBackend _storage;
   final LocalAuthentication _auth;
+  final String Function() _profileId;
 
   SecurityService({
     SecurityStorageBackend? storageBackend,
     LocalAuthentication? auth,
+    String Function()? profileId,
   })  : _storage = storageBackend ?? const _FlutterSecureStorageBackend(),
-        _auth = auth ?? LocalAuthentication();
+        _auth = auth ?? LocalAuthentication(),
+        _profileId = profileId ?? (() => AppScope.activeUserId);
+
+  // Le profil principal garde la clé historique : son PIN est aussi le PIN de
+  // l'application, demandé aux profils qui n'en ont pas défini un à eux.
+  static String _ownPinKey(String userId) =>
+      userId == AppScope.defaultUserId ? _pinKey : '${_pinKey}_$userId';
+
+  /// Condensat qui s'applique au profil actif : le sien, sinon celui de l'app.
+  Future<(String, String?)> _effectivePin() async {
+    final key = _ownPinKey(_profileId());
+    final own = await _storage.read(key);
+    if (own != null && own.isNotEmpty) return (key, own);
+    return (_pinKey, await _storage.read(_pinKey));
+  }
+
+  /// Vrai si le profil actif a un PIN distinct de celui de l'application.
+  Future<bool> hasSeparateProfilePin() async {
+    if (_profileId() == AppScope.defaultUserId) return false;
+    final own = await _storage.read(_ownPinKey(_profileId()));
+    return own != null && own.isNotEmpty;
+  }
+
+  Future<void> removeProfilePin(String userId) async {
+    if (userId == AppScope.defaultUserId) return;
+    await _storage.delete(_ownPinKey(userId));
+  }
 
   // ---------------------------------------------------------------------------
   // Hachage du PIN (fonctions pures, testables sans plugin).
@@ -191,6 +221,9 @@ class SecurityService {
 
   Future<bool> biometricsEnabled() async {
     try {
+      // La biométrie appartient à la personne qui possède l'appareil : elle ne
+      // doit pas ouvrir un profil protégé par son propre PIN.
+      if (await hasSeparateProfilePin()) return false;
       return await _storage.read(_biometricsKey) == 'true';
     } catch (e) {
       throw SecurityStorageException(
@@ -221,7 +254,7 @@ class SecurityService {
 
   Future<void> setPin(String pin) async {
     try {
-      await _storage.write(_pinKey, hashPin(pin));
+      await _storage.write(_ownPinKey(_profileId()), hashPin(pin));
     } catch (e) {
       throw SecurityStorageException(
         'Impossible d’enregistrer le PIN dans le trousseau sécurisé.',
@@ -232,8 +265,9 @@ class SecurityService {
 
   Future<bool> verifyPin(String pin) async {
     final String? stored;
+    final String key;
     try {
-      stored = await _storage.read(_pinKey);
+      (key, stored) = await _effectivePin();
     } catch (e) {
       throw SecurityStorageException(
         'Impossible de lire le PIN dans le trousseau sécurisé.',
@@ -246,7 +280,7 @@ class SecurityService {
     final ok = verifyPinHash(pin, stored);
     if (ok && stored.startsWith('v1\$')) {
       // Migration progressive vers condensat renforcé.
-      await _storage.write(_pinKey, hashPin(pin));
+      await _storage.write(key, hashPin(pin));
     }
     return ok;
   }
@@ -287,7 +321,7 @@ class SecurityService {
 
   Future<bool> hasPin() async {
     try {
-      final stored = await _storage.read(_pinKey);
+      final (_, stored) = await _effectivePin();
       return stored != null && stored.isNotEmpty;
     } catch (e) {
       throw SecurityStorageException(
@@ -297,9 +331,14 @@ class SecurityService {
     }
   }
 
-  /// Retire le PIN et, par cohérence, la biométrie associée.
+  /// Retire le PIN et, par cohérence, la biométrie associée. Sur un profil
+  /// secondaire, ne retire que son PIN : celui de l'application reste.
   Future<void> removePin() async {
     try {
+      if (_profileId() != AppScope.defaultUserId) {
+        await _storage.delete(_ownPinKey(_profileId()));
+        return;
+      }
       await _storage.delete(_pinKey);
       await _storage.delete(_biometricsKey);
     } catch (e) {

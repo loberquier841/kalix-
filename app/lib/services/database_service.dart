@@ -1462,6 +1462,24 @@ if (await hasTable('finance_entries')) {
     );
   }
 
+  /// Efface toutes les lignes d'un profil, dans chaque table qui a un
+  /// `userId`. Les conversations IA n'en ont pas : elles sont communes à
+  /// l'appareil et ne sont donc pas touchées.
+  Future<void> purgeUserData(String userId) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      final tables = await txn.rawQuery(
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'");
+      for (final row in tables) {
+        final table = row['name'] as String;
+        final columns = await txn.rawQuery('PRAGMA table_info("$table")');
+        if (columns.any((c) => c['name'] == 'userId')) {
+          await txn.delete(table, where: 'userId = ?', whereArgs: [userId]);
+        }
+      }
+    });
+  }
+
   Future<void> saveUserProfilePayload(String jsonPayload, {String userId = 'primary'}) async {
     final db = await database;
     await db.insert('user_profile', {

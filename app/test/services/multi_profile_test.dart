@@ -9,6 +9,9 @@ import 'package:kalix/pages/profile_page.dart';
 import 'package:kalix/services/app_scope.dart';
 import 'package:kalix/services/budget_service.dart';
 import 'package:kalix/services/database_service.dart';
+import 'package:kalix/services/document_service.dart';
+import 'package:kalix/services/profile_deletion_service.dart';
+import 'package:kalix/services/security_service.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart' hide Transaction;
@@ -96,7 +99,10 @@ void main() {
 
   testWidgets('ProfilePage permet de créer un deuxième profil et de basculer', (tester) async {
     await tester.runAsync(() async {
-      await tester.pumpWidget(const MaterialApp(home: ProfilePage()));
+      await tester.pumpWidget(MaterialApp(
+          home: ProfilePage(
+              securityService: SecurityService(
+                  storageBackend: MemorySecurityStorage()))));
       await Future.delayed(const Duration(milliseconds: 300));
     });
     await tester.pump();
@@ -127,8 +133,77 @@ void main() {
     expect(AppScope.activeUserId, isNot(AppScope.defaultUserId));
 
     await tester.tap(find.text('Profil principal'));
+    await tester.runAsync(() async {
+      await Future.delayed(const Duration(milliseconds: 300));
+    });
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(AppScope.activeUserId, AppScope.defaultUserId);
   });
+
+  test('supprimer un profil purge ses données et épargne les autres', () async {
+    final a = await AppScope.createProfile('A', avatar: 'work');
+    final b = await AppScope.createProfile('B');
+    final db = DatabaseService.instance;
+    for (final id in [a.id, b.id]) {
+      await db.insertAccount(
+        Account(
+          id: 'acc_$id',
+          name: 'Compte',
+          type: AccountType.checking,
+          initialBalanceCents: 100,
+          currency: 'EUR',
+          createdAt: DateTime(2026, 12, 26),
+          updatedAt: DateTime(2026, 12, 26),
+        ),
+        userId: id,
+      );
+      await db.setGlobalBudget(500, userId: id);
+    }
+    DocumentService.testDocumentsRoot =
+        Directory.systemTemp.createTempSync('kalix_docs_').path;
+    final storage = MemorySecurityStorage();
+    final security =
+        SecurityService(storageBackend: storage, profileId: () => a.id);
+    await security.setPin('1111');
+    await AppScope.switchProfile(a.id);
+
+    await ProfileDeletionService.delete(a.id, securityService: security);
+
+    expect(await db.getAccounts(includeArchived: true, userId: a.id), isEmpty);
+    expect(await db.getGlobalBudget(userId: a.id), 0);
+    expect(await db.getAccounts(userId: b.id), isNotEmpty);
+    expect((await AppScope.getProfiles()).map((p) => p.id),
+        isNot(contains(a.id)));
+    expect(AppScope.activeUserId, AppScope.defaultUserId);
+    expect(storage.values, isEmpty);
+  });
+
+  test('le PIN du profil A ne déverrouille pas le profil B', () async {
+    final storage = MemorySecurityStorage();
+    SecurityService of(String id) =>
+        SecurityService(storageBackend: storage, profileId: () => id);
+    await of('primary').setPin('0000');
+    await of('a').setPin('1111');
+    await of('b').setPin('2222');
+
+    expect(await of('a').verifyPin('1111'), isTrue);
+    expect(await of('b').verifyPin('1111'), isFalse);
+    expect(await of('a').verifyPin('0000'), isFalse);
+    // Sans PIN à soi, le PIN de l'application protège le profil.
+    expect(await of('c').hasPin(), isTrue);
+    expect(await of('c').verifyPin('0000'), isTrue);
+    await of('a').removePin();
+    expect(await of('primary').verifyPin('0000'), isTrue);
+  });
+}
+
+class MemorySecurityStorage implements SecurityStorageBackend {
+  final values = <String, String>{};
+  @override
+  Future<String?> read(String key) async => values[key];
+  @override
+  Future<void> write(String key, String value) async => values[key] = value;
+  @override
+  Future<void> delete(String key) async => values.remove(key);
 }

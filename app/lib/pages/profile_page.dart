@@ -3,11 +3,26 @@ import 'package:flutter/material.dart';
 import '../models/user_profile.dart';
 import '../services/app_scope.dart';
 import '../services/appearance_service.dart';
+import '../services/profile_deletion_service.dart';
+import '../services/security_service.dart';
 import '../services/user_profile_service.dart';
 import '../theme/tena_theme.dart';
 
+/// Icônes proposées pour distinguer les profils.
+const Map<String, IconData> profileAvatars = {
+  'person': Icons.person_rounded,
+  'work': Icons.work_rounded,
+  'home': Icons.home_rounded,
+  'family': Icons.family_restroom_rounded,
+  'savings': Icons.savings_rounded,
+  'star': Icons.star_rounded,
+};
+
 class ProfilePage extends StatefulWidget {
-  const ProfilePage({super.key});
+  const ProfilePage({super.key, this.securityService});
+
+  /// Service injectable pour les tests.
+  final SecurityService? securityService;
 
   @override
   State<ProfilePage> createState() => _ProfilePageState();
@@ -211,6 +226,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _switchProfile(String id) async {
     if (id == AppScope.activeUserId) return;
+    if (!await _authorizeProfile(id)) return;
     await AppScope.switchProfile(id);
     if (!mounted) return;
     setState(() {
@@ -218,6 +234,122 @@ class _ProfilePageState extends State<ProfilePage> {
       _message = 'Profil actif changé.';
     });
     await _load();
+  }
+
+  SecurityService _securityFor(String id) =>
+      widget.securityService ?? SecurityService(profileId: () => id);
+
+  /// Demande le PIN quand l'un des deux profils en a un qui lui est propre.
+  Future<bool> _authorizeProfile(String id) async {
+    final target = _securityFor(id);
+    try {
+      final current = _securityFor(AppScope.activeUserId);
+      if (!await target.hasSeparateProfilePin() &&
+          !await current.hasSeparateProfilePin()) {
+        return true;
+      }
+      if (!await target.hasPin()) return true;
+      final until = await target.getPinLockoutUntil();
+      if (until != null && DateTime.now().isBefore(until)) {
+        setState(() => _message = 'Trop de tentatives. Réessaie plus tard.');
+        return false;
+      }
+      if (!mounted) return false;
+      var pin = '';
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('PIN du profil'),
+          content: TextField(
+            autofocus: true,
+            obscureText: true,
+            keyboardType: TextInputType.number,
+            onChanged: (v) => pin = v,
+            onSubmitted: (_) => Navigator.pop(ctx, true),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Annuler')),
+            FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Valider')),
+          ],
+        ),
+      );
+      if (ok != true) return false;
+      if (await target.verifyPin(pin)) {
+        await target.resetFailedPinAttempts();
+        return true;
+      }
+      await target.recordFailedPinAttempt();
+      setState(() => _message = 'PIN incorrect.');
+      return false;
+    } catch (_) {
+      // Échec fermé : PIN illisible, on ne change pas de profil.
+      setState(() => _message = 'Vérification du PIN impossible.');
+      return false;
+    }
+  }
+
+  Future<void> _deleteProfile(LocalProfile profile) async {
+    if (!await _authorizeProfile(profile.id)) return;
+    if (!mounted) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Supprimer « ${profile.name} » ?'),
+        content: const Text(
+            'Ses comptes, transactions, budgets, objectifs et justificatifs '
+            'seront effacés de cet appareil. C’est définitif.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Annuler')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Supprimer définitivement')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await ProfileDeletionService.delete(profile.id,
+          securityService: widget.securityService);
+      _message = 'Profil « ${profile.name} » supprimé.';
+    } catch (e) {
+      _message = 'Suppression impossible : $e';
+    }
+    if (!mounted) return;
+    setState(() => _loading = true);
+    await _load();
+  }
+
+  Future<void> _pickAvatar(String id) async {
+    final avatar = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('Icône du profil'),
+        children: [
+          Wrap(
+            alignment: WrapAlignment.center,
+            children: [
+              for (final entry in profileAvatars.entries)
+                IconButton(
+                  tooltip: entry.key,
+                  iconSize: 32,
+                  icon: Icon(entry.value),
+                  onPressed: () => Navigator.pop(ctx, entry.key),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+    if (avatar == null) return;
+    await AppScope.setAvatar(id, avatar);
+    final profiles = await AppScope.getProfiles();
+    if (mounted) setState(() => _profiles = profiles);
   }
 
   Widget _multiSelect(
@@ -313,12 +445,25 @@ class _ProfilePageState extends State<ProfilePage> {
                   runSpacing: 8,
                   children: _profiles.map((p) {
                     final active = p.id == AppScope.activeUserId;
-                    return ChoiceChip(
+                    return InputChip(
+                      avatar: Icon(
+                          profileAvatars[p.avatar] ?? Icons.person_rounded,
+                          size: 18),
+                      showCheckmark: false,
                       label: Text(p.name),
                       selected: active,
                       onSelected: (_) => _switchProfile(p.id),
+                      onDeleted: p.id == AppScope.defaultUserId
+                          ? null
+                          : () => _deleteProfile(p),
+                      deleteButtonTooltipMessage: 'Supprimer le profil',
                     );
                   }).toList(),
+                ),
+                TextButton.icon(
+                  onPressed: () => _pickAvatar(AppScope.activeUserId),
+                  icon: const Icon(Icons.face_outlined, size: 18),
+                  label: const Text('Changer l’icône du profil actif'),
                 ),
               ],
             ),

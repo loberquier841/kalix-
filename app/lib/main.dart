@@ -54,6 +54,7 @@ import 'services/crypto_service.dart';
 import 'services/budget_service.dart';
 import 'services/finance_service.dart';
 import 'services/goal_service.dart';
+import 'services/new_device_alert.dart';
 import 'services/notification_service.dart';
 import 'services/payment_service.dart';
 import 'services/secure_key_store.dart';
@@ -245,6 +246,9 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
       ..load();
     AppScope.activeUserNotifier.addListener(_onProfileChanged);
     WidgetsBinding.instance.addObserver(this);
+    // Alerte « nouvel appareil » tant que l'application est ouverte.
+    _deviceTimer = Timer.periodic(const Duration(minutes: 1),
+        (_) => unawaited(NewDeviceAlert.check(CloudAccountPage.service)));
     LinkedSync.instance.revision.addListener(_onSyncedData);
     _checkLock();
     _checkProfileStatus();
@@ -647,8 +651,11 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
       _lockIfEnabled();
     } else if (state == AppLifecycleState.resumed) {
       unawaited(_generateDueRecurringIfReady());
+      unawaited(NewDeviceAlert.check(CloudAccountPage.service));
     }
   }
+
+  Timer? _deviceTimer;
 
   Future<void> _lockIfEnabled() async {
     var enabled = false;
@@ -873,6 +880,7 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _deviceTimer?.cancel();
     _idleTimer?.cancel();
     PrivacyService.instance.removeListener(_onSyncedData);
     AppScope.activeUserNotifier.removeListener(_onProfileChanged);

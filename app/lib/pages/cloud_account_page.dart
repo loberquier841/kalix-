@@ -10,6 +10,7 @@ import '../models/backup_models.dart';
 import '../services/backup_service.dart';
 import '../services/cloud_server_settings.dart';
 import '../services/cloud_sync_state.dart';
+import '../services/new_device_alert.dart';
 import '../services/kalix_cloud_service.dart';
 import '../theme/tena_theme.dart';
 import '../widgets/tena_card.dart';
@@ -122,7 +123,7 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
   Future<void> _loadDevices() async {
     try {
       final d = await _svc.devices();
-      await _announceNewDevices(d);
+      await NewDeviceAlert.announce(d);
       if (mounted) setState(() => _devices = d);
     } catch (_) {}
   }
@@ -259,34 +260,6 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
       });
       _say('Compte supprimé.');
     });
-  }
-
-  /// Signale, dans Notifications, un appareil jamais vu sur ce compte.
-  /// Vérifié à l'ouverture de cette page : ce n'est pas une alerte instantanée.
-  Future<void> _announceNewDevices(List<CloudDevice> devices) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      const key = 'kalix_known_cloud_devices';
-      final known = prefs.getStringList(key);
-      await prefs.setStringList(key, [for (final d in devices) d.id]);
-      if (known == null) return;
-      final now = DateTime.now();
-      await NotificationService.pushNew([
-        for (final d in devices)
-          if (!d.current && !known.contains(d.id))
-            BudgetNotification(
-              id: 'securite_appareil_${d.id}',
-              title: 'Nouvel appareil connecté',
-              message: '${d.label}. Si ce n’est pas toi, déconnecte-le dans '
-                  'Compte KALIX et change ton mot de passe.',
-              severity: NotificationSeverity.critical,
-              createdAt: now,
-              pageIndex: NotificationService.pageNotifications,
-            ),
-      ]);
-    } catch (_) {
-      // L'alerte est un plus : la liste des appareils reste affichée.
-    }
   }
 
   @override

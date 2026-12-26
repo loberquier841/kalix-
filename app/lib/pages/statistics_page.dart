@@ -133,8 +133,8 @@ class _StatisticsPageState extends State<StatisticsPage> with SingleTickerProvid
   String _money(int cents) => PrivacyService.mask(Money.fromCents(cents).format(symbol: true, group: true));
 
   /// Formatage monétaire sans symbole (utilisé sur les axes de graphiques).
-  String _moneyAxis(double euros) =>
-      Money.fromCents((euros * 100).round()).format(group: true);
+  String _moneyAxis(double euros) => PrivacyService.mask(
+      Money.fromCents((euros * 100).round()).format(group: true));
 
   @override
   Widget build(BuildContext context) {

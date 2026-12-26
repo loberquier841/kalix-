@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../services/privacy_service.dart';
 import '../services/security_service.dart';
+import '../services/unlock_log_service.dart';
 import '../theme/tena_theme.dart';
 import '../widgets/tena_card.dart';
 
@@ -38,6 +42,7 @@ class _SecurityPageState extends State<SecurityPage> {
   String _biometricLabel = 'Biométrie';
   bool _hasBackupCode = false;
   String? _error;
+  List<UnlockEntry> _unlockLog = const [];
 
   @override
   void initState() {
@@ -45,7 +50,13 @@ class _SecurityPageState extends State<SecurityPage> {
     _load();
   }
 
+  Future<void> _loadUnlockLog() async {
+    final log = await UnlockLogService.entries();
+    if (mounted) setState(() => _unlockLog = log);
+  }
+
   Future<void> _load() async {
+    unawaited(_loadUnlockLog());
     var hasPin = false;
     var biometricsEnabled = false;
     var biometricsAvailable = false;
@@ -325,6 +336,10 @@ class _SecurityPageState extends State<SecurityPage> {
                 _backupCodeCard(),
                 const SizedBox(height: TenaSpacing.md),
                 _sessionCard(),
+                const SizedBox(height: TenaSpacing.md),
+                _amountsCard(),
+                const SizedBox(height: TenaSpacing.md),
+                _unlockLogCard(),
                 const SizedBox(height: TenaSpacing.lg),
                 _privacyNote(),
                 if (_error != null) ...[
@@ -548,6 +563,57 @@ class _SecurityPageState extends State<SecurityPage> {
             onPressed: widget.onLockRequested,
             child: const Text('Verrouiller'),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _amountsCard() {
+    return TenaCard(
+      child: ListenableBuilder(
+        listenable: PrivacyService.instance,
+        builder: (context, _) => ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Masquer les montants'),
+          subtitle: const Text(
+              'Pour ce profil. Le bouton œil les affiche le temps d’une '
+              'consultation.'),
+          trailing: Switch.adaptive(
+            value: PrivacyService.instance.hideAmounts,
+            onChanged: PrivacyService.instance.setHideAmounts,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _unlockLogCard() {
+    String two(int v) => v.toString().padLeft(2, '0');
+    String when(DateTime d) =>
+        '${two(d.day)}/${two(d.month)}/${d.year} ${two(d.hour)}:${two(d.minute)}';
+    return TenaCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Historique des déverrouillages',
+              style: TenaLabels.title.copyWith(fontSize: 15)),
+          const SizedBox(height: TenaSpacing.sm),
+          if (_unlockLog.isEmpty)
+            Text('Aucune tentative enregistrée.', style: TenaLabels.subtitle),
+          for (final e in _unlockLog.take(20))
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(children: [
+                Icon(e.success ? Icons.check_circle : Icons.cancel,
+                    size: 16,
+                    color: e.success ? TenaColors.success : TenaColors.danger),
+                const SizedBox(width: TenaSpacing.sm),
+                Expanded(
+                    child: Text('${e.method.label} — '
+                        '${e.success ? 'réussi' : 'échec'}')),
+                Text(when(e.at), style: TenaLabels.subtitle),
+              ]),
+            ),
         ],
       ),
     );

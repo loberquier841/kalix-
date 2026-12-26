@@ -1,3 +1,4 @@
+import 'package:kalix/services/privacy_service.dart';
 import 'package:flutter/material.dart';
 
 /// Identité visuelle TENΛ Budget.
@@ -174,7 +175,7 @@ String tenaMoney(double value, {bool showSign = false}) {
 
   /// Espace insécable devant le symbole pour éviter une coupure de ligne
   /// entre le montant et la devise.
-  return '$sign$integer,$decimals €';
+  return PrivacyService.mask('$sign$integer,$decimals €');
 }
 
 /// Formatage compact pour les grands nombres dans les graphiques.
@@ -182,12 +183,12 @@ String tenaMoneyCompact(double value) {
   final abs = value.abs();
 
   if (abs >= 1000000) {
-    return '${(value / 1000000).toStringAsFixed(1)}M €';
+    return PrivacyService.mask('${(value / 1000000).toStringAsFixed(1)}M €');
   }
 
   if (abs >= 1000) {
-    return '${(value / 1000).toStringAsFixed(abs >= 10000 ? 0 : 1)}k €';
+    return PrivacyService.mask('${(value / 1000).toStringAsFixed(abs >= 10000 ? 0 : 1)}k €');
   }
 
-  return '${value.toStringAsFixed(0)} €';
+  return PrivacyService.mask('${value.toStringAsFixed(0)} €');
 }

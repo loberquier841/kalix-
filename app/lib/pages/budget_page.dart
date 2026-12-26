@@ -1,3 +1,4 @@
+import 'package:kalix/services/privacy_service.dart';
 import 'package:flutter/material.dart';
 
 import '../models/transaction.dart';
@@ -215,7 +216,7 @@ class _BudgetPageState extends State<BudgetPage> {
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(entry.key),
-                    subtitle: Text('${entry.value.toStringAsFixed(0)} € par mois'),
+                    subtitle: Text(PrivacyService.mask('${entry.value.toStringAsFixed(0)} € par mois')),
                     value: selected.contains(entry.key),
                     onChanged: (checked) => setDialogState(() {
                       checked == true
@@ -292,7 +293,7 @@ class _BudgetPageState extends State<BudgetPage> {
                       child: TextButton.icon(
                         icon: const Icon(Icons.auto_awesome_rounded, size: 18),
                         label: Text(
-                            'Proposé : ${suggestion.toStringAsFixed(0)} € (moyenne des 3 derniers mois)'),
+                            PrivacyService.mask('Proposé : ${suggestion.toStringAsFixed(0)} € (moyenne des 3 derniers mois)')),
                         onPressed: () => controller.text = suggestion.toStringAsFixed(0),
                       ),
                     ),

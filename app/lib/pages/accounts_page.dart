@@ -1,3 +1,4 @@
+import 'package:kalix/services/privacy_service.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/account.dart';
@@ -14,6 +15,7 @@ class AccountsPage extends StatefulWidget {
 
   static String formatCents(int cents, String currency) {
     final amount = NumberFormat('#,##0.00', 'fr_FR').format(cents / 100);
+    if (PrivacyService.instance.masked) return PrivacyService.hidden;
     return currency == 'EUR' ? '$amount €' : '$amount $currency';
   }
 

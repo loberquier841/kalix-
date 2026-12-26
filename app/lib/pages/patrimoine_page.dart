@@ -1,3 +1,4 @@
+import 'package:kalix/services/privacy_service.dart';
 import 'package:flutter/material.dart';
 
 import '../models/finance_entry.dart';
@@ -127,25 +128,25 @@ class _PatrimoinePageState extends State<PatrimoinePage> {
               final cards = [
                 TenaStatCard(
                   label: 'Actifs',
-                  value: Money.fromCents(snapshot.assetsCents).format(symbol: true, group: true),
+                  value: PrivacyService.mask(Money.fromCents(snapshot.assetsCents).format(symbol: true, group: true)),
                   icon: Icons.savings_outlined,
                   valueColor: TenaColors.success,
                 ),
                 TenaStatCard(
                   label: 'Passifs',
-                  value: Money.fromCents(snapshot.liabilitiesCents).format(symbol: true, group: true),
+                  value: PrivacyService.mask(Money.fromCents(snapshot.liabilitiesCents).format(symbol: true, group: true)),
                   icon: Icons.credit_card_outlined,
                   valueColor: TenaColors.danger,
                 ),
                 TenaStatCard(
                   label: 'Patrimoine net',
-                  value: Money.fromCents(snapshot.netWorthCents).format(symbol: true, group: true),
+                  value: PrivacyService.mask(Money.fromCents(snapshot.netWorthCents).format(symbol: true, group: true)),
                   icon: Icons.balance_rounded,
                   valueColor: snapshot.netWorthCents >= 0
                       ? TenaColors.goldLight
                       : TenaColors.danger,
                   hint: 'Épargne objectifs : '
-                      '${Money.fromCents(snapshot.savingsGoalsCents).format(symbol: true)}',
+                      '${PrivacyService.mask(Money.fromCents(snapshot.savingsGoalsCents).format(symbol: true))}',
                 ),
               ];
 
@@ -293,7 +294,7 @@ class _EntryTile extends StatelessWidget {
           ),
           const SizedBox(width: TenaSpacing.md),
           Text(
-            Money.fromCents(entry.amountCents).format(symbol: true, group: true),
+            PrivacyService.mask(Money.fromCents(entry.amountCents).format(symbol: true, group: true)),
             style: TextStyle(
               fontWeight: FontWeight.w700,
               fontSize: 15,

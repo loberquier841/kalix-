@@ -1,3 +1,5 @@
+import 'dart:async';
+import '../services/unlock_log_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -108,6 +110,7 @@ class _LockScreenState extends State<LockScreen> {
     });
 
     final valid = await _security.verifyPin(pin);
+    unawaited(UnlockLogService.record(UnlockMethod.pin, success: valid));
 
     if (!mounted) return;
 
@@ -143,6 +146,8 @@ class _LockScreenState extends State<LockScreen> {
     });
 
     final valid = await _security.authenticateBiometric();
+    unawaited(
+        UnlockLogService.record(UnlockMethod.biometric, success: valid));
 
     if (!mounted) return;
 
@@ -190,6 +195,8 @@ class _LockScreenState extends State<LockScreen> {
               FilledButton(
                 onPressed: () async {
                   final ok = await _security.verifyBackupCode(c.text);
+                  unawaited(UnlockLogService.record(UnlockMethod.backupCode,
+                      success: ok));
                   if (!ctx.mounted) return;
                   if (ok) {
                     await _security.resetFailedPinAttempts();

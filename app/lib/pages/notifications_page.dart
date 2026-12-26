@@ -1,3 +1,4 @@
+import 'package:kalix/services/privacy_service.dart';
 import 'package:flutter/material.dart';
 import '../services/app_scope.dart';
 import '../services/alert_service.dart';
@@ -92,7 +93,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
             return Card(child: ListTile(
               leading: Icon(Icons.notifications_active_outlined, color: color),
               title: Text(n.title, style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text('${n.message}\n${n.createdAt.toLocal().toString().substring(0,16)}', style: const TextStyle(fontSize: 12)),
+              subtitle: Text('${PrivacyService.mask(n.message)}\n${n.createdAt.toLocal().toString().substring(0,16)}', style: const TextStyle(fontSize: 12)),
               isThreeLine: true,
               trailing: IconButton(tooltip: 'Supprimer', icon: const Icon(Icons.close), onPressed: () async { await NotificationService.remove(n.id, userId: AppScope.activeUserId); await _refresh(); }),
             ));

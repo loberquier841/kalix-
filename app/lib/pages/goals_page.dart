@@ -1,3 +1,4 @@
+import 'package:kalix/services/privacy_service.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -33,7 +34,7 @@ class _GoalsPageState extends State<GoalsPage> {
   }
 
   String _money(double value) {
-    return '${value.toStringAsFixed(2).replaceAll('.', ',')} €';
+    return PrivacyService.mask('${value.toStringAsFixed(2).replaceAll('.', ',')} €');
   }
 
   Future<void> _addGoal() async {

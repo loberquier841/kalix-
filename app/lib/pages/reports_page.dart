@@ -1,3 +1,4 @@
+import 'package:kalix/services/privacy_service.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
@@ -272,8 +273,8 @@ class _ReportsPageState extends State<ReportsPage> {
                   children: [
                     Expanded(child: Text(category.category)),
                     Text(
-                      '${category.total.toStringAsFixed(2).replaceAll('.', ',')} € '
-                      '(${(category.share * 100).round()}%)',
+                      PrivacyService.mask('${category.total.toStringAsFixed(2).replaceAll('.', ',')} € '
+                      '(${(category.share * 100).round()}%)'),
                       style: const TextStyle(
                         color: TenaColors.textSecondary,
                         fontSize: 12,
@@ -364,15 +365,15 @@ class _ReportsPageState extends State<ReportsPage> {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text(
-                          '${item.monthlyCost.toStringAsFixed(2).replaceAll('.', ',')} €/mois',
+                          PrivacyService.mask('${item.monthlyCost.toStringAsFixed(2).replaceAll('.', ',')} €/mois'),
                           style: const TextStyle(
                             color: TenaColors.gold,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         Text(
-                          '${item.amount.toStringAsFixed(2).replaceAll('.', ',')} € par '
-                          'prélèvement',
+                          PrivacyService.mask('${item.amount.toStringAsFixed(2).replaceAll('.', ',')} € par '
+                          'prélèvement'),
                           style: const TextStyle(
                             color: TenaColors.textTertiary,
                             fontSize: 11.5,
@@ -397,7 +398,7 @@ class _ReportsPageState extends State<ReportsPage> {
                   ),
                 ),
                 Text(
-                  '${total.toStringAsFixed(2).replaceAll('.', ',')} €/mois',
+                  PrivacyService.mask('${total.toStringAsFixed(2).replaceAll('.', ',')} €/mois'),
                   style: const TextStyle(
                     color: TenaColors.gold,
                     fontWeight: FontWeight.w800,
@@ -419,7 +420,7 @@ class _ReportsPageState extends State<ReportsPage> {
   }) {
     final text = suffix == '%'
         ? '${value.toStringAsFixed(1).replaceAll('.', ',')} %'
-        : '${value.toStringAsFixed(2).replaceAll('.', ',')} €';
+        : PrivacyService.mask('${value.toStringAsFixed(2).replaceAll('.', ',')} €');
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),

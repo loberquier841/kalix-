@@ -1,3 +1,4 @@
+import 'package:kalix/services/privacy_service.dart';
 import 'package:flutter/material.dart';
 
 import '../models/money.dart';
@@ -39,7 +40,7 @@ class _PeriodBudgetsSectionState extends State<PeriodBudgetsSection> {
   }
 
   static String _euros(int cents) =>
-      '${(cents / 100).toStringAsFixed(2).replaceAll('.', ',')} €';
+      PrivacyService.mask('${(cents / 100).toStringAsFixed(2).replaceAll('.', ',')} €');
 
   Future<void> _add() async {
     final result = await showDialog<(String, BudgetPeriod, int)>(

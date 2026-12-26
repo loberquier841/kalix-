@@ -1,4 +1,5 @@
 // AI page implementation for KALIX
+import 'package:kalix/services/privacy_service.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'; // Clipboard
@@ -169,7 +170,7 @@ class _AiPageState extends State<AiPage> {
           break;
       }
     }
-    String euros(int cents) => '${(cents / 100).toStringAsFixed(2)} €';
+    String euros(int cents) => PrivacyService.mask('${(cents / 100).toStringAsFixed(2)} €');
     return [
       'Mois analysé : ${month.month}/${month.year}',
       'Revenus : ${euros(income)}',

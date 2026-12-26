@@ -1,3 +1,4 @@
+import 'services/privacy_service.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'; // LogicalKeyboardKey, HapticFeedback, MethodChannel
@@ -210,6 +211,10 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    PrivacyService.instance
+      ..addListener(_onSyncedData)
+      ..load();
+    AppScope.activeUserNotifier.addListener(_onProfileChanged);
     WidgetsBinding.instance.addObserver(this);
     LinkedSync.instance.revision.addListener(_onSyncedData);
     _checkLock();
@@ -627,8 +632,11 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
 
     if (!mounted || !enabled || _locked) return;
 
+    PrivacyService.instance.conceal();
     setState(() => _locked = true);
   }
+
+  void _onProfileChanged() => unawaited(PrivacyService.instance.load());
 
   /// Des données sont arrivées de l'autre appareil : les pages se rechargent.
   void _onSyncedData() {
@@ -833,6 +841,8 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    PrivacyService.instance.removeListener(_onSyncedData);
+    AppScope.activeUserNotifier.removeListener(_onProfileChanged);
     WidgetsBinding.instance.removeObserver(this);
     LinkedSync.instance.revision.removeListener(_onSyncedData);
     _period.dispose();
@@ -941,10 +951,30 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
         final isWide = constraints.maxWidth >= _wideBreakpoint;
         final isMacOS = Theme.of(context).platform == TargetPlatform.macOS;
 
-        final content = KeyedSubtree(
+        final page = KeyedSubtree(
           key: ValueKey('page_$_pageGeneration'),
           child: _buildPage(current),
         );
+        final privacy = PrivacyService.instance;
+        final content = !privacy.hideAmounts
+            ? page
+            : Stack(children: [
+                page,
+                Positioned(
+                  left: 12,
+                  bottom: 12,
+                  child: FloatingActionButton.small(
+                    heroTag: 'kalix_reveal',
+                    tooltip: privacy.masked
+                        ? 'Afficher les montants'
+                        : 'Masquer les montants',
+                    onPressed: privacy.toggleReveal,
+                    child: Icon(privacy.masked
+                        ? Icons.visibility_rounded
+                        : Icons.visibility_off_rounded),
+                  ),
+                ),
+              ]);
 
         final scaffold = Scaffold(
           key: _scaffoldKey,

@@ -1,3 +1,4 @@
+import 'package:kalix/services/privacy_service.dart';
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 
@@ -129,7 +130,7 @@ class _StatisticsPageState extends State<StatisticsPage> with SingleTickerProvid
   }
 
   /// Formatage monétaire canonique de l'application (centimes → « 1 234,56 € »).
-  String _money(int cents) => Money.fromCents(cents).format(symbol: true, group: true);
+  String _money(int cents) => PrivacyService.mask(Money.fromCents(cents).format(symbol: true, group: true));
 
   /// Formatage monétaire sans symbole (utilisé sur les axes de graphiques).
   String _moneyAxis(double euros) =>

@@ -1,3 +1,4 @@
+import 'package:kalix/services/privacy_service.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -936,7 +937,8 @@ class _BankingPageState extends State<BankingPage> {
 
 String _formatCents(int cents, String currency) {
   final amount = Money.fromCents(cents).format(group: true);
-  return currency == 'EUR' ? '$amount\u00A0€' : '$amount\u00A0$currency';
+  if (PrivacyService.instance.masked) return PrivacyService.hidden;
+    return currency == 'EUR' ? '$amount\u00A0€' : '$amount\u00A0$currency';
 }
 
 class _AccountDetailSheet extends StatefulWidget {

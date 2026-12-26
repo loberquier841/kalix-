@@ -1,4 +1,5 @@
 import 'scam_help_page.dart';
+import 'trusted_devices_page.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -346,6 +347,8 @@ class _SecurityPageState extends State<SecurityPage> {
                 const SizedBox(height: TenaSpacing.md),
                 _scamCard(),
                 const SizedBox(height: TenaSpacing.md),
+                _trustedDevicesCard(),
+                const SizedBox(height: TenaSpacing.md),
                 _unlockLogCard(),
                 const SizedBox(height: TenaSpacing.lg),
                 _privacyNote(),
@@ -626,6 +629,21 @@ class _SecurityPageState extends State<SecurityPage> {
         trailing: const Icon(Icons.chevron_right_rounded),
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(builder: (_) => const ScamHelpPage()),
+        ),
+      ),
+    );
+  }
+
+  Widget _trustedDevicesCard() {
+    return TenaCard(
+      child: ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: Icon(Icons.devices_rounded, color: TenaColors.gold),
+        title: const Text('Appareils de confiance'),
+        subtitle: const Text('Relier un appareil, voir ceux déjà reliés.'),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const TrustedDevicesPage()),
         ),
       ),
     );

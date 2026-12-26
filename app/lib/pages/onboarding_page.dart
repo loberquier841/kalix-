@@ -1,3 +1,5 @@
+import '../services/security_service.dart';
+import '../services/appearance_service.dart';
 import 'package:flutter/material.dart';
 
 import '../core/platform_info.dart';
@@ -129,13 +131,18 @@ class OnboardingPage extends StatefulWidget {
 class _OnboardingPageState extends State<OnboardingPage> {
   static const _gold = Color(0xFFC5A059);
   static const _goldLight = Color(0xFFE5C07B);
-  static const int _totalSteps = 4;
+  static const int _totalSteps = 5;
+
+  /// À incrémenter quand des questions sont ajoutées : seuls les profils
+  /// restés sur un ancien numéro auront à voir les nouvelles.
+  static const int version = 1;
 
   final _pages = PageController();
   final _name = TextEditingController();
   final _balance = TextEditingController();
   final _salary = TextEditingController();
   final _budget = TextEditingController();
+  final _pin = TextEditingController();
   int _payDay = 1;
   int _step = 0;
   final Set<String> _priorities = {'understand-money', 'control-spending'};
@@ -158,6 +165,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
     _balance.dispose();
     _salary.dispose();
     _budget.dispose();
+    _pin.dispose();
     super.dispose();
   }
 
@@ -175,6 +183,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
       1 => check(_balance, 'Solde', negative: true),
       2 => check(_salary, 'Salaire') ?? check(_budget, 'Plafond'),
       3 => _priorities.isEmpty ? 'Choisis au moins une réponse.' : null,
+      4 => _pin.text.isEmpty || SecurityService.isValidPin(_pin.text)
+          ? null
+          : 'Le PIN fait 4 à 8 chiffres. Tu peux aussi laisser vide.',
       _ => null,
     };
   }
@@ -213,12 +224,19 @@ class _OnboardingPageState extends State<OnboardingPage> {
         monthlyBudgetCents: OnboardingSetup.parseCents(_budget.text),
       ).apply(userId: userId);
 
+      if (_pin.text.isNotEmpty) {
+        final security = SecurityService();
+        // Questionnaire relancé : un PIN existant n'est jamais remplacé ici.
+        if (!await security.hasPin()) await security.setPin(_pin.text);
+      }
+
       final now = DateTime.now().toUtc().toIso8601String();
       await UserProfileService.saveProfile(UserProfile(
         createdAt: now,
         updatedAt: now,
         completedAt: now,
         answers: {
+          'onboardingVersion': version,
           'firstName': _name.text.trim(),
           'householdMode': 'personal',
           'incomePattern': 'regular',
@@ -305,6 +323,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       _account(),
                       _month(),
                       _goals(),
+                      _protect(),
                     ],
                   ),
                 ),
@@ -482,6 +501,51 @@ class _OnboardingPageState extends State<OnboardingPage> {
           ),
           const SizedBox(height: 28),
           _field(_budget, 'Maximum à dépenser par mois', Icons.speed_rounded),
+        ],
+      );
+
+  Widget _protect() => _stepBody(
+        'Protège ton KALIX',
+        'Les deux sont facultatifs et se changent à tout moment.',
+        [
+          TextField(
+            controller: _pin,
+            obscureText: true,
+            keyboardType: TextInputType.number,
+            maxLength: SecurityService.maxPinLength,
+            style: const TextStyle(color: Colors.white, fontSize: 18),
+            decoration: InputDecoration(
+              labelText: 'Code PIN (4 à 8 chiffres)',
+              labelStyle: TextStyle(color: Colors.grey.shade400),
+              counterText: '',
+              prefixIcon: const Icon(Icons.pin_rounded, color: _gold),
+              enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: Colors.white12)),
+              focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: _gold)),
+            ),
+          ),
+          const SizedBox(height: 24),
+          const Text('Apparence', style: TextStyle(color: Colors.white)),
+          const SizedBox(height: 10),
+          ListenableBuilder(
+            listenable: AppearanceService.instance,
+            builder: (context, _) => Wrap(spacing: 8, children: [
+              for (final (mode, label) in const [
+                (ThemeMode.system, 'Comme l’appareil'),
+                (ThemeMode.light, 'Clair'),
+                (ThemeMode.dark, 'Sombre'),
+              ])
+                ChoiceChip(
+                  label: Text(label),
+                  selected: AppearanceService.instance.themeMode == mode,
+                  onSelected: (_) =>
+                      AppearanceService.instance.setThemeMode(mode),
+                ),
+            ]),
+          ),
         ],
       );
 

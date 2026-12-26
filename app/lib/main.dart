@@ -636,6 +636,17 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
     setState(() => _locked = true);
   }
 
+  Timer? _idleTimer;
+
+  /// Verrouille après un délai sans action (réglable dans Sécurité).
+  void _restartIdleTimer() {
+    _idleTimer?.cancel();
+    _idleTimer = null;
+    final delay = PrivacyService.instance.autoLock;
+    if (_locked || delay == Duration.zero) return;
+    _idleTimer = Timer(delay, () => unawaited(_lockIfEnabled()));
+  }
+
   void _onProfileChanged() => unawaited(PrivacyService.instance.load());
 
   /// Des données sont arrivées de l'autre appareil : les pages se rechargent.
@@ -841,6 +852,7 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _idleTimer?.cancel();
     PrivacyService.instance.removeListener(_onSyncedData);
     AppScope.activeUserNotifier.removeListener(_onProfileChanged);
     WidgetsBinding.instance.removeObserver(this);
@@ -946,7 +958,13 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
       onSearchChanged: (v) => setState(() => _sidebarSearch = v),
     );
 
-    return LayoutBuilder(
+    _restartIdleTimer();
+
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (_) => _restartIdleTimer(),
+      onPointerSignal: (_) => _restartIdleTimer(),
+      child: LayoutBuilder(
       builder: (context, constraints) {
         final isWide = constraints.maxWidth >= _wideBreakpoint;
         final isMacOS = Theme.of(context).platform == TargetPlatform.macOS;
@@ -1303,7 +1321,7 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
 
         return scaffold;
       },
-    );
+    ));
   }
 
   /// Ouvre la feuille de saisie rapide puis demande aux pages visibles de

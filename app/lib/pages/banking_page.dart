@@ -1,3 +1,4 @@
+import '../ui/confirm_identity.dart';
 import 'package:kalix/services/privacy_service.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -447,6 +448,10 @@ class _BankingPageState extends State<BankingPage> {
       builder: (_) => _BankDisconnectDialog(connection: connection),
     );
     if (deleteData == null) return;
+    if (!mounted ||
+        !await confirmIdentity(context, 'Confirmer la déconnexion')) {
+      return;
+    }
     final service = _bankService;
     if (service == null) return;
     setState(() => _bankBusy = true);

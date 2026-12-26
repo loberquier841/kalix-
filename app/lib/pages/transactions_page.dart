@@ -1,3 +1,5 @@
+import '../ui/sensitive_clipboard.dart';
+import '../ui/confirm_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'import_csv_page.dart';
@@ -295,6 +297,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
   }
 
   Future<void> _exportCsv() async {
+    if (!await confirmIdentity(context, 'Confirmer l’export')) return;
     try {
       final csvData = await _database.exportTransactionsToCsv(
         includeDeleted: _showDeleted,
@@ -335,14 +338,14 @@ class _TransactionsPageState extends State<TransactionsPage> {
         // comme tel à la personne.
       }
 
-      await Clipboard.setData(ClipboardData(text: csvData));
+      await copySensitive(csvData);
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             'Fichier non enregistrable sur cette plateforme. '
-            'CSV (${csvData.length} caractères) copié dans le presse-papiers.',
+            'CSV (${csvData.length} caractères) copié dans le presse-papiers (vidé dans 45 s).',
           ),
           duration: const Duration(seconds: 5),
         ),

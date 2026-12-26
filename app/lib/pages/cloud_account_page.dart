@@ -1,3 +1,4 @@
+import '../ui/sensitive_clipboard.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -159,7 +160,7 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
             SelectableText(key, style: const TextStyle(fontFamily: 'monospace', fontSize: 16, fontWeight: FontWeight.w700, height: 1.5)),
             const SizedBox(height: 8),
             TextButton.icon(
-              onPressed: () => Clipboard.setData(ClipboardData(text: key)),
+              onPressed: () => copySensitive(key),
               icon: const Icon(Icons.copy_rounded),
               label: const Text('Copier'),
             ),

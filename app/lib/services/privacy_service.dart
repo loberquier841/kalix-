@@ -18,6 +18,19 @@ class PrivacyService extends ChangeNotifier {
   bool _hideAmounts = false;
   bool _revealed = false;
 
+  static const _autoLockKey = 'kalix_autolock_minutes';
+  int _autoLockMinutes = 5;
+
+  /// Délai d'inactivité avant verrouillage ; zéro = jamais.
+  Duration get autoLock => Duration(minutes: _autoLockMinutes);
+
+  Future<void> setAutoLockMinutes(int minutes) async {
+    await (await SharedPreferences.getInstance())
+        .setInt(_autoLockKey, minutes);
+    _autoLockMinutes = minutes;
+    notifyListeners();
+  }
+
   bool get hideAmounts => _hideAmounts;
   bool get masked => _hideAmounts && !_revealed;
 
@@ -31,6 +44,7 @@ class PrivacyService extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     _hideAmounts = prefs.getBool(_key(AppScope.activeUserId)) ?? false;
     _revealed = false;
+    _autoLockMinutes = prefs.getInt(_autoLockKey) ?? 5;
     notifyListeners();
   }
 

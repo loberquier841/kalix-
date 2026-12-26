@@ -1,3 +1,4 @@
+import 'scam_help_page.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -339,6 +340,10 @@ class _SecurityPageState extends State<SecurityPage> {
                 const SizedBox(height: TenaSpacing.md),
                 _amountsCard(),
                 const SizedBox(height: TenaSpacing.md),
+                _autoLockCard(),
+                const SizedBox(height: TenaSpacing.md),
+                _scamCard(),
+                const SizedBox(height: TenaSpacing.md),
                 _unlockLogCard(),
                 const SizedBox(height: TenaSpacing.lg),
                 _privacyNote(),
@@ -582,6 +587,43 @@ class _SecurityPageState extends State<SecurityPage> {
             value: PrivacyService.instance.hideAmounts,
             onChanged: PrivacyService.instance.setHideAmounts,
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _autoLockCard() {
+    return TenaCard(
+      child: ListenableBuilder(
+        listenable: PrivacyService.instance,
+        builder: (context, _) => Row(children: [
+          const Expanded(child: Text('Verrouiller après inactivité')),
+          DropdownButton<int>(
+            value: PrivacyService.instance.autoLock.inMinutes,
+            items: const [
+              DropdownMenuItem(value: 1, child: Text('1 min')),
+              DropdownMenuItem(value: 5, child: Text('5 min')),
+              DropdownMenuItem(value: 15, child: Text('15 min')),
+              DropdownMenuItem(value: 0, child: Text('Jamais')),
+            ],
+            onChanged: (v) {
+              if (v != null) PrivacyService.instance.setAutoLockMinutes(v);
+            },
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _scamCard() {
+    return TenaCard(
+      child: ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.gpp_maybe_outlined, color: TenaColors.gold),
+        title: const Text('Attention aux arnaques'),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const ScamHelpPage()),
         ),
       ),
     );

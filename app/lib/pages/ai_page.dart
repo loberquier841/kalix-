@@ -512,7 +512,7 @@ class _AiPageState extends State<AiPage> {
                   for (final msg in _history)
                     ListTile(
                       leading: Icon(msg.role == 'user' ? Icons.person : Icons.smart_toy),
-                      title: Text(msg.content),
+                      title: Text(PrivacyService.mask(msg.content)),
                       subtitle: Text(DateTime.fromMillisecondsSinceEpoch(msg.timestamp).toLocal().toString()),
                       trailing: IconButton(
                         icon: const Icon(Icons.copy),
@@ -1153,14 +1153,15 @@ class _AiPageState extends State<AiPage> {
                 size: 20,
               ),
               title: Text(
-                insight.title,
+                PrivacyService.mask(insight.title),
                 style: const TextStyle(
                   color: TenaColors.textPrimary,
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
                 ),
               ),
-              subtitle: Text(insight.detail, style: TenaLabels.subtitle),
+              subtitle: Text(PrivacyService.mask(insight.detail),
+                  style: TenaLabels.subtitle),
               trailing: TextButton(
                 onPressed: () => widget.onNavigate(insight.pageIndex),
                 child: const Text('Ouvrir'),

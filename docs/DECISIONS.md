@@ -120,3 +120,12 @@ Priorité confirmée par ce document et déjà suivie sans qu'il soit nécessair
 ## 2026-12-16 — Synchronisation et IA locale : choix techniques
 - Synchronisation directe entre deux appareils sur le réseau local, sans serveur (cohérent avec « serveurs minimum »), active seulement application ouverte et déverrouillée.
 - IA locale sur macOS via Ollama déjà installé par l'utilisateur, adresse figée sur `127.0.0.1` : aucun modèle téléchargé ni embarqué par KALIX.
+
+## 2026-12-26 — Décisions ouvertes (plan « Jour 1 »)
+| # | Sujet | Options | Recommandation |
+|---|---|---|---|
+| DEC-040 | Menus « Famille » et « Entreprise » (masqués, présents dans le code) | retirer / garder avec un plan | Retirer tant qu'aucun travail n'est prévu |
+| DEC-041 | Mot de passe maître en plus du PIN | l'ajouter / hors périmètre | Hors périmètre : doublon du PIN et de la phrase de sauvegarde |
+| DEC-042 | Récupération des données sans sauvegarde | phrase de 12–24 mots / clé à imprimer / rien de plus | Rien de plus pour l'instant : la sauvegarde portable et le compte chiffré couvrent le besoin |
+| DEC-043 | PIN ou mot de passe, et dérivation de clé | (a) Argon2id pour le condensat du PIN, mot de passe long en option / (b) en plus, clé de base combinée au code et à un secret matériel / (c) ne rien changer | (a) : (b) touche au chiffrement de toutes les données, avec risque de perte |
+| DEC-044 | Réinitialisation du code par email (clé séquestrée) | l'ajouter / ne pas l'ajouter | Ne pas l'ajouter : un email piraté donnerait accès aux finances |

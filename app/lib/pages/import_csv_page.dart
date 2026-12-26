@@ -1,3 +1,4 @@
+import 'package:kalix/services/privacy_service.dart';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
@@ -931,7 +932,7 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
                   trailing: p == null
                       ? null
                       : Text(
-                          '${p.amountCentsSigned >= 0 ? '+' : '-'}${p.amountAbsEuros.toStringAsFixed(2)} €',
+                          PrivacyService.mask('${p.amountCentsSigned >= 0 ? '+' : '-'}${p.amountAbsEuros.toStringAsFixed(2)} €'),
                           style: TextStyle(
                             color: p.type.name == 'income'
                                 ? TenaColors.success

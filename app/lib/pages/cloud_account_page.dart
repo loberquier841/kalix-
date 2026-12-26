@@ -1,3 +1,5 @@
+import '../services/notification_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../ui/sensitive_clipboard.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -119,6 +121,7 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
   Future<void> _loadDevices() async {
     try {
       final d = await _svc.devices();
+      await _announceNewDevices(d);
       if (mounted) setState(() => _devices = d);
     } catch (_) {}
   }
@@ -253,6 +256,34 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
       });
       _say('Compte supprimé.');
     });
+  }
+
+  /// Signale, dans Notifications, un appareil jamais vu sur ce compte.
+  /// Vérifié à l'ouverture de cette page : ce n'est pas une alerte instantanée.
+  Future<void> _announceNewDevices(List<CloudDevice> devices) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      const key = 'kalix_known_cloud_devices';
+      final known = prefs.getStringList(key);
+      await prefs.setStringList(key, [for (final d in devices) d.id]);
+      if (known == null) return;
+      final now = DateTime.now();
+      await NotificationService.pushNew([
+        for (final d in devices)
+          if (!d.current && !known.contains(d.id))
+            BudgetNotification(
+              id: 'securite_appareil_${d.id}',
+              title: 'Nouvel appareil connecté',
+              message: '${d.label}. Si ce n’est pas toi, déconnecte-le dans '
+                  'Compte KALIX et change ton mot de passe.',
+              severity: NotificationSeverity.critical,
+              createdAt: now,
+              pageIndex: NotificationService.pageNotifications,
+            ),
+      ]);
+    } catch (_) {
+      // L'alerte est un plus : la liste des appareils reste affichée.
+    }
   }
 
   @override

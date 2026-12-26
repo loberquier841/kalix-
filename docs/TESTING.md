@@ -1,5 +1,10 @@
 # Tests KALIX
 
+## 2026-12-26 — comptes, identité et accès
+
+- `flutter analyze` : 0 erreur. `flutter test` : 611 réussis, 1 ignoré. `flutter build macos --debug` et `flutter build apk --debug` : réussis.
+- **Non testé sur appareil réel** : biométrie, blocage des captures Android, verrouillage par inactivité, nouveaux écrans au clic.
+
 ## 2026-12-16 (suite 3) — trousseau, questionnaire, revue des écrans
 
 - `flutter analyze` : 0 erreur. `flutter test` : 604 réussis, 1 ignoré. `flutter build macos --debug` et `flutter build apk --debug` : réussis.

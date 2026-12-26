@@ -2797,7 +2797,7 @@ class _AlertRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      alert.message,
+                      PrivacyService.mask(alert.message),
                       style: const TextStyle(
                         fontSize: 12,
                         color: TenaColors.textSecondary,

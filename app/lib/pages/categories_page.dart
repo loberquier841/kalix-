@@ -1,3 +1,4 @@
+import 'package:kalix/services/privacy_service.dart';
 import 'package:flutter/material.dart';
 
 import '../models/category.dart';
@@ -567,10 +568,10 @@ class _CategoriesPageState extends State<CategoriesPage> {
     if (rules == null) return category.isSystem ? 'Catégorie par défaut' : '';
     final parts = <String>[];
     if (rules.minAmountCents != null) {
-      parts.add('min ${(rules.minAmountCents! / 100).toStringAsFixed(2)} €');
+      parts.add(PrivacyService.mask('min ${(rules.minAmountCents! / 100).toStringAsFixed(2)} €'));
     }
     if (rules.maxAmountCents != null) {
-      parts.add('max ${(rules.maxAmountCents! / 100).toStringAsFixed(2)} €');
+      parts.add(PrivacyService.mask('max ${(rules.maxAmountCents! / 100).toStringAsFixed(2)} €'));
     }
     if (rules.requiredNote) parts.add('note obligatoire');
     final restricted = rules.allowedTypes.length < 3;

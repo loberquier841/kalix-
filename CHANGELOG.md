@@ -2,6 +2,15 @@
 
 Format : date — description. Les versions publiées seront ajoutées avec leur numéro.
 
+## 2026-12-26 — Comptes, identité et accès (plan « Jour 1 »)
+
+- Profils : suppression avec purge, icône, PIN propre à chaque profil.
+- Masquage des montants par profil ; journal des déverrouillages et alerte.
+- Verrouillage après inactivité ; code redemandé avant export et déconnexion bancaire ; presse-papiers vidé ; captures bloquées sur Android.
+- Questionnaire : PIN et thème facultatifs, numéro de version enregistré.
+- Aide « Attention aux arnaques » ; alerte pour un nouvel appareil du compte.
+- Signature Android de publication prête ; modèle d'autorisations (pas encore utilisé).
+
 ## 2026-12-16 — Trousseau macOS réparé, questionnaire refait, revue des écrans
 
 - Corrigé (macOS) : création de profil impossible (`-34018`). Utilisation du trousseau de session ; la clé historique des préférences est déplacée dans le trousseau après vérification (`legacy_key_migration.dart`).

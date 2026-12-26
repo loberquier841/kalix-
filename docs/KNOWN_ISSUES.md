@@ -2,6 +2,13 @@
 
 Chaque entrée indique comment elle a été constatée. Priorité : P0 bloquant, P1 important, P2 dette.
 
+## P0 — Ancien fichier de métadonnées encore téléchargeable sur GitHub (vérifié le 2026-12-26)
+L'historique local et la branche `main` ne contiennent plus `cf.json`, mais GitHub sert toujours l'ancien commit à qui connaît son identifiant (métadonnées : ville, code postal, position, FAI). Aucune branche, aucune étiquette, aucun fork ne le référence. Options : (a) demander à GitHub Support la suppression des objets orphelins (rien de destructif côté dépôt, **recommandé**) ; (b) supprimer et recréer le dépôt ; (c) laisser. Aucune action lancée : décision de Loïs.
+
+## Limites constatées (2026-12-26)
+- Les conversations IA n'ont pas de `userId` : elles sont communes à tous les profils et survivent à la suppression d'un profil.
+- Les sauvegardes déjà faites d'un profil supprimé restent sur le disque.
+
 ## Corrigé (2026-12-16) — macOS : erreur -34018 du trousseau
 Le trousseau « data protection » exige une signature avec équipe Apple ; l'app est signée ad hoc. Passage au trousseau de session. Limite : une app ad hoc change de signature à chaque build, macOS peut redemander l'accès au trousseau après une mise à jour.
 

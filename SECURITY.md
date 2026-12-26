@@ -29,6 +29,26 @@ Constats issus de la lecture du code le 2026-12-06 (commit `8b39e8d`).
 | S9 | Info | `apps/web` : next-auth + bcrypt + middleware : surface serveur inutile pour un site vitrine. |
 | S10 | Moyenne | **Notifications en clair** dans `SharedPreferences` (constaté le 2026-12-16). <br>**CORRIGÉ le 2026-12-16 (non commité)** : chiffrées via `CryptoService`, anciennes entrées chiffrées à la première lecture. Tests : `notification_rules_month_test.dart`. |
 | S11 | Moyenne | **Conversations IA en clair** (titres et messages, tables `ai_conversations` / `ai_messages`, constaté le 2026-12-16). <br>**CORRIGÉ le 2026-12-16 (non commité)** : chiffrées via `CryptoService`, lignes existantes chiffrées à la première lecture. Tests : `ai_conversation_service_test.dart`. Les anciennes valeurs peuvent subsister dans les pages libres du fichier SQLite ou d'anciennes copies. |
+| S12 | Moyenne | **Justificatifs non chiffrés** (constaté le 2026-12-26) : les images et PDF joints sont copiés tels quels dans `kalix_attachments/`. À chiffrer (avec migration testée des fichiers existants). |
+
+## Précisions du 2026-12-26
+- **S3 en pratique** : une personne qui copie le fichier `.db` ne lit ni montants ni libellés, mais voit combien de lignes existent et comment elles sont liées. Résolu seulement par SQLCipher ([étude](docs/SQLCIPHER_STUDY.md), non implémenté).
+- **S6** : la signature de publication est prête (`android/key.properties`) ; la clé reste à créer par Loïs. Tant qu'elle n'existe pas, la release reste signée en debug.
+- **S7** : limite assumée. Le repli est désactivé (`_allowPlaintextFallback = false`) ; son comportement est couvert par `crypto_service_secure_fallback_test.dart`. Ne pas l'activer.
+- **S8** : limite assumée et documentée ci-dessus.
+- **S9** : `apps/web` n'existe pas dans ce dépôt (archive `KALIX/` seulement). Sans objet ici.
+
+## Protections ajoutées (2026-12-26)
+- PIN propre à chaque profil (facultatif) ; un profil sans PIN reste protégé par celui de l'app. Le code de secours ouvre tous les profils.
+- Verrouillage après inactivité (5 min par défaut), en plus du verrouillage en arrière-plan.
+- PIN ou biométrie redemandé avant l'export CSV et la déconnexion d'une banque (les sauvegardes le faisaient déjà).
+- Presse-papiers vidé après 45 s pour le CSV et la clé de secours du compte.
+- Android : captures d'écran bloquées dans toute l'app (`FLAG_SECURE`), non vérifié sur téléphone.
+- Journal chiffré des déverrouillages, alerte après 3 codes faux en 2 minutes.
+- Masquage des montants par profil (affichage seulement). KALIX n'envoie aucune notification système : rien n'apparaît sur l'écran de verrouillage.
+
+## Pas fait
+Épinglage de certificat (la banque passe par le serveur : à concevoir avec lui), détection root/jailbreak, attestation d'intégrité, obfuscation Dart (`--obfuscate --split-debug-info` au moment de la release), KDF Argon2id pour le PIN et mot de passe long (DEC-043).
 
 ## Règles
 - Ne jamais réactiver le repli `PreferencesKeyStore` sans décision écrite.

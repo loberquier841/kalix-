@@ -8,6 +8,20 @@ Aucune publication sans accord explicite de Loïs pour la version concernée.
 - `applicationId` final décidé (`fr.kalix.kalix`).
 - Signature et notarisation macOS (compte Apple Developer) si distribution hors App Store.
 
+## Signature Android (à faire une fois, par Loïs)
+La clé ne doit jamais entrer dans Git ni être envoyée à qui que ce soit.
+```bash
+keytool -genkeypair -v -keystore ~/kalix-release.jks -keyalg RSA -keysize 4096 -validity 10000 -alias kalix
+```
+Créer `app/android/key.properties` (ignoré par Git) :
+```
+storeFile=/Users/<toi>/kalix-release.jks
+storePassword=...
+keyAlias=kalix
+keyPassword=...
+```
+Sauvegarder le `.jks` et les mots de passe en deux endroits : sans eux, plus aucune mise à jour possible. Puis `flutter build apk --release`.
+
 ## Étapes
 1. Numéro de version dans `pubspec.yaml` (`x.y.z+build`), entrée `CHANGELOG.md`.
 2. `flutter analyze` + `flutter test` ; tests manuels sur Redmi Note 14 et Mac M2 (checklist : création compte, transaction, budget, import CSV, sauvegarde **puis restauration**, verrouillage PIN).

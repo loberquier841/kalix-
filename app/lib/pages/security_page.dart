@@ -444,7 +444,7 @@ class _SecurityPageState extends State<SecurityPage> {
         children: [
           Row(
             children: [
-              const Icon(Icons.fingerprint, color: TenaColors.gold),
+              Icon(Icons.fingerprint, color: TenaColors.gold),
               const SizedBox(width: TenaSpacing.md),
               Expanded(
                 child: Text(
@@ -491,7 +491,7 @@ class _SecurityPageState extends State<SecurityPage> {
         children: [
           Row(
             children: [
-              const Icon(Icons.key_outlined, color: TenaColors.gold),
+              Icon(Icons.key_outlined, color: TenaColors.gold),
               const SizedBox(width: TenaSpacing.md),
               Expanded(
                 child: Text(
@@ -547,7 +547,7 @@ class _SecurityPageState extends State<SecurityPage> {
     return TenaCard(
       child: Row(
         children: [
-          const Icon(Icons.lock_outline, color: TenaColors.gold),
+          Icon(Icons.lock_outline, color: TenaColors.gold),
           const SizedBox(width: TenaSpacing.md),
           Expanded(
             child: Column(
@@ -621,7 +621,7 @@ class _SecurityPageState extends State<SecurityPage> {
     return TenaCard(
       child: ListTile(
         contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.gpp_maybe_outlined, color: TenaColors.gold),
+        leading: Icon(Icons.gpp_maybe_outlined, color: TenaColors.gold),
         title: const Text('Attention aux arnaques'),
         trailing: const Icon(Icons.chevron_right_rounded),
         onTap: () => Navigator.of(context).push(

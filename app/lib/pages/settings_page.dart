@@ -364,7 +364,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
               Text(
                 '${(scale * 100).round()} %',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12.5,
                   color: TenaColors.gold,
                   fontWeight: FontWeight.w700,

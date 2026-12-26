@@ -1,3 +1,4 @@
+import '../models/money.dart';
 import 'package:kalix/services/privacy_service.dart';
 import 'dart:convert';
 
@@ -525,7 +526,7 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
                   color: TenaColors.gold.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.file_upload_outlined,
                   color: TenaColors.gold,
                 ),
@@ -587,7 +588,7 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
                 label: const Text('Choisir un fichier'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: TenaColors.goldLight,
-                  side: const BorderSide(color: TenaColors.goldMuted),
+                  side: BorderSide(color: TenaColors.goldMuted),
                 ),
               ),
               ElevatedButton.icon(
@@ -680,7 +681,7 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
                   '• $conflict',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: TenaColors.gold,
                     fontSize: 11.5,
                   ),
@@ -932,7 +933,7 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
                   trailing: p == null
                       ? null
                       : Text(
-                          PrivacyService.mask('${p.amountCentsSigned >= 0 ? '+' : '-'}${p.amountAbsEuros.toStringAsFixed(2)} €'),
+                          PrivacyService.mask('${p.amountCentsSigned >= 0 ? '+' : '-'}${p.amountAbsEuros.toStringAsFixed(2)} ${Money.symbol}'),
                           style: TextStyle(
                             color: p.type.name == 'income'
                                 ? TenaColors.success

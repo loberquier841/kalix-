@@ -1,3 +1,5 @@
+import '../models/date_text.dart';
+import '../models/money.dart';
 import 'package:kalix/services/privacy_service.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -16,7 +18,7 @@ class AccountsPage extends StatefulWidget {
   static String formatCents(int cents, String currency) {
     final amount = NumberFormat('#,##0.00', 'fr_FR').format(cents / 100);
     if (PrivacyService.instance.masked) return PrivacyService.hidden;
-    return currency == 'EUR' ? '$amount €' : '$amount $currency';
+    return currency == 'EUR' ? '$amount ${Money.symbol}' : '$amount $currency';
   }
 
   @override
@@ -409,7 +411,7 @@ class _AccountsPageState extends State<AccountsPage> {
                   title: const Text('Échéance'),
                   subtitle: Text(maturity == null
                       ? 'Non renseignée'
-                      : DateFormat('dd/MM/yyyy').format(maturity!)),
+                      : DateText.day(maturity!)),
                   onTap: () async {
                     final picked = await showDatePicker(
                       context: context,

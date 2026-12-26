@@ -1,4 +1,5 @@
 // AI page implementation for KALIX
+import '../models/money.dart';
 import 'package:kalix/services/privacy_service.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -170,7 +171,7 @@ class _AiPageState extends State<AiPage> {
           break;
       }
     }
-    String euros(int cents) => PrivacyService.mask('${(cents / 100).toStringAsFixed(2)} €');
+    String euros(int cents) => PrivacyService.mask('${(cents / 100).toStringAsFixed(2)} ${Money.symbol}');
     return [
       'Mois analysé : ${month.month}/${month.year}',
       'Revenus : ${euros(income)}',
@@ -638,7 +639,7 @@ class _AiPageState extends State<AiPage> {
           children: [
             Row(
               children: [
-                const Icon(Icons.auto_awesome, color: TenaColors.gold, size: 20),
+                Icon(Icons.auto_awesome, color: TenaColors.gold, size: 20),
                 const SizedBox(width: TenaSpacing.sm),
                 Expanded(
                   child: Column(
@@ -817,7 +818,7 @@ class _AiPageState extends State<AiPage> {
             borderRadius: TenaRadius.md,
             border: Border.all(color: TenaColors.goldMuted),
           ),
-          child: const Icon(
+          child: Icon(
             Icons.auto_awesome,
             color: TenaColors.goldLight,
             size: 25,
@@ -1232,7 +1233,7 @@ class _AiPageState extends State<AiPage> {
           for (final item in analysis.recurring.take(6)) ...[
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.repeat_rounded, color: TenaColors.gold, size: 19),
+              leading: Icon(Icons.repeat_rounded, color: TenaColors.gold, size: 19),
               title: Text(
                 item.label,
                 style: const TextStyle(
@@ -1248,7 +1249,7 @@ class _AiPageState extends State<AiPage> {
               ),
               trailing: Text(
                 _moneyCents(item.monthlyCents),
-                style: const TextStyle(
+                style: TextStyle(
                   color: TenaColors.goldLight,
                   fontWeight: FontWeight.w700,
                   fontSize: 12.5,
@@ -1310,7 +1311,7 @@ class _AiPageState extends State<AiPage> {
               ),
               Text(
                 '$_savingsTargetPercent %',
-                style: const TextStyle(
+                style: TextStyle(
                   color: TenaColors.goldLight,
                   fontWeight: FontWeight.w700,
                   fontSize: 13,

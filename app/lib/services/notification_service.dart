@@ -1,3 +1,4 @@
+import '../models/money.dart';
 import '../models/period_budget.dart';
 import '../models/transaction.dart';
 import 'dart:convert';
@@ -250,7 +251,7 @@ class NotificationService {
   }
 
   static String money(double value) {
-    return '${value.toStringAsFixed(2).replaceAll('.', ',')} €';
+    return '${value.toStringAsFixed(2).replaceAll('.', ',')} ${Money.symbol}';
   }
 }
 

@@ -1,3 +1,4 @@
+import '../services/appearance_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -38,6 +39,17 @@ class TenaSidebar extends StatelessWidget {
   static const double drawerWidth = 272;
   static const double railWidth = 248;
   static const double collapsedWidth = 72;
+
+  /// Modules retirés du menu en affichage simple (la recherche les trouve).
+  static const advancedTitles = {
+    'Prévisions', 'Patrimoine', 'Statistiques', 'Fournisseur bancaire',
+    'Portefeuille', 'Centre de Santé',
+  };
+
+  static bool _listed(TenaNavItem item) =>
+      item.status != TenaModuleStatus.planned &&
+      !(AppearanceService.instance.simple &&
+          advancedTitles.contains(item.title));
 
   static int _groupLength(List<TenaNavItem> items) {
     return items.length >= 6 ? 6 : items.length;
@@ -101,12 +113,13 @@ class TenaSidebar extends StatelessWidget {
                   ] else ...[
                     if (showLabels) const _Section('Principal'),
                     for (var i = 0; i < _groupLength(items); i++)
+                      if (_listed(items[i]))
                       _SidebarItem(item: items[i], selected: selectedIndex == i,
                           onTap: () => onSelected(i), compact: collapsed, index: i),
                     if (showLabels) const _Section('Modules'),
                     for (var i = _groupLength(items); i < items.length; i++)
                       // Les modules pas encore faits ne sont pas affichés.
-                      if (items[i].status != TenaModuleStatus.planned)
+                      if (_listed(items[i]))
                       _SidebarItem(item: items[i], selected: selectedIndex == i,
                           onTap: () => onSelected(i), compact: collapsed, index: i),
                   ],
@@ -151,7 +164,7 @@ class _Brand extends StatelessWidget {
           Image.asset('assets/kalix_prism.png', width: 28, height: 28),
           if (!compact) ...[
             const SizedBox(width: TenaSpacing.sm),
-            const Expanded(
+            Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                 Text('KALIX', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: 2.2, color: TenaColors.textPrimary)),
                 Text('FINANCE', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: 2.5, color: TenaColors.gold)),
@@ -290,7 +303,7 @@ class _SidebarFooter extends StatelessWidget {
                 gradient: TenaColors.goldSheen,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.lock_outline_rounded,
                 size: 15,
                 color: TenaColors.gold,

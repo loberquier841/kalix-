@@ -90,6 +90,9 @@ class Money {
   ///
   /// [symbol] ajoute `€`, [signed] force le signe `+` pour les valeurs
   /// positives (utile pour les écarts et les variations).
+  /// Symbole de la devise d'affichage (les montants ne sont pas convertis).
+  static String symbol = '€';
+
   String format({bool symbol = false, bool signed = false, bool group = false}) {
     final negative = cents < 0;
     final absolute = cents.abs();
@@ -98,7 +101,7 @@ class Money {
 
     final unitsText = group ? _groupDigits(units.toString()) : units.toString();
     final sign = negative ? '-' : (signed ? '+' : '');
-    final symbolText = symbol ? '\u00A0€' : '';
+    final symbolText = symbol ? '\u00A0${Money.symbol}' : '';
 
     return '$sign$unitsText,$decimals$symbolText';
   }

@@ -185,6 +185,7 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
   int selectedIndex = 0;
   bool _checkingProfile = true;
   bool _hasProfile = false;
+  int _onboardingSeen = OnboardingPage.version;
   bool _sidebarCollapsed = false;
   String _sidebarSearch = '';
 
@@ -713,6 +714,8 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
       }
       setState(() {
         _hasProfile = profile != null;
+        final seen = profile?.answers['onboardingVersion'];
+        _onboardingSeen = seen is int ? seen : OnboardingPage.version;
         _checkingProfile = false;
       });
     } catch (_) {
@@ -922,6 +925,14 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
             _hasProfile = true;
           });
         },
+      );
+    }
+
+    if (!_locked && _onboardingSeen < OnboardingPage.version) {
+      return OnboardingPage(
+        sinceVersion: _onboardingSeen,
+        onComplete: () =>
+            setState(() => _onboardingSeen = OnboardingPage.version),
       );
     }
 
@@ -1781,7 +1792,7 @@ class _DashboardPageState extends State<DashboardPage> {
               child: Image.asset('assets/kalix_prism.png'),
             ),
             const SizedBox(width: TenaSpacing.lg),
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1865,7 +1876,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 color: TenaColors.gold.withValues(alpha: 0.12),
                 borderRadius: TenaRadius.md,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.account_balance_wallet_outlined,
                 color: TenaColors.gold,
               ),
@@ -2272,7 +2283,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 borderRadius: TenaRadius.md,
                 border: Border.all(color: TenaColors.border),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.add_rounded,
                 size: 22,
                 color: TenaColors.gold,
@@ -2365,7 +2376,7 @@ class _DashboardPageState extends State<DashboardPage> {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.notifications_active_outlined,
                 size: 16,
                 color: TenaColors.gold,
@@ -2376,7 +2387,7 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
               Text(
                 '${alerts.length}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w700,
                   color: TenaColors.gold,
                   fontSize: 13,

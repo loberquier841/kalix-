@@ -1,3 +1,4 @@
+import '../models/money.dart';
 import 'package:kalix/services/privacy_service.dart';
 import 'package:flutter/material.dart';
 
@@ -136,9 +137,9 @@ class _BudgetPageState extends State<BudgetPage> {
           content: TextField(
             controller: controller,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: 'Montant',
-              suffixText: '€',
+              suffixText: '${Money.symbol}',
               border: OutlineInputBorder(),
             ),
           ),
@@ -216,7 +217,7 @@ class _BudgetPageState extends State<BudgetPage> {
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(entry.key),
-                    subtitle: Text(PrivacyService.mask('${entry.value.toStringAsFixed(0)} € par mois')),
+                    subtitle: Text(PrivacyService.mask('${entry.value.toStringAsFixed(0)} ${Money.symbol} par mois')),
                     value: selected.contains(entry.key),
                     onChanged: (checked) => setDialogState(() {
                       checked == true
@@ -281,9 +282,9 @@ class _BudgetPageState extends State<BudgetPage> {
                   TextField(
                     controller: controller,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'Montant mensuel',
-                      suffixText: '€',
+                      suffixText: '${Money.symbol}',
                       border: OutlineInputBorder(),
                     ),
                   ),
@@ -293,7 +294,7 @@ class _BudgetPageState extends State<BudgetPage> {
                       child: TextButton.icon(
                         icon: const Icon(Icons.auto_awesome_rounded, size: 18),
                         label: Text(
-                            PrivacyService.mask('Proposé : ${suggestion.toStringAsFixed(0)} € (moyenne des 3 derniers mois)')),
+                            PrivacyService.mask('Proposé : ${suggestion.toStringAsFixed(0)} ${Money.symbol} (moyenne des 3 derniers mois)')),
                         onPressed: () => controller.text = suggestion.toStringAsFixed(0),
                       ),
                     ),
@@ -458,7 +459,7 @@ class _BudgetPageState extends State<BudgetPage> {
                 color: TenaColors.gold.withValues(alpha: 0.12),
                 borderRadius: TenaRadius.md,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.account_balance_wallet_outlined,
                 color: TenaColors.gold,
               ),

@@ -40,7 +40,7 @@ class _PeriodBudgetsSectionState extends State<PeriodBudgetsSection> {
   }
 
   static String _euros(int cents) =>
-      PrivacyService.mask('${(cents / 100).toStringAsFixed(2).replaceAll('.', ',')} €');
+      PrivacyService.mask('${(cents / 100).toStringAsFixed(2).replaceAll('.', ',')} ${Money.symbol}');
 
   Future<void> _add() async {
     final result = await showDialog<(String, BudgetPeriod, int)>(
@@ -188,7 +188,7 @@ class _PeriodBudgetDialogState extends State<_PeriodBudgetDialog> {
                   const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(
                 labelText: 'Plafond',
-                suffixText: '€',
+                suffixText: '${Money.symbol}',
                 errorText: _error,
               ),
             ),

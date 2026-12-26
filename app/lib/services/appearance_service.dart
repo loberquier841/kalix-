@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/date_text.dart';
+import '../models/money.dart';
+import '../theme/tena_theme.dart';
+
 /// Préférences d'apparence/personnalisation (LOT 9.1/9.2) — local uniquement.
 /// Aucune donnée transmise ; SharedPreferences (stockage local app).
 class AppearanceService extends ChangeNotifier {
@@ -12,6 +16,21 @@ class AppearanceService extends ChangeNotifier {
   static const _kReduceMotion = 'tena_appearance_reduce_motion';
   static const _kDateFormat = 'tena_appearance_date_format'; // fr|iso
   static const _kCurrency = 'tena_appearance_currency'; // EUR|CHF|...
+
+  static const _kAccent = 'tena_appearance_accent';
+  static const _kSimple = 'tena_appearance_simple';
+  static const _kSunday = 'tena_appearance_week_sunday';
+
+  int? _accent;
+  bool _simple = false;
+  bool _sundayFirst = false;
+
+  /// Couleur choisie ; absente, l'application garde son doré d'origine.
+  int? get accent => _accent;
+
+  /// Affichage épuré : les modules avancés quittent le menu, sans être bloqués.
+  bool get simple => _simple;
+  bool get sundayFirst => _sundayFirst;
 
   ThemeMode _themeMode = ThemeMode.dark; // défaut historique premium sombre
   double _textScale = 1.0;
@@ -34,8 +53,52 @@ class AppearanceService extends ChangeNotifier {
     _reduceMotion = p.getBool(_kReduceMotion) ?? false;
     _dateFormat = p.getString(_kDateFormat) ?? 'fr';
     _currency = p.getString(_kCurrency) ?? 'EUR';
+    _accent = p.getInt(_kAccent);
+    _simple = p.getBool(_kSimple) ?? false;
+    _sundayFirst = p.getBool(_kSunday) ?? false;
+    _publish();
     _loaded = true;
     notifyListeners();
+  }
+
+  /// Recopie les choix lus par le code qui n'a pas accès au service.
+  void _publish() {
+    TenaColors.accent = _accent == null ? null : Color(_accent!);
+    Money.symbol = switch (_currency) {
+      'USD' => r'$',
+      'GBP' => '£',
+      'CHF' => 'CHF',
+      _ => '€',
+    };
+    DateText.iso = _dateFormat == 'iso';
+    DateText.sundayFirst = _sundayFirst;
+  }
+
+  Future<void> setAccent(int? value) async {
+    _accent = value;
+    _publish();
+    notifyListeners();
+    final p = await SharedPreferences.getInstance();
+    if (value == null) {
+      await p.remove(_kAccent);
+    } else {
+      await p.setInt(_kAccent, value);
+    }
+  }
+
+  Future<void> setSimple(bool v) async {
+    _simple = v;
+    notifyListeners();
+    final p = await SharedPreferences.getInstance();
+    await p.setBool(_kSimple, v);
+  }
+
+  Future<void> setSundayFirst(bool v) async {
+    _sundayFirst = v;
+    _publish();
+    notifyListeners();
+    final p = await SharedPreferences.getInstance();
+    await p.setBool(_kSunday, v);
   }
 
   ThemeMode _parseMode(String? v) {
@@ -84,6 +147,7 @@ class AppearanceService extends ChangeNotifier {
 
   Future<void> setDateFormat(String v) async {
     _dateFormat = v;
+    _publish();
     notifyListeners();
     final p = await SharedPreferences.getInstance();
     await p.setString(_kDateFormat, v);
@@ -91,6 +155,7 @@ class AppearanceService extends ChangeNotifier {
 
   Future<void> setCurrency(String v) async {
     _currency = v;
+    _publish();
     notifyListeners();
     final p = await SharedPreferences.getInstance();
     await p.setString(_kCurrency, v);

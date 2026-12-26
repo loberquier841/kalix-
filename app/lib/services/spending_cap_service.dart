@@ -1,3 +1,4 @@
+import '../models/money.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/transaction.dart';
@@ -42,7 +43,7 @@ class SpendingCapService {
       // même si le plafond est déjà dépassé.
       if (after > budget.amountCents && after > before) {
         String euros(int cents) =>
-            '${(cents / 100).toStringAsFixed(2).replaceAll('.', ',')} €';
+            '${(cents / 100).toStringAsFixed(2).replaceAll('.', ',')} ${Money.symbol}';
         final left = budget.amountCents - budget.spentCents(others, candidate.date);
         return 'Plafond ${budget.category} ${budget.period.label} : il reste '
             '${euros(left < 0 ? 0 : left)}. Baisse le montant ou coupe le '

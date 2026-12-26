@@ -32,7 +32,7 @@ class TenaSemanticColors extends ThemeExtension<TenaSemanticColors> {
   });
 
   /// Variante sombre : couleurs de marque historiques, très lumineuses.
-  static const TenaSemanticColors dark = TenaSemanticColors(
+  static TenaSemanticColors dark = TenaSemanticColors(
     success: TenaColors.success,
     danger: TenaColors.danger,
     info: TenaColors.info,
@@ -159,7 +159,7 @@ class TenaPremiumRadius {
 ThemeData buildTenaTheme() => buildTenaDarkTheme();
 
 ThemeData buildTenaDarkTheme() {
-  const scheme = ColorScheme.dark(
+  final scheme = ColorScheme.dark(
     primary: TenaColors.gold,
     onPrimary: Colors.black,
     primaryContainer: Color(0xFF3A2F12),
@@ -181,7 +181,7 @@ ThemeData buildTenaDarkTheme() {
     brightness: Brightness.dark,
     colorScheme: scheme,
     scaffoldBackgroundColor: TenaColors.background,
-    extensions: const <ThemeExtension<dynamic>>[TenaSemanticColors.dark],
+    extensions: <ThemeExtension<dynamic>>[TenaSemanticColors.dark],
   );
 
   return _applyComponents(base, scheme,
@@ -200,7 +200,7 @@ ThemeData buildTenaDarkTheme() {
 
 /// Thème clair Material 3 (LOT 9.1) — premium sobre, or subtil conservé.
 ThemeData buildTenaLightTheme() {
-  const gold = TenaColors.gold; // #D4AF37 accent conservé
+  final gold = TenaColors.gold; // #D4AF37 accent conservé
   const bg = Color(0xFFF7F7F8);
   const surface = Colors.white;
   const raised = Color(0xFFF0F0F2);
@@ -208,7 +208,7 @@ ThemeData buildTenaLightTheme() {
   const textPrimary = Color(0xFF17171B);
   const textSecondary = Color(0xFF5A5A66);
   const textTertiary = Color(0xFF8A8A96);
-  const scheme = ColorScheme.light(
+  final scheme = ColorScheme.light(
     primary: Color(0xFF9A7B1F), // or plus lisible sur fond clair
     onPrimary: Colors.white,
     primaryContainer: Color(0xFFF3E6B8),
@@ -375,7 +375,7 @@ ThemeData _applyComponents(ThemeData base, ColorScheme scheme,
           side: BorderSide(color: border)),
       textStyle: TextStyle(color: textPrimary, fontSize: 14),
     ),
-    floatingActionButtonTheme: const FloatingActionButtonThemeData(
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: TenaColors.gold,
         foregroundColor: Colors.black,
         elevation: 4),

@@ -1,3 +1,4 @@
+import 'date_text.dart';
 import 'transaction.dart';
 
 enum BudgetPeriod {
@@ -32,7 +33,7 @@ class PeriodBudget {
     final DateTime until;
     switch (period) {
       case BudgetPeriod.weekly:
-        from = DateTime(now.year, now.month, now.day - (now.weekday - 1));
+        from = DateTime(now.year, now.month, now.day - DateText.daysSinceWeekStart(now));
         until = DateTime(from.year, from.month, from.day + 7);
       case BudgetPeriod.yearly:
         from = DateTime(now.year);

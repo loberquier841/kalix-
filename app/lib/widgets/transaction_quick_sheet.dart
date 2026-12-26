@@ -368,7 +368,7 @@ class _TenaQuickTransactionSheetState extends State<TenaQuickTransactionSheet>
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
               child: Text(
-                '$shown €',
+                '$shown ${Money.symbol}',
                 maxLines: 1,
                 style: TextStyle(
                   fontSize: 34,

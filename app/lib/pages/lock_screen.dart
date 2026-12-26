@@ -263,14 +263,14 @@ class _LockScreenState extends State<LockScreen> {
                     border: Border.all(color: TenaColors.goldMuted),
                     boxShadow: TenaShadows.gold,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.lock_outline_rounded,
                     color: TenaColors.goldLight,
                     size: 34,
                   ),
                 ),
                 const SizedBox(height: TenaSpacing.lg),
-                const Text(
+                Text(
                   'KALIX',
                   style: TextStyle(
                     color: TenaColors.goldLight,

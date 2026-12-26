@@ -12,6 +12,14 @@ import '../services/budget_service.dart';
 import '../services/database_service.dart';
 import '../services/user_profile_service.dart';
 import 'cloud_account_page.dart';
+import 'backups_page.dart';
+import 'banking_page.dart';
+import 'import_csv_page.dart';
+import '../models/money.dart';
+import '../services/ai_provider.dart';
+import '../theme/tena_theme.dart';
+import '../widgets/accent_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Ce que la personne a répondu au questionnaire et qui configure l'app.
 /// Tout est facultatif : une réponse absente ne crée rien.
@@ -122,20 +130,31 @@ class OnboardingPage extends StatefulWidget {
     };
   }
 
-  const OnboardingPage({super.key, required this.onComplete});
+  /// À incrémenter quand des étapes sont ajoutées : seuls les profils restés
+  /// sur un ancien numéro les verront, et uniquement celles-là.
+  static const int version = 2;
+
+  /// Version déjà remplie par le profil ; 0 pour un compte nouveau.
+  final int sinceVersion;
+
+  const OnboardingPage(
+      {super.key, required this.onComplete, this.sinceVersion = 0});
 
   @override
   State<OnboardingPage> createState() => _OnboardingPageState();
 }
 
 class _OnboardingPageState extends State<OnboardingPage> {
-  static const _gold = Color(0xFFC5A059);
-  static const _goldLight = Color(0xFFE5C07B);
-  static const int _totalSteps = 5;
-
-  /// À incrémenter quand des questions sont ajoutées : seuls les profils
-  /// restés sur un ancien numéro auront à voir les nouvelles.
-  static const int version = 1;
+  /// Étapes, avec la version du questionnaire qui les a introduites.
+  late final List<String> _steps = [
+    for (final (id, addedIn) in const [
+      ('welcome', 1),
+      ('settings', 2),
+      ('theme', 2),
+      ('accounts', 1),
+    ])
+      if (addedIn > widget.sinceVersion) id,
+  ];
 
   final _pages = PageController();
   final _name = TextEditingController();
@@ -143,20 +162,48 @@ class _OnboardingPageState extends State<OnboardingPage> {
   final _salary = TextEditingController();
   final _budget = TextEditingController();
   final _pin = TextEditingController();
+  final _appearance = AppearanceService.instance;
   int _payDay = 1;
   int _step = 0;
-  final Set<String> _priorities = {'understand-money', 'control-spending'};
+  String? _goal;
+  bool _biometric = false;
+  bool _canBiometric = false;
+  bool _remoteAi = false;
   bool _saving = false;
   String? _error;
 
-  static const _priorityOptions = <String, (IconData, String)>{
-    'understand-money': (Icons.pie_chart_rounded, 'Comprendre où part mon argent'),
-    'control-spending': (Icons.speed_rounded, 'Moins dépenser au quotidien'),
-    'save': (Icons.savings_rounded, 'Mettre de côté pour un projet'),
-    'prepare-expenses': (Icons.event_rounded, 'Voir venir les grosses dépenses'),
-    'manage-debt': (Icons.credit_score_rounded, 'Gérer un crédit ou une dette'),
-    'family-visibility': (Icons.group_rounded, 'Suivre le budget du foyer'),
+  bool get _firstRun => widget.sinceVersion == 0;
+
+  static const _goals = <String, (String, Set<String>)>{
+    'track': ('Suivi des dépenses', {'understand-money', 'control-spending'}),
+    'save': ('Épargne', {'save'}),
+    'family': ('Budget familial', {'family-visibility'}),
+    'other': ('Autre', {'understand-money'}),
   };
+
+  @override
+  void initState() {
+    super.initState();
+    _prefill();
+  }
+
+  /// Propose les réglages du système ; « vert » pour un compte nouveau.
+  Future<void> _prefill() async {
+    if (_firstRun) {
+      final country =
+          WidgetsBinding.instance.platformDispatcher.locale.countryCode;
+      await _appearance.setCurrency(
+          const {'US': 'USD', 'GB': 'GBP', 'CH': 'CHF'}[country] ?? 'EUR');
+      await _appearance.setSundayFirst(country == 'US');
+      await _appearance.setSimple(true);
+      if (_appearance.accent == null) {
+        await _appearance.setThemeMode(ThemeMode.system);
+        await _appearance.setAccent(AccentPicker.colors['Vert']);
+      }
+    }
+    final can = await SecurityService().canUseBiometrics();
+    if (mounted) setState(() => _canBiometric = can);
+  }
 
   @override
   void dispose() {
@@ -179,13 +226,14 @@ class _OnboardingPageState extends State<OnboardingPage> {
       return null;
     }
 
-    return switch (_step) {
-      1 => check(_balance, 'Solde', negative: true),
-      2 => check(_salary, 'Salaire') ?? check(_budget, 'Plafond'),
-      3 => _priorities.isEmpty ? 'Choisis au moins une réponse.' : null,
-      4 => _pin.text.isEmpty || SecurityService.isValidPin(_pin.text)
-          ? null
-          : 'Le PIN fait 4 à 8 chiffres. Tu peux aussi laisser vide.',
+    return switch (_steps[_step]) {
+      'settings' =>
+        _pin.text.isEmpty || SecurityService.isValidPin(_pin.text)
+            ? null
+            : 'Le PIN fait 4 à 8 chiffres. Tu peux aussi laisser vide.',
+      'accounts' => check(_balance, 'Solde', negative: true) ??
+          check(_salary, 'Salaire') ??
+          check(_budget, 'Plafond'),
       _ => null,
     };
   }
@@ -195,7 +243,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
     final error = _validate();
     setState(() => _error = error);
     if (error != null) return;
-    if (_step < _totalSteps - 1) {
+    if (_step < _steps.length - 1) {
       _pages.nextPage(
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeInOut,
@@ -203,6 +251,20 @@ class _OnboardingPageState extends State<OnboardingPage> {
     } else {
       _finish();
     }
+  }
+
+  /// Passe l'étape en cours sans rien retenir de ce qu'elle contient.
+  void _skip() {
+    switch (_steps[_step]) {
+      case 'welcome':
+        _name.clear();
+      case 'settings':
+        _pin.clear();
+        _biometric = false;
+        _goal = null;
+        _remoteAi = false;
+    }
+    _next();
   }
 
   void _back() {
@@ -228,26 +290,42 @@ class _OnboardingPageState extends State<OnboardingPage> {
         final security = SecurityService();
         // Questionnaire relancé : un PIN existant n'est jamais remplacé ici.
         if (!await security.hasPin()) await security.setPin(_pin.text);
+        if (_biometric) await security.setBiometricsEnabled(true);
+      }
+      if (_remoteAi) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool(AiProviderFactory.prefConsent, true);
       }
 
+      // Les réponses déjà données sont conservées.
+      final old = await UserProfileService.getProfile();
       final now = DateTime.now().toUtc().toIso8601String();
+      final priorities = _goal == null ? null : _goals[_goal]!.$2;
+      final name = _name.text.trim();
       await UserProfileService.saveProfile(UserProfile(
-        createdAt: now,
+        createdAt: old?.createdAt ?? now,
         updatedAt: now,
         completedAt: now,
         answers: {
-          'onboardingVersion': version,
-          'firstName': _name.text.trim(),
           'householdMode': 'personal',
           'incomePattern': 'regular',
           'budgetExperience': 'starting',
-          'priorities': _priorities.toList(),
+          'priorities': ['understand-money'],
           'wantedFeatures': ['transactions', 'budgets', 'savings-goals'],
           'notificationPreference': 'balanced',
+          'firstName': '',
+          ...?old?.answers,
+          if (name.isNotEmpty) 'firstName': name,
+          if (priorities != null) 'priorities': priorities.toList(),
+          'onboardingVersion': OnboardingPage.version,
         },
         dashboard: {
-          'visibleCards': OnboardingPage.recommendedCards(_priorities).toList(),
           'compact': false,
+          ...?old?.dashboard,
+          if (priorities != null || old == null)
+            'visibleCards': OnboardingPage.recommendedCards(
+                    priorities ?? const {'understand-money'})
+                .toList(),
         },
       ));
       if (!mounted) return;
@@ -261,18 +339,22 @@ class _OnboardingPageState extends State<OnboardingPage> {
     }
   }
 
-  /// Nouvel appareil : se connecter et récupérer la sauvegarde.
-  Future<void> _haveAccount() async {
-    await Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => const CloudAccountPage()));
+  Future<void> _open(Widget page) => Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => page));
+
+  /// Nouvel appareil : se connecter ou restaurer une sauvegarde.
+  Future<void> _haveAccount(Widget page) async {
+    await _open(page);
     final profile = await UserProfileService.getProfile();
     if (profile != null && mounted) widget.onComplete();
   }
 
   @override
   Widget build(BuildContext context) {
+    final step = _steps[_step];
+    final colors = Theme.of(context).colorScheme;
+    final last = _step == _steps.length - 1;
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0C),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -280,38 +362,26 @@ class _OnboardingPageState extends State<OnboardingPage> {
             child: Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          Image.asset('assets/kalix_prism.png',
-                              width: 34, height: 34, excludeFromSemantics: true),
-                          const SizedBox(width: 10),
-                          const Text('KALIX',
-                              style: TextStyle(
-                                  color: _goldLight,
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 3)),
-                          const Spacer(),
-                          Text('${_step + 1} / $_totalSteps',
-                              style: TextStyle(
-                                  color: Colors.grey.shade500, fontSize: 13)),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
-                          value: (_step + 1) / _totalSteps,
-                          backgroundColor: Colors.white10,
-                          color: _gold,
-                          minHeight: 5,
+                  padding: const EdgeInsets.fromLTRB(24, 16, 12, 0),
+                  child: Row(children: [
+                    for (var i = 0; i < _steps.length; i++)
+                      Container(
+                        width: i == _step ? 22 : 8,
+                        height: 8,
+                        margin: const EdgeInsets.only(right: 6),
+                        decoration: BoxDecoration(
+                          color: i <= _step
+                              ? TenaColors.gold
+                              : colors.outlineVariant,
+                          borderRadius: BorderRadius.circular(4),
                         ),
                       ),
-                    ],
-                  ),
+                    const Spacer(),
+                    if (step != 'theme' && step != 'accounts')
+                      TextButton(
+                          onPressed: _saving ? null : _skip,
+                          child: const Text('Passer')),
+                  ]),
                 ),
                 Expanded(
                   child: PageView(
@@ -319,11 +389,13 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     physics: const NeverScrollableScrollPhysics(),
                     onPageChanged: (s) => setState(() => _step = s),
                     children: [
-                      _welcome(),
-                      _account(),
-                      _month(),
-                      _goals(),
-                      _protect(),
+                      for (final id in _steps)
+                        switch (id) {
+                          'welcome' => _welcome(),
+                          'settings' => _settings(),
+                          'theme' => _theme(),
+                          _ => _accounts(),
+                        },
                     ],
                   ),
                 ),
@@ -332,45 +404,30 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 24),
                     child: Text(_error!,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
-                            color: Colors.redAccent, fontSize: 13)),
+                        style: TextStyle(color: colors.error, fontSize: 13)),
                   ),
                 Padding(
                   padding: const EdgeInsets.all(24),
-                  child: Row(
-                    children: [
-                      if (_step > 0)
-                        TextButton.icon(
-                          onPressed: _saving ? null : _back,
-                          icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                          label: const Text('Retour'),
-                          style: TextButton.styleFrom(
-                              foregroundColor: Colors.white70),
-                        ),
-                      const Spacer(),
-                      FilledButton(
-                        onPressed: _saving ? null : _next,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: _gold,
-                          foregroundColor: Colors.black,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 28, vertical: 16),
-                        ),
-                        child: _saving
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                    strokeWidth: 2, color: Colors.black))
-                            : Text(
-                                _step == _totalSteps - 1
-                                    ? 'C’est parti'
-                                    : 'Continuer',
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w700)),
+                  child: Row(children: [
+                    if (_step > 0)
+                      TextButton.icon(
+                        onPressed: _saving ? null : _back,
+                        icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                        label: const Text('Retour'),
                       ),
-                    ],
-                  ),
+                    const Spacer(),
+                    FilledButton(
+                      onPressed: _saving ? null : _next,
+                      style: FilledButton.styleFrom(
+                          backgroundColor: TenaColors.gold,
+                          foregroundColor: Colors.black),
+                      child: Text(!last
+                          ? 'Suivant'
+                          : step == 'accounts'
+                              ? 'Plus tard'
+                              : 'C’est parti'),
+                    ),
+                  ]),
                 ),
               ],
             ),
@@ -388,14 +445,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
         children: [
           Text(title,
               style: const TextStyle(
-                  color: Colors.white,
                   fontSize: 28,
                   fontWeight: FontWeight.w800,
                   height: 1.2)),
           const SizedBox(height: 10),
           Text(subtitle,
-              style: TextStyle(
-                  color: Colors.grey.shade400, fontSize: 15, height: 1.45)),
+              style: const TextStyle(fontSize: 15, height: 1.45)),
           const SizedBox(height: 28),
           ...children,
         ],
@@ -404,186 +459,242 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 
   Widget _field(TextEditingController controller, String label, IconData icon,
-      {bool money = true}) {
-    OutlineInputBorder border(Color color) => OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: color));
-    return TextField(
-      controller: controller,
-      style: const TextStyle(color: Colors.white, fontSize: 18),
-      cursorColor: _gold,
-      textCapitalization:
-          money ? TextCapitalization.none : TextCapitalization.words,
-      keyboardType: money
-          ? const TextInputType.numberWithOptions(decimal: true, signed: true)
-          : TextInputType.name,
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: TextStyle(color: Colors.grey.shade400),
-        floatingLabelStyle: const TextStyle(color: _goldLight),
-        prefixIcon: Icon(icon, color: _gold),
-        suffixText: money ? '€' : null,
-        filled: true,
-        fillColor: Colors.white.withValues(alpha: 0.04),
-        enabledBorder: border(Colors.white12),
-        focusedBorder: border(_gold),
-      ),
-    );
-  }
-
-  Widget _promise(IconData icon, String text) => Padding(
-        padding: const EdgeInsets.only(top: 14),
-        child: Row(
-          children: [
-            Icon(icon, color: _gold, size: 20),
-            const SizedBox(width: 12),
-            Expanded(
-                child: Text(text,
-                    style: TextStyle(
-                        color: Colors.grey.shade300, fontSize: 14))),
-          ],
+          {bool money = true}) =>
+      TextField(
+        controller: controller,
+        textCapitalization:
+            money ? TextCapitalization.none : TextCapitalization.words,
+        keyboardType: money
+            ? const TextInputType.numberWithOptions(decimal: true, signed: true)
+            : TextInputType.name,
+        decoration: InputDecoration(
+          labelText: label,
+          prefixIcon: Icon(icon, color: TenaColors.gold),
+          suffixText: money ? Money.symbol : null,
+          border: const OutlineInputBorder(),
         ),
       );
 
+  Widget _block(String title) => Padding(
+        padding: const EdgeInsets.only(top: 22, bottom: 8),
+        child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+      );
+
   Widget _welcome() => _stepBody(
-        'Salut 👋\nOn prépare ton KALIX.',
-        'Une minute, et ton budget est déjà en place. Tu pourras tout changer après.',
+        'Bienvenue sur Kalix',
+        'Avant de commencer, dites-nous comment vous appeler.',
         [
-          _field(_name, 'Ton prénom (facultatif)', Icons.person_rounded,
+          Center(
+              child: Image.asset('assets/kalix_prism.png',
+                  width: 72, height: 72, excludeFromSemantics: true)),
+          const SizedBox(height: 20),
+          _field(_name, 'Prénom (facultatif)', Icons.person_rounded,
               money: false),
-          const SizedBox(height: 14),
-          _promise(Icons.lock_rounded, 'Tes données restent sur cet appareil'),
-          _promise(Icons.security_rounded, 'Montants et libellés chiffrés'),
-          _promise(Icons.visibility_off_rounded, 'Ni pub, ni traceur'),
-          if (PlatformInfo.isWeb) ...[
-            const SizedBox(height: 20),
-            OutlinedButton.icon(
-              onPressed: _haveAccount,
+          if (_firstRun) ...[
+            const SizedBox(height: 24),
+            const Text('J’ai déjà un compte', textAlign: TextAlign.center),
+            TextButton.icon(
+              onPressed: () => _haveAccount(const CloudAccountPage()),
               icon: const Icon(Icons.cloud_download_rounded),
-              label: const Text('J’ai déjà un compte KALIX'),
+              label: const Text('Me connecter à mon compte KALIX'),
             ),
+            if (!PlatformInfo.isWeb)
+              TextButton.icon(
+                onPressed: () => _haveAccount(const BackupsPage()),
+                icon: const Icon(Icons.restore_rounded),
+                label: const Text('Restaurer une sauvegarde'),
+              ),
           ],
         ],
       );
 
-  Widget _account() => _stepBody(
-        'Tu as combien sur ton compte aujourd’hui ?',
-        'KALIX partira de là pour calculer ton solde. Un à-peu-près suffit, et tu peux laisser vide.',
-        [_field(_balance, 'Solde actuel', Icons.account_balance_rounded)],
-      );
-
-  Widget _month() => _stepBody(
-        'Et un mois normal ?',
-        'Ton salaire sera ajouté tout seul chaque mois, et KALIX te préviendra si tu approches de ton plafond. Les deux sont facultatifs.',
+  Widget _settings() => _stepBody(
+        'Quelques réglages rapides',
+        'Tout est modifiable plus tard — rien n’est figé.',
         [
-          _field(_salary, 'Ce que tu touches par mois', Icons.payments_rounded),
-          const SizedBox(height: 14),
-          DropdownButtonFormField<int>(
-            initialValue: _payDay,
-            dropdownColor: const Color(0xFF17171B),
-            style: const TextStyle(color: Colors.white, fontSize: 16),
-            decoration: InputDecoration(
-              labelText: 'Le combien du mois ?',
-              labelStyle: TextStyle(color: Colors.grey.shade400),
-              prefixIcon: const Icon(Icons.event_rounded, color: _gold),
-              enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: Colors.white12)),
-              focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: _gold)),
-            ),
-            items: [
-              for (var day = 1; day <= 28; day++)
-                DropdownMenuItem(value: day, child: Text('Le $day')),
-            ],
-            onChanged: (day) => setState(() => _payDay = day ?? 1),
-          ),
-          const SizedBox(height: 28),
-          _field(_budget, 'Maximum à dépenser par mois', Icons.speed_rounded),
-        ],
-      );
-
-  Widget _protect() => _stepBody(
-        'Protège ton KALIX',
-        'Les deux sont facultatifs et se changent à tout moment.',
-        [
+          _block('Sécurité'),
           TextField(
             controller: _pin,
             obscureText: true,
             keyboardType: TextInputType.number,
             maxLength: SecurityService.maxPinLength,
-            style: const TextStyle(color: Colors.white, fontSize: 18),
-            decoration: InputDecoration(
+            onChanged: (_) => setState(() {}),
+            decoration: const InputDecoration(
               labelText: 'Code PIN (4 à 8 chiffres)',
-              labelStyle: TextStyle(color: Colors.grey.shade400),
+              helperText: 'Activable à tout moment dans Sécurité.',
               counterText: '',
-              prefixIcon: const Icon(Icons.pin_rounded, color: _gold),
-              enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: Colors.white12)),
-              focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: _gold)),
+              border: OutlineInputBorder(),
             ),
           ),
-          const SizedBox(height: 24),
-          const Text('Apparence', style: TextStyle(color: Colors.white)),
-          const SizedBox(height: 10),
-          ListenableBuilder(
-            listenable: AppearanceService.instance,
-            builder: (context, _) => Wrap(spacing: 8, children: [
-              for (final (mode, label) in const [
-                (ThemeMode.system, 'Comme l’appareil'),
-                (ThemeMode.light, 'Clair'),
-                (ThemeMode.dark, 'Sombre'),
-              ])
-                ChoiceChip(
-                  label: Text(label),
-                  selected: AppearanceService.instance.themeMode == mode,
-                  onSelected: (_) =>
-                      AppearanceService.instance.setThemeMode(mode),
-                ),
-            ]),
+          if (_canBiometric)
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Activer Face ID / l’empreinte'),
+              subtitle: const Text('Le PIN reste la solution de secours.'),
+              value: _biometric,
+              onChanged: SecurityService.isValidPin(_pin.text)
+                  ? (on) async {
+                      final ok = !on ||
+                          await SecurityService().authenticateBiometric();
+                      if (mounted && ok) setState(() => _biometric = on);
+                    }
+                  : null,
+            ),
+          _block('Devise et dates'),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final c in const ['EUR', 'CHF', 'USD', 'GBP'])
+              ChoiceChip(
+                label: Text(c),
+                selected: _appearance.currency == c,
+                onSelected: (_) async {
+                  await _appearance.setCurrency(c);
+                  if (mounted) setState(() {});
+                },
+              ),
+            for (final (id, label) in const [
+              ('fr', 'JJ/MM/AAAA'),
+              ('iso', 'AAAA-MM-JJ'),
+            ])
+              ChoiceChip(
+                label: Text(label),
+                selected: _appearance.dateFormat == id,
+                onSelected: (_) async {
+                  await _appearance.setDateFormat(id);
+                  if (mounted) setState(() {});
+                },
+              ),
+            FilterChip(
+              label: const Text('Semaine dès dimanche'),
+              selected: _appearance.sundayFirst,
+              onSelected: (v) async {
+                await _appearance.setSundayFirst(v);
+                if (mounted) setState(() {});
+              },
+            ),
+          ]),
+          _block('Objectif principal'),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final e in _goals.entries)
+              ChoiceChip(
+                label: Text(e.value.$1),
+                selected: _goal == e.key,
+                onSelected: (on) => setState(() => _goal = on ? e.key : null),
+              ),
+          ]),
+          _block('Niveau d’utilisation'),
+          Wrap(spacing: 8, children: [
+            for (final (simple, label) in const [
+              (true, 'Simple'),
+              (false, 'Avancé'),
+            ])
+              ChoiceChip(
+                label: Text(label),
+                selected: _appearance.simple == simple,
+                onSelected: (_) async {
+                  await _appearance.setSimple(simple);
+                  if (mounted) setState(() {});
+                },
+              ),
+          ]),
+          _block('Assistant IA local'),
+          const Text('Ses analyses se font sur l’appareil et n’en sortent pas.'),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            title: const Text('J’accepte aussi l’IA distante, si je la configure'),
+            value: _remoteAi,
+            onChanged: (v) => setState(() => _remoteAi = v ?? false),
           ),
         ],
       );
 
-  Widget _goals() => _stepBody(
-        'Tu veux quoi en premier ?',
-        'Ça choisit ce que tu verras sur ton accueil.',
-        [
-          for (final entry in _priorityOptions.entries)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Material(
-                color: _priorities.contains(entry.key)
-                    ? _gold.withValues(alpha: 0.12)
-                    : Colors.white.withValues(alpha: 0.04),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  side: BorderSide(
-                      color: _priorities.contains(entry.key)
-                          ? _gold
-                          : Colors.white10),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: ListTile(
-                  leading: Icon(entry.value.$1, color: _gold),
-                  title: Text(entry.value.$2,
-                      style: const TextStyle(color: Colors.white)),
-                  trailing: _priorities.contains(entry.key)
-                      ? const Icon(Icons.check_circle_rounded, color: _goldLight)
-                      : null,
-                  onTap: () => setState(() {
-                    if (!_priorities.remove(entry.key)) {
-                      _priorities.add(entry.key);
-                    }
-                    _error = null;
-                  }),
-                ),
+  Widget _theme() => ListenableBuilder(
+        listenable: _appearance,
+        builder: (context, _) => _stepBody(
+          'Personnalisez votre Kalix',
+          'Choisissez l’apparence de l’app. Tout reste modifiable plus tard '
+              'dans Préférences.',
+          [
+            SegmentedButton<ThemeMode>(
+              segments: const [
+                ButtonSegment(value: ThemeMode.system, label: Text('Appareil')),
+                ButtonSegment(value: ThemeMode.light, label: Text('Clair')),
+                ButtonSegment(value: ThemeMode.dark, label: Text('Sombre')),
+              ],
+              selected: {_appearance.themeMode},
+              onSelectionChanged: (v) => _appearance.setThemeMode(v.single),
+            ),
+            const SizedBox(height: 20),
+            const AccentPicker(),
+            const SizedBox(height: 24),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Aperçu (exemple, pas vos données)'),
+                      Text('1 234,56 ${Money.symbol}',
+                          style: TextStyle(
+                              fontSize: 26,
+                              fontWeight: FontWeight.w800,
+                              color: TenaColors.gold)),
+                      const SizedBox(height: 10),
+                      FilledButton(
+                        onPressed: () {},
+                        style: FilledButton.styleFrom(
+                            backgroundColor: TenaColors.gold,
+                            foregroundColor: Colors.black),
+                        child: const Text('Ajouter une dépense'),
+                      ),
+                    ]),
               ),
             ),
+          ],
+        ),
+      );
+
+  Widget _accounts() => _stepBody(
+        'Ajoutez vos comptes',
+        'Trois façons de commencer : connecter votre banque, importer un '
+            'historique, ou plus tard.',
+        [
+          FilledButton.icon(
+            onPressed: () => _open(const BankingPage()),
+            icon: const Icon(Icons.account_balance_rounded),
+            label: const Text('Connecter ma banque'),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: () => _open(const ImportCsvPage()),
+            icon: const Icon(Icons.upload_file_rounded),
+            label: const Text('Importer un fichier'),
+          ),
+          const SizedBox(height: 10),
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            title: const Text('Ou saisir à la main (facultatif)'),
+            children: [
+              const SizedBox(height: 8),
+              _field(_balance, 'Solde actuel', Icons.account_balance_rounded),
+              const SizedBox(height: 12),
+              _field(_salary, 'Revenu par mois', Icons.payments_rounded),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<int>(
+                initialValue: _payDay,
+                decoration: const InputDecoration(
+                    labelText: 'Le combien du mois ?',
+                    border: OutlineInputBorder()),
+                items: [
+                  for (var day = 1; day <= 28; day++)
+                    DropdownMenuItem(value: day, child: Text('Le $day')),
+                ],
+                onChanged: (day) => setState(() => _payDay = day ?? 1),
+              ),
+              const SizedBox(height: 12),
+              _field(_budget, 'Maximum à dépenser par mois', Icons.speed_rounded),
+            ],
+          ),
         ],
       );
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/appearance_service.dart';
 import '../theme/tena_theme.dart';
+import '../widgets/accent_picker.dart';
 import '../widgets/tena_card.dart';
 
 /// Page Préférences — personnalisation de l'affichage et des formats.
@@ -62,6 +63,27 @@ class _PreferencesPageState extends State<PreferencesPage> {
       body: ListView(
         padding: const EdgeInsets.all(TenaSpacing.lg),
         children: [
+          SwitchListTile.adaptive(
+            title: const Text('Tout afficher'),
+            subtitle: const Text('Sinon, les modules avancés sont rangés.'),
+            value: !_appearance.simple,
+            onChanged: (all) async {
+              await _appearance.setSimple(!all);
+              setState(() {});
+            },
+          ),
+          SwitchListTile.adaptive(
+            title: const Text('La semaine commence le dimanche'),
+            value: _appearance.sundayFirst,
+            onChanged: (v) async {
+              await _appearance.setSundayFirst(v);
+              setState(() {});
+            },
+          ),
+          ListTile(
+            title: const Text('Couleur'),
+            subtitle: AccentPicker(onChanged: () => setState(() {})),
+          ),
           TenaCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

@@ -96,19 +96,19 @@ class _HealthCenterPageState extends State<HealthCenterPage> {
                               style: TextStyle(fontWeight: FontWeight.bold)),
                           const Divider(),
                           ListTile(
-                            leading: const Icon(Icons.receipt_long, color: TenaColors.gold),
+                            leading: Icon(Icons.receipt_long, color: TenaColors.gold),
                             title: const Text('Transactions enregistrées'),
                             trailing: Text('${_report!.totalTransactions}',
                                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                           ),
                           ListTile(
-                            leading: const Icon(Icons.account_balance, color: TenaColors.gold),
+                            leading: Icon(Icons.account_balance, color: TenaColors.gold),
                             title: const Text('Comptes financiers'),
                             trailing: Text('${_report!.totalAccounts}',
                                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                           ),
                           ListTile(
-                            leading: const Icon(Icons.backup, color: TenaColors.gold),
+                            leading: Icon(Icons.backup, color: TenaColors.gold),
                             title: const Text('Sauvegardes locales valides'),
                             trailing: Text('${_report!.totalBackups}',
                                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),

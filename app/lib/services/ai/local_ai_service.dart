@@ -16,6 +16,7 @@
 /// proviennent des outils financiers contrôlés.
 library;
 
+import '../../models/money.dart';
 import 'dart:async';
 
 import '../ai/ai_tools.dart';
@@ -350,9 +351,9 @@ class LocalAiService {
 
   String _formatBalance(BalanceResult b) {
     final sign = b.balanceCents >= 0 ? '+' : '';
-    return 'Ce mois-ci, vous avez encaissé ${b.incomeEuros.toStringAsFixed(2)} € '
-        'et dépensé ${b.expenseEuros.toStringAsFixed(2)} €, soit un solde de '
-        '${sign}${b.balanceEuros.toStringAsFixed(2)} € sur '
+    return 'Ce mois-ci, vous avez encaissé ${b.incomeEuros.toStringAsFixed(2)} ${Money.symbol} '
+        'et dépensé ${b.expenseEuros.toStringAsFixed(2)} ${Money.symbol}, soit un solde de '
+        '${sign}${b.balanceEuros.toStringAsFixed(2)} ${Money.symbol} sur '
         '${b.transactionCount} opération(s).';
   }
 
@@ -364,11 +365,11 @@ class LocalAiService {
         'Vos principales catégories de dépenses ce mois-ci :\n');
     for (final item in r.items.take(5)) {
       buffer.writeln(
-          '• ${item.category}: ${item.amountEuros.toStringAsFixed(2)} € '
+          '• ${item.category}: ${item.amountEuros.toStringAsFixed(2)} ${Money.symbol} '
           '(${ (item.share * 100).toStringAsFixed(0)} %)');
     }
     buffer.writeln(
-        'Total : ${r.totalEuros.toStringAsFixed(2)} €.');
+        'Total : ${r.totalEuros.toStringAsFixed(2)} ${Money.symbol}.');
     return buffer.toString().trim();
   }
 
@@ -376,17 +377,17 @@ class LocalAiService {
     final rate = s.incomeCents > 0
         ? ((s.incomeCents - s.expenseCents) / s.incomeCents * 100)
         : 0.0;
-    return 'Résumé du mois : ${s.incomeEuros.toStringAsFixed(2)} € de revenus, '
-        '${s.expenseEuros.toStringAsFixed(2)} € de dépenses, solde '
-        '${s.balanceCents >= 0 ? '+' : ''}${s.balanceEuros.toStringAsFixed(2)} €. '
+    return 'Résumé du mois : ${s.incomeEuros.toStringAsFixed(2)} ${Money.symbol} de revenus, '
+        '${s.expenseEuros.toStringAsFixed(2)} ${Money.symbol} de dépenses, solde '
+        '${s.balanceCents >= 0 ? '+' : ''}${s.balanceEuros.toStringAsFixed(2)} ${Money.symbol}. '
         'Taux d’épargne : ${rate.toStringAsFixed(1)} %.';
   }
 
   String _formatComparison(MonthComparisonResult c) {
-    final current = '${c.currentIncomeEuros.toStringAsFixed(2)} € / '
-        '${c.currentExpenseEuros.toStringAsFixed(2)} €';
-    final previous = '${c.previousIncomeEuros.toStringAsFixed(2)} € / '
-        '${c.previousExpenseEuros.toStringAsFixed(2)} €';
+    final current = '${c.currentIncomeEuros.toStringAsFixed(2)} ${Money.symbol} / '
+        '${c.currentExpenseEuros.toStringAsFixed(2)} ${Money.symbol}';
+    final previous = '${c.previousIncomeEuros.toStringAsFixed(2)} ${Money.symbol} / '
+        '${c.previousExpenseEuros.toStringAsFixed(2)} ${Money.symbol}';
     final variation = c.expenseVariation;
     final varText = variation == null
         ? 'sans donnée de comparaison'
@@ -404,8 +405,8 @@ class LocalAiService {
     for (final item in g.items.take(5)) {
       final status = item.isCompleted ? ' (atteint)' : '';
       buffer.writeln(
-          '• ${item.name}: ${item.savedEuros.toStringAsFixed(2)} € / '
-          '${item.targetEuros.toStringAsFixed(2)} € (${(item.progress * 100).toStringAsFixed(0)} %)$status');
+          '• ${item.name}: ${item.savedEuros.toStringAsFixed(2)} ${Money.symbol} / '
+          '${item.targetEuros.toStringAsFixed(2)} ${Money.symbol} (${(item.progress * 100).toStringAsFixed(0)} %)$status');
     }
     return buffer.toString().trim();
   }

@@ -688,7 +688,7 @@ class _BankingPageState extends State<BankingPage> {
                             balance.balanceCents,
                             balance.account.currency,
                           ),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
                             color: TenaColors.goldLight,
@@ -943,7 +943,7 @@ class _BankingPageState extends State<BankingPage> {
 String _formatCents(int cents, String currency) {
   final amount = Money.fromCents(cents).format(group: true);
   if (PrivacyService.instance.masked) return PrivacyService.hidden;
-    return currency == 'EUR' ? '$amount\u00A0€' : '$amount\u00A0$currency';
+    return currency == 'EUR' ? '$amount ${Money.symbol}' : '$amount\u00A0$currency';
 }
 
 class _AccountDetailSheet extends StatefulWidget {
@@ -1497,7 +1497,7 @@ class _BankOverviewDialog extends StatelessWidget {
             if (primary != null)
               Text(
                 _formatCents(primary.amountCents, primary.currency),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
                   color: TenaColors.goldLight,

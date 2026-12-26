@@ -65,7 +65,7 @@ class FinanceChart extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Row(
+        Row(
           children: [
             Icon(Icons.show_chart_rounded, size: 16, color: TenaColors.gold),
             SizedBox(width: TenaSpacing.sm),
@@ -80,7 +80,7 @@ class FinanceChart extends StatelessWidget {
           ],
         ),
         const SizedBox(height: TenaSpacing.md),
-        const Row(
+        Row(
           children: [
             _Legend(color: TenaColors.gold, label: 'Revenus'),
             SizedBox(width: TenaSpacing.xl),
@@ -212,7 +212,7 @@ class FinanceChart extends StatelessWidget {
                         children: [
                           TextSpan(
                             text: '\nRevenus  ${tenaMoney(incomeValue)}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: TenaColors.gold,
                               fontWeight: FontWeight.w700,
                               fontSize: 12.5,

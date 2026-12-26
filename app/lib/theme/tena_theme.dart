@@ -8,17 +8,20 @@ import 'package:flutter/material.dart';
 /// arrondi ou une nuance obligait à tout relire. Ce fichier est la source
 /// unique de vérité, les pages ne font plus que s'y référer.
 class TenaColors {
+  /// Couleur choisie dans les réglages ; `null` = doré d'origine.
+  static Color? accent;
+
   const TenaColors._();
 
   /// Or principal : couleur d'accent, réservée aux éléments qui méritent
   /// l'attention (sélection, action principale, solde positif).
-  static const Color gold = Color(0xFFD4AF37);
+  static Color get gold => accent ?? const Color(0xFFD4AF37);
 
   /// Or éclairci, utilisé sur fond sombre pour rester lisible.
-  static const Color goldLight = Color(0xFFE8CC6A);
+  static Color get goldLight => accent == null ? const Color(0xFFE8CC6A) : Color.lerp(accent, Colors.white, 0.35)!;
 
   /// Or discret, pour les fonds et bordures sans trop de poids visuel.
-  static const Color goldMuted = Color(0xFF8A7434);
+  static Color get goldMuted => accent == null ? const Color(0xFF8A7434) : Color.lerp(accent, Colors.black, 0.4)!;
 
   /// Fond le plus profond (écrans, app bar).
   static const Color background = Color(0xFF09090B);

@@ -468,7 +468,7 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
     return [
       TenaCard(
         child: ListTile(
-          leading: const Icon(Icons.verified_user_rounded, color: TenaColors.gold),
+          leading: Icon(Icons.verified_user_rounded, color: TenaColors.gold),
           title: Text(s.email),
           subtitle: const Text('Connecté'),
         ),

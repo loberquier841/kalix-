@@ -488,7 +488,7 @@ class _FinanceEntryDialogState extends State<_FinanceEntryDialog> {
                 labelText: _kind == FinanceEntryKind.liability
                     ? 'Restant dû'
                     : 'Montant',
-                suffixText: '€',
+                suffixText: '${Money.symbol}',
               ),
             ),
             const SizedBox(height: TenaSpacing.md),

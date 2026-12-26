@@ -1,3 +1,4 @@
+import '../models/money.dart';
 import '../models/transaction.dart';
 import 'report_service.dart';
 
@@ -266,6 +267,6 @@ class InsightService {
   }
 
   static String _money(double value) {
-    return '${value.toStringAsFixed(2).replaceAll('.', ',')} €';
+    return '${value.toStringAsFixed(2).replaceAll('.', ',')} ${Money.symbol}';
   }
 }

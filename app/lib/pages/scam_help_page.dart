@@ -48,7 +48,7 @@ class ScamHelpPage extends StatelessWidget {
           for (final (title, text) in _examples)
             Card(
               child: ListTile(
-                leading: const Icon(Icons.warning_amber_rounded,
+                leading: Icon(Icons.warning_amber_rounded,
                     color: TenaColors.gold),
                 title: Text(title),
                 subtitle: Text(text),

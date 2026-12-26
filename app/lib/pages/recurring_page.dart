@@ -1,3 +1,4 @@
+import '../models/money.dart';
 import 'package:kalix/services/privacy_service.dart';
 import 'package:flutter/material.dart';
 
@@ -633,7 +634,7 @@ class _RecurringPageState extends State<RecurringPage> {
     final abs = cents.abs();
     final euros = (abs ~/ 100).toString();
     final rest = (abs % 100).toString().padLeft(2, '0');
-    return PrivacyService.mask('$sign$euros,$rest €');
+    return PrivacyService.mask('$sign$euros,$rest ${Money.symbol}');
   }
 
   String _formatDate(DateTime date) {

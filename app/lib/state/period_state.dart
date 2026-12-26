@@ -1,3 +1,4 @@
+import '../models/date_text.dart';
 import 'package:flutter/foundation.dart';
 
 enum PeriodMode { today, week, month, quarter, year, custom }
@@ -22,7 +23,7 @@ class PeriodState extends ChangeNotifier {
       case PeriodMode.today:
         return DateTime(now.year, now.month, now.day);
       case PeriodMode.week:
-        final d = now.subtract(Duration(days: now.weekday - 1));
+        final d = now.subtract(Duration(days: DateText.daysSinceWeekStart(now)));
         return DateTime(d.year, d.month, d.day);
       case PeriodMode.month:
         return DateTime(_selectedMonth.year, _selectedMonth.month);

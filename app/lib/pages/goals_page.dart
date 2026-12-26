@@ -1,6 +1,7 @@
+import '../models/date_text.dart';
+import '../models/money.dart';
 import 'package:kalix/services/privacy_service.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../services/app_scope.dart';
 import '../services/goal_service.dart';
@@ -34,7 +35,7 @@ class _GoalsPageState extends State<GoalsPage> {
   }
 
   String _money(double value) {
-    return PrivacyService.mask('${value.toStringAsFixed(2).replaceAll('.', ',')} €');
+    return PrivacyService.mask('${value.toStringAsFixed(2).replaceAll('.', ',')} ${Money.symbol}');
   }
 
   Future<void> _addGoal() async {
@@ -179,9 +180,9 @@ class _GoalsPageState extends State<GoalsPage> {
                     TextField(
                       controller: targetController,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'Montant cible',
-                        suffixText: '€',
+                        suffixText: '${Money.symbol}',
                         border: OutlineInputBorder(),
                       ),
                     ),
@@ -190,9 +191,9 @@ class _GoalsPageState extends State<GoalsPage> {
                     TextField(
                       controller: savedController,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'Déjà épargné',
-                        suffixText: '€',
+                        suffixText: '${Money.symbol}',
                         border: OutlineInputBorder(),
                       ),
                     ),
@@ -204,7 +205,7 @@ class _GoalsPageState extends State<GoalsPage> {
                       title: const Text('Date cible (optionnel)'),
                       subtitle: Text(
                         selectedTargetDate != null
-                            ? DateFormat('dd/MM/yyyy').format(selectedTargetDate!)
+                            ? DateText.day(selectedTargetDate!)
                             : 'Aucune date',
                       ),
                       trailing: const Icon(Icons.chevron_right),
@@ -227,9 +228,9 @@ class _GoalsPageState extends State<GoalsPage> {
                     TextField(
                       controller: recurringAmountController,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'Contribution mensuelle auto. (optionnel)',
-                        suffixText: '€/mois',
+                        suffixText: '${Money.symbol}/mois',
                         border: OutlineInputBorder(),
                         hintText: 'Ex. 100 pour 100€/mois',
                       ),
@@ -243,7 +244,7 @@ class _GoalsPageState extends State<GoalsPage> {
                         title: const Text('Début de la récurrence (optionnel)'),
                         subtitle: Text(
                           selectedRecurringStartDate != null
-                              ? DateFormat('dd/MM/yyyy').format(selectedRecurringStartDate!)
+                              ? DateText.day(selectedRecurringStartDate!)
                               : 'Mois prochain',
                         ),
                         trailing: const Icon(Icons.chevron_right),

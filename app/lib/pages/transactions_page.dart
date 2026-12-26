@@ -1,3 +1,4 @@
+import '../models/money.dart';
 import '../ui/sensitive_clipboard.dart';
 import '../ui/confirm_identity.dart';
 import 'package:flutter/material.dart';
@@ -1332,9 +1333,9 @@ class _TransactionDialogState extends State<_TransactionDialog> {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Montant',
-                  suffixText: '€',
+                  suffixText: '${Money.symbol}',
                   border: OutlineInputBorder(),
                 ),
                 validator: (value) {
@@ -1900,9 +1901,9 @@ class _AdvancedFiltersDialogState extends State<_AdvancedFiltersDialog> {
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'Minimum',
-                        suffixText: '€',
+                        suffixText: '${Money.symbol}',
                         border: OutlineInputBorder(),
                       ),
                       validator: (value) {
@@ -1922,9 +1923,9 @@ class _AdvancedFiltersDialogState extends State<_AdvancedFiltersDialog> {
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'Maximum',
-                        suffixText: '€',
+                        suffixText: '${Money.symbol}',
                         border: OutlineInputBorder(),
                       ),
                       validator: (value) {

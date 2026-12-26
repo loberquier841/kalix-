@@ -423,7 +423,7 @@ class _BackupsPageState extends State<BackupsPage> {
                             final name = f.uri.pathSegments.isNotEmpty ? f.uri.pathSegments.last : f.path;
                             return Card(
                               child: ListTile(
-                                leading: const Icon(Icons.description_outlined, color: TenaColors.gold),
+                                leading: Icon(Icons.description_outlined, color: TenaColors.gold),
                                 title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
                                 subtitle: Text(f.path, maxLines: 1, overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(fontSize: 11, color: TenaColors.textTertiary)),

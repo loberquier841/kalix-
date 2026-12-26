@@ -11,94 +11,26 @@
 struct _MyApplication {
   GtkApplication parent_instance;
   char** dart_entrypoint_arguments;
-  gboolean dragging;
-  int drag_start_x;
-  int drag_start_y;
-  int window_start_x;
-  int window_start_y;
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 
-static void begin_drag(GtkGestureDrag* gesture, gdouble offset_x, gdouble offset_y, MyApplication* self) {
-  if (self->dragging) return;
-  GtkWindow* window = GTK_WINDOW(gtk_widget_get_toplevel(GTK_WIDGET(gesture)));
-  if (!GTK_IS_WINDOW(window)) return;
-  self->dragging = TRUE;
-  self->drag_start_x = (int)offset_x;
-  self->drag_start_y = (int)offset_y;
-  gtk_window_get_position(window, &self->window_start_x, &self->window_start_y);
-}
-
-static void update_drag(GtkGestureDrag* gesture, gdouble offset_x, gdouble offset_y, MyApplication* self) {
-  if (!self->dragging) return;
-  GtkWindow* window = GTK_WINDOW(gtk_widget_get_toplevel(GTK_WIDGET(gesture)));
-  if (!GTK_IS_WINDOW(window)) return;
-  int new_x = self->window_start_x + (int)(offset_x - self->drag_start_x);
-  int new_y = self->window_start_y + (int)(offset_y - self->drag_start_y);
-  gtk_window_move(window, new_x, new_y);
-}
-
-static void end_drag(GtkGestureDrag* gesture, gdouble offset_x, gdouble offset_y, MyApplication* self) {
-  self->dragging = FALSE;
-}
-
-static gboolean on_key_press(GtkEventControllerKey* controller, guint keyval, guint keycode, GdkModifierType state, MyApplication* self) {
-  if (keyval == GDK_KEY_F11) {
-    GList* windows = gtk_application_get_windows(GTK_APPLICATION(self));
-    if (windows != nullptr) {
-      GtkWindow* window = GTK_WINDOW(windows->data);
-      if (gtk_window_is_fullscreen(window)) {
-        gtk_window_unfullscreen(window);
-      } else {
-        gtk_window_fullscreen(window);
-      }
-    }
-    return TRUE;
+// F11 : plein écran (API GTK 3, celle qu'utilise Flutter).
+static gboolean on_key_press(GtkWidget* widget, GdkEventKey* event, gpointer) {
+  if (event->keyval != GDK_KEY_F11) return FALSE;
+  GdkWindow* gdk_window = gtk_widget_get_window(widget);
+  if (gdk_window != nullptr &&
+      (gdk_window_get_state(gdk_window) & GDK_WINDOW_STATE_FULLSCREEN)) {
+    gtk_window_unfullscreen(GTK_WINDOW(widget));
+  } else {
+    gtk_window_fullscreen(GTK_WINDOW(widget));
   }
-  return FALSE;
+  return TRUE;
 }
 
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
-}
-
-// Save window geometry to GSettings.
-static void save_window_geometry(GtkWindow* window) {
-  g_autoptr(GSettings) settings = g_settings_new("fr.kalix.kalix");
-  int x, y, width, height;
-  gtk_window_get_position(window, &x, &y);
-  gtk_window_get_size(window, &width, &height);
-  g_settings_set(settings, "window-x", "i", x);
-  g_settings_set(settings, "window-y", "i", y);
-  g_settings_set(settings, "window-width", "i", width);
-  g_settings_set(settings, "window-height", "i", height);
-  g_settings_set_boolean(settings, "window-maximized", gtk_window_is_maximized(window));
-  g_settings_set_boolean(settings, "window-fullscreen", gtk_window_is_fullscreen(window));
-}
-
-// Load window geometry from GSettings.
-static void load_window_geometry(GtkWindow* window) {
-  g_autoptr(GSettings) settings = g_settings_new("fr.kalix.kalix");
-  gboolean maximized = g_settings_get_boolean(settings, "window-maximized");
-  if (maximized) {
-    gtk_window_maximize(window);
-    return;
-  }
-  gboolean fullscreen = g_settings_get_boolean(settings, "window-fullscreen");
-  if (fullscreen) {
-    gtk_window_fullscreen(window);
-    return;
-  }
-  int x = g_settings_get_int(settings, "window-x");
-  int y = g_settings_get_int(settings, "window-y");
-  int width = g_settings_get_int(settings, "window-width");
-  int height = g_settings_get_int(settings, "window-height");
-  if (width > 0 && height > 0) {
-    gtk_window_move(window, x, y);
-    gtk_window_resize(window, width, height);
-  }
 }
 
 // Implements GApplication::activate.
@@ -114,19 +46,7 @@ static void my_application_activate(GApplication* application) {
   gtk_window_set_hide_titlebar_when_maximized(window, TRUE);
   gtk_window_set_title(window, "");
 
-  // Enable window dragging on the background (like macOS isMovableByWindowBackground)
-  GtkGesture* drag_gesture = gtk_gesture_drag_new();
-  gtk_gesture_set_button(GTK_GESTURE(drag_gesture), 0);  // All buttons
-  gtk_event_controller_set_propagation_phase(GTK_EVENT_CONTROLLER(drag_gesture), GTK_PHASE_CAPTURE);
-  g_signal_connect(drag_gesture, "drag-begin", G_CALLBACK(begin_drag), self);
-  g_signal_connect(drag_gesture, "drag-update", G_CALLBACK(update_drag), self);
-  g_signal_connect(drag_gesture, "drag-end", G_CALLBACK(end_drag), self);
-  gtk_widget_add_controller(GTK_WIDGET(window), GTK_EVENT_CONTROLLER(drag_gesture));
-
-  // Fullscreen toggle on F11
-  GtkEventControllerKey* key_controller = gtk_event_controller_key_new();
-  g_signal_connect(key_controller, "key-pressed", G_CALLBACK(on_key_press), self);
-  gtk_widget_add_controller(GTK_WIDGET(window), GTK_EVENT_CONTROLLER(key_controller));
+  g_signal_connect(window, "key-press-event", G_CALLBACK(on_key_press), nullptr);
 
   // Set default and minimum sizes matching macOS
   gtk_window_set_default_size(window, 1440, 900);
@@ -148,21 +68,6 @@ static void my_application_activate(GApplication* application) {
     gtk_window_set_icon(window, kalix_icon);
     g_object_unref(kalix_icon);
   }
-
-  // Restore window geometry
-  load_window_geometry(window);
-
-  // Save geometry on changes
-  g_signal_connect(window, "configure-event", G_CALLBACK(+[](GtkWidget* w, GdkEvent* e, gpointer) -> gboolean {
-    if (e->type == GDK_CONFIGURE) {
-      save_window_geometry(GTK_WINDOW(w));
-    }
-    return FALSE;
-  }), nullptr);
-  g_signal_connect(window, "window-state-event", G_CALLBACK(+[](GtkWidget* w, GdkEvent* e, gpointer) -> gboolean {
-    save_window_geometry(GTK_WINDOW(w));
-    return FALSE;
-  }), nullptr);
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(

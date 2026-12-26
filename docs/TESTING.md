@@ -141,3 +141,12 @@ Environnement : Flutter 3.47.7, Dart 3.13.5, macOS 27.2, M2.
 - `flutter test` (parallèle par défaut) : fait apparaître une course connue de `sqflite_common_ffi` (isolate FFI de base partagé par le processus) — quelques tests widget tombent par intermittence avec « This database has already been closed ». Reproductible avec des fichiers de test non modifiés aujourd'hui et aux bases pourtant isolées ; ce n'est pas un défaut du code applicatif. **Lancer la suite en série : `flutter test -j 1`.**
 - Couvre : questionnaire d'accueil (Lot 4), PIN/mot de passe Argon2id (Lot 21, `security_service_test.dart`), justificatifs chiffrés au repos + effacement des tickets temporaires (Lot 23, `document_service_test.dart`).
 - **Non testé sur appareil** : biométrie, blocage de capture Android, verrouillage par inactivité, rendu du questionnaire sur mobile/desktop réels.
+
+## Linux (2026-12-26) — Ubuntu 24.04 arm64 en machine virtuelle, Flutter 3.47.7
+- `flutter build linux --debug` : échouait (le runner appelait des fonctions GTK 4) ; corrigé, **réussi** (`build/linux/arm64/debug/bundle/kalix`). Le déplacement de fenêtre par le fond et la mémorisation de sa taille, écrits en GTK 4, sont retirés.
+- `flutter test -j 1` : 618 réussis, 1 ignoré, 4 échecs dus à la copie partielle du dépôt (dossiers `installer/`, `docs/` absents) ; `flutter test test/packaging` avec ces dossiers : 6/6 réussis.
+- Essai à l'écran virtuel (Xvfb + trousseau temporaire) : questionnaire d'accueil avec PIN, tableau de bord, redémarrage → écran verrouillé, déverrouillage par PIN : réussi.
+- **Non testé** : PC Linux réel, x86_64, biométrie, paquets DEB/RPM/Flatpak/AppImage.
+
+## Deux appareils (2026-12-26)
+Deux clients `KalixCloudService` contre `deploy/web-worker/src/api.js` lancé en local (SQLite) : la connexion du 2e déclenche « Nouvel appareil connecté » sur le 1er ; après déconnexion à distance, sa synchro est refusée. Réussi. Non testé : deux appareils physiques.

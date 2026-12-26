@@ -236,8 +236,8 @@ class _StatisticsPageState extends State<StatisticsPage> with SingleTickerProvid
                     ),
                     borderData: FlBorderData(show: false),
                     lineBarsData: [
-                      LineChartBarData(spots: _dailyIncome, isCurved: true, color: semantic.success, barWidth: 2, dotData: FlDotData(show: false), belowBarData: BarAreaData(show: true, color: semantic.success.withValues(alpha: 0.12))),
-                      LineChartBarData(spots: _dailyExpense, isCurved: true, color: semantic.danger, barWidth: 2, dotData: FlDotData(show: false), belowBarData: BarAreaData(show: true, color: semantic.danger.withValues(alpha: 0.12))),
+                      LineChartBarData(spots: _dailyIncome, isCurved: true, preventCurveOverShooting: true, color: semantic.success, barWidth: 2, dotData: FlDotData(show: false), belowBarData: BarAreaData(show: true, color: semantic.success.withValues(alpha: 0.12))),
+                      LineChartBarData(spots: _dailyExpense, isCurved: true, preventCurveOverShooting: true, color: semantic.danger, barWidth: 2, dotData: FlDotData(show: false), belowBarData: BarAreaData(show: true, color: semantic.danger.withValues(alpha: 0.12))),
                     ],
                     minX: 1, maxX: _daysInMonth(_selectedMonth).toDouble(),
                   ),
@@ -422,8 +422,8 @@ class _StatisticsPageState extends State<StatisticsPage> with SingleTickerProvid
                     ),
                     borderData: FlBorderData(show: false),
                     lineBarsData: [
-                      LineChartBarData(spots: _monthlyIncome, isCurved: true, color: TenaColors.success, barWidth: 2, dotData: FlDotData(show: false), belowBarData: BarAreaData(show: true, color: TenaColors.success.withValues(alpha: 0.12))),
-                      LineChartBarData(spots: _monthlyExpense, isCurved: true, color: TenaColors.danger, barWidth: 2, dotData: FlDotData(show: false), belowBarData: BarAreaData(show: true, color: TenaColors.danger.withValues(alpha: 0.12))),
+                      LineChartBarData(spots: _monthlyIncome, isCurved: true, preventCurveOverShooting: true, color: TenaColors.success, barWidth: 2, dotData: FlDotData(show: false), belowBarData: BarAreaData(show: true, color: TenaColors.success.withValues(alpha: 0.12))),
+                      LineChartBarData(spots: _monthlyExpense, isCurved: true, preventCurveOverShooting: true, color: TenaColors.danger, barWidth: 2, dotData: FlDotData(show: false), belowBarData: BarAreaData(show: true, color: TenaColors.danger.withValues(alpha: 0.12))),
                     ],
                   ),
                 ),

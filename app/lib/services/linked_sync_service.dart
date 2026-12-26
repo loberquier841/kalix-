@@ -224,6 +224,13 @@ abstract class SyncSettingsStore {
 class SecureSyncSettingsStore implements SyncSettingsStore {
   static const _entry = 'kalix_linked_sync';
   static const _storage = FlutterSecureStorage(
+    // Trousseau de session macOS : le trousseau « data protection » (défaut)
+    // exige une app signée avec une équipe Apple et échoue sinon (-34018).
+    mOptions: MacOsOptions(
+      usesDataProtectionKeychain: false,
+      accessibility: KeychainAccessibility.first_unlock_this_device,
+      synchronizable: false,
+    ),
     iOptions: IOSOptions(
       accessibility: KeychainAccessibility.first_unlock_this_device,
       synchronizable: false,

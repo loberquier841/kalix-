@@ -2,6 +2,14 @@
 
 Format : date — description. Les versions publiées seront ajoutées avec leur numéro.
 
+## 2026-12-16 — Trousseau macOS réparé, questionnaire refait, revue des écrans
+
+- Corrigé (macOS) : création de profil impossible (`-34018`). Utilisation du trousseau de session ; la clé historique des préférences est déplacée dans le trousseau après vérification (`legacy_key_migration.dart`).
+- Questionnaire refait : prénom, solde de départ, salaire (récurrence), plafond mensuel (budget), priorités. Relançable depuis Paramètres.
+- Corrigé : la page Préférences plantait à l'ouverture (valeur de format de date inconnue).
+- Synchro Mac ↔ téléphone accessible depuis Paramètres ; autorisation réseau local déclarée sur macOS ; récurrences aussi générées au retour dans l'app.
+- Modules non faits masqués du menu ; montants avec séparateur de milliers ; virgule dans Rapports ; courbes sans dépassement ; textes bancaires simplifiés.
+
 ## 2026-12-16 — Sauvegarde automatique, annuler une suppression, synchro des catégories et abonnements
 
 - Sauvegarde automatique chiffrée (clé de l'appareil) : une par jour à l'ouverture, 7 conservées, réglable dans Paramètres (`auto_backup_service.dart`).

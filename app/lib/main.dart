@@ -5,6 +5,7 @@ import 'package:kalix/services/ai_conversation_service.dart';
 
 import 'dart:io';
 
+import 'pages/wifi_transfer_page.dart';
 import 'pages/transactions_page.dart';
 import 'pages/import_csv_page.dart';
 
@@ -39,9 +40,9 @@ import 'models/finance_summary.dart';
 import 'widgets/finance_chart.dart';
 
 import 'package:fl_chart/fl_chart.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models/transaction.dart';
+import 'services/legacy_key_migration.dart';
 import 'services/alert_service.dart';
 import 'services/auto_backup_service.dart';
 import 'services/linked_sync_service.dart';
@@ -117,21 +118,11 @@ class _NavigateIntent extends Intent {
 }
 
 Future<void> main() async {
-  // La clé maîtresse doit être résolue avant le premier accès à la base : la
-  // migration v3 chiffre les lignes existantes à l'ouverture. Le keystore du
-  // système est tenté en premier, les préférences servent de repli.
+  // La clé maîtresse vit dans le trousseau du système. Une clé laissée dans
+  // les préférences par une ancienne version y est déplacée au premier accès.
   WidgetsFlutterBinding.ensureInitialized();
 
-  final String? _initialUserId = AppScope.activeUserId;
-  if (_initialUserId == null) {
-    // User context not ready – initialize only with secure store to avoid plaintext fallback.
-    CryptoService.useKeyStore(SecureStorageKeyStore());
-  } else {
-    CryptoService.useKeyStoreWithFallback(
-      SecureStorageKeyStore(),
-      PreferencesKeyStore(SharedPreferences.getInstance),
-    );
-  }
+  CryptoService.useKeyStore(LegacyKeyMigratingStore(SecureStorageKeyStore()));
 
   // L'état de paiement doit être connu avant le premier rendu : sans lui,
   // l'écran afficherait la page principale puis le paywall (flash).
@@ -300,13 +291,9 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
   }
 
   Future<void> _triggerSync() async {
-    // La synchronisation (DEC-021) n'a ni transport ni écran : ne jamais
-    // laisser croire qu'elle a eu lieu (voir CLAUDE.md / KNOWN_ISSUES.md).
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Synchronisation pas encore disponible (en préparation)'),
-      ),
+    if (!mounted || _locked || !_hasProfile) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const WifiTransferPage()),
     );
   }
 
@@ -624,6 +611,8 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
       _lockIfEnabled();
+    } else if (state == AppLifecycleState.resumed) {
+      unawaited(_generateDueRecurringIfReady());
     }
   }
 
@@ -1513,6 +1502,7 @@ class _DashboardPageState extends State<DashboardPage> {
   /// `null` tant que le profil n'a pas encore été lu : toutes les cartes sont
   /// alors affichées, pour ne rien masquer avant d'avoir une vraie réponse.
   Set<String>? _visibleCards;
+  String _firstName = '';
 
   @override
   void initState() {
@@ -1532,6 +1522,8 @@ class _DashboardPageState extends State<DashboardPage> {
       final profile = await UserProfileService.getProfile();
       final cards = profile?.dashboard['visibleCards'];
       if (!mounted) return;
+      final name = profile?.answers['firstName'];
+      if (name is String && name.isNotEmpty) setState(() => _firstName = name);
       if (cards is List) {
         setState(() => _visibleCards = cards.map((e) => '$e').toSet());
       }
@@ -2217,7 +2209,8 @@ class _DashboardPageState extends State<DashboardPage> {
     final heading = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Bonjour 👋', style: TenaLabels.title),
+        Text(_firstName.isEmpty ? 'Bonjour 👋' : 'Bonjour $_firstName 👋',
+            style: TenaLabels.title),
         const SizedBox(height: TenaSpacing.xs),
         Text('Voici la situation de ton budget.', style: TenaLabels.subtitle),
       ],

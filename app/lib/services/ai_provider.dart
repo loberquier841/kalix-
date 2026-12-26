@@ -78,6 +78,13 @@ class GeminiApiKeyStore extends SecureStorageKeyStore {
   static const String apiKeyEntry = 'kalix_gemini_api_key';
 
   static const FlutterSecureStorage _apiStorage = FlutterSecureStorage(
+    // Trousseau de session macOS : le trousseau « data protection » (défaut)
+    // exige une app signée avec une équipe Apple et échoue sinon (-34018).
+    mOptions: MacOsOptions(
+      usesDataProtectionKeychain: false,
+      accessibility: KeychainAccessibility.first_unlock_this_device,
+      synchronizable: false,
+    ),
     iOptions: IOSOptions(
       accessibility: KeychainAccessibility.first_unlock_this_device,
       synchronizable: false,

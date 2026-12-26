@@ -51,7 +51,9 @@ class TenaSidebar extends StatelessWidget {
         ? null
         : [
             for (var i = 0; i < items.length; i++)
-              if (items[i].title.toLowerCase().contains(q)) (i, items[i])
+              if (items[i].status != TenaModuleStatus.planned &&
+                  items[i].title.toLowerCase().contains(q))
+                (i, items[i])
           ];
     return Container(
       width: collapsed ? collapsedWidth : null,
@@ -103,6 +105,8 @@ class TenaSidebar extends StatelessWidget {
                           onTap: () => onSelected(i), compact: collapsed, index: i),
                     if (showLabels) const _Section('Modules'),
                     for (var i = _groupLength(items); i < items.length; i++)
+                      // Les modules pas encore faits ne sont pas affichés.
+                      if (items[i].status != TenaModuleStatus.planned)
                       _SidebarItem(item: items[i], selected: selectedIndex == i,
                           onTap: () => onSelected(i), compact: collapsed, index: i),
                   ],

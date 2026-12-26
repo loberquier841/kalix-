@@ -85,7 +85,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
         ]),
         const SizedBox(height: 12),
         Expanded(child: _loading ? const Center(child: CircularProgressIndicator())
-          : _items.isEmpty ? const Center(child: Text('Aucune notification. Tes budgets sont sous contrôle.', style: TextStyle(color: TenaColors.textSecondary)))
+          : _items.isEmpty ? const Center(child: Text('Aucune notification pour le moment.', style: TextStyle(color: TenaColors.textSecondary)))
           : ListView.separated(itemCount: _items.length, separatorBuilder: (_, __) => const SizedBox(height: 8), itemBuilder: (c,i){
             final n = _items[i];
             final color = n.severity == NotificationSeverity.critical ? TenaColors.danger : (n.severity == NotificationSeverity.warning ? TenaColors.gold : TenaColors.info);

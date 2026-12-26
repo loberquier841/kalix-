@@ -1,13 +1,105 @@
 import 'package:flutter/material.dart';
 
 import '../core/platform_info.dart';
-import 'cloud_account_page.dart';
+import '../models/recurring_transaction.dart';
+import '../models/transaction.dart';
 import '../models/user_profile.dart';
+import '../services/account_service.dart';
+import '../services/app_scope.dart';
+import '../services/budget_service.dart';
+import '../services/database_service.dart';
 import '../services/user_profile_service.dart';
+import 'cloud_account_page.dart';
 
-/// Écran d'accueil et questionnaire guidé de premier démarrage.
-/// Assure que chaque nouvel utilisateur configure son profil local chiffré
-/// avant d'accéder au tableau de bord.
+/// Ce que la personne a répondu au questionnaire et qui configure l'app.
+/// Tout est facultatif : une réponse absente ne crée rien.
+class OnboardingSetup {
+  final int? balanceCents;
+  final int? salaryCents;
+  final int payDay;
+  final int? monthlyBudgetCents;
+
+  const OnboardingSetup({
+    this.balanceCents,
+    this.salaryCents,
+    this.payDay = 1,
+    this.monthlyBudgetCents,
+  });
+
+  /// Lit un montant saisi à la française (« 1 250,50 »).
+  static int? parseCents(String input) {
+    final clean = input.replaceAll(RegExp(r'[\s€]'), '').replaceAll(',', '.');
+    if (clean.isEmpty) return null;
+    final value = double.tryParse(clean);
+    if (value == null || !value.isFinite) return null;
+    return (value * 100).round();
+  }
+
+  /// Applique les réponses. Rejouable sans doublon (identifiant fixe pour le
+  /// salaire) et ne remplace jamais un solde ou un budget déjà en place.
+  Future<void> apply({required String userId, DateTime? today}) async {
+    final db = DatabaseService.instance;
+    final balance = balanceCents;
+    if (balance != null) {
+      final accounts = await AccountService.getAccounts(userId: userId);
+      if (accounts.isNotEmpty) {
+        final main = accounts.firstWhere(
+          (a) => a.id == AccountService.defaultAccountId,
+          orElse: () => accounts.first,
+        );
+        final empty = (await db.getTransactions(userId: userId)).isEmpty;
+        if (empty && main.initialBalanceCents == 0) {
+          await AccountService.update(
+            main.copyWith(initialBalanceCents: balance),
+            userId: userId,
+          );
+        }
+      }
+    }
+
+    final budget = monthlyBudgetCents;
+    if (budget != null &&
+        budget > 0 &&
+        await BudgetService.getGlobalBudget(userId: userId) <= 0) {
+      await BudgetService.setGlobalBudget(budget / 100, userId: userId);
+    }
+
+    final salary = salaryCents;
+    if (salary != null && salary > 0) {
+      const id = 'onboarding_salary';
+      final existing =
+          await db.getRecurringTransactions(includeDeleted: true, userId: userId);
+      if (existing.any((r) => r.id == id)) return;
+      final now = today ?? DateTime.now();
+      // Prochaine paie à venir : aucune opération n'est créée dans le passé.
+      var next = DateTime(now.year, now.month, payDay);
+      if (!next.isAfter(DateTime(now.year, now.month, now.day))) {
+        next = DateTime(now.year, now.month + 1, payDay);
+      }
+      await db.insertRecurringTransaction(
+        RecurringTransaction(
+          id: id,
+          name: 'Salaire',
+          amountCents: salary,
+          category: 'Salaire',
+          type: TransactionType.income,
+          frequency: RecurrenceFrequency.monthly,
+          dayOfMonth: payDay,
+          startDate: next,
+          nextGenerationDate: next,
+          userId: userId,
+          createdAt: now,
+          updatedAt: now,
+        ),
+        userId: userId,
+      );
+    }
+  }
+}
+
+/// Questionnaire de premier démarrage. Chaque question sert à quelque chose :
+/// prénom (accueil), solde (compte principal), salaire (récurrence), plafond
+/// (budget du mois), priorités (cartes du tableau de bord).
 class OnboardingPage extends StatefulWidget {
   final VoidCallback onComplete;
 
@@ -28,119 +120,135 @@ class OnboardingPage extends StatefulWidget {
     };
   }
 
-  const OnboardingPage({
-    super.key,
-    required this.onComplete,
-  });
+  const OnboardingPage({super.key, required this.onComplete});
 
   @override
   State<OnboardingPage> createState() => _OnboardingPageState();
 }
 
 class _OnboardingPageState extends State<OnboardingPage> {
-  final PageController _pageController = PageController();
-  int _currentStep = 0;
-  static const int _totalSteps = 4; // questionnaire court : le reste se règle plus tard dans Préférences
+  static const _gold = Color(0xFFC5A059);
+  static const _goldLight = Color(0xFFE5C07B);
+  static const int _totalSteps = 4;
 
-  // Réponses du questionnaire
-  String _householdMode = 'personal';
-  String _incomePattern = 'regular';
-  String _budgetExperience = 'starting';
-  String _notificationPreference = 'balanced';
-  final Set<String> _selectedPriorities = {'understand-money', 'control-spending'};
-  final Set<String> _wantedFeatures = {'transactions', 'budgets', 'savings-goals'};
-  final bool _compact = false;
-  bool _isSaving = false;
-  String? _errorMessage;
+  final _pages = PageController();
+  final _name = TextEditingController();
+  final _balance = TextEditingController();
+  final _salary = TextEditingController();
+  final _budget = TextEditingController();
+  int _payDay = 1;
+  int _step = 0;
+  final Set<String> _priorities = {'understand-money', 'control-spending'};
+  bool _saving = false;
+  String? _error;
 
-  static const _prioritiesMap = {
-    'understand-money': 'Comprendre où va mon argent',
-    'control-spending': 'Mieux contrôler mes dépenses au quotidien',
-    'save': 'Épargner pour concrétiser mes projets',
-    'prepare-expenses': 'Anticiper les dépenses à venir et imprévus',
-    'manage-debt': 'Mieux gérer mes crédits et dettes',
-    'family-visibility': 'Organiser les finances du foyer',
+  static const _priorityOptions = <String, (IconData, String)>{
+    'understand-money': (Icons.pie_chart_rounded, 'Comprendre où part mon argent'),
+    'control-spending': (Icons.speed_rounded, 'Moins dépenser au quotidien'),
+    'save': (Icons.savings_rounded, 'Mettre de côté pour un projet'),
+    'prepare-expenses': (Icons.event_rounded, 'Voir venir les grosses dépenses'),
+    'manage-debt': (Icons.credit_score_rounded, 'Gérer un crédit ou une dette'),
+    'family-visibility': (Icons.group_rounded, 'Suivre le budget du foyer'),
   };
 
-  static const _featuresMap = {
-    'transactions': 'Suivi des dépenses et revenus',
-    'budgets': 'Enveloppes et plafonds par catégorie',
-    'savings-goals': 'Objectifs d’épargne avec date cible',
-    'forecast': 'Prévisions et solde prévisionnel',
-    'import-csv': 'Importation de relevés bancaires (CSV)',
-    'encrypted-backups': 'Sauvegardes chiffrées & export',
-  };
+  @override
+  void dispose() {
+    _pages.dispose();
+    _name.dispose();
+    _balance.dispose();
+    _salary.dispose();
+    _budget.dispose();
+    super.dispose();
+  }
 
-  void _nextStep() {
-    if (_currentStep == 3 && _selectedPriorities.isEmpty) {
-      setState(() { _errorMessage = 'Veuillez sélectionner au moins une priorité.'; });
-      return;
+  String? _validate() {
+    String? check(TextEditingController c, String what, {bool negative = false}) {
+      if (c.text.trim().isEmpty) return null;
+      final cents = OnboardingSetup.parseCents(c.text);
+      if (cents == null || (!negative && cents < 0)) {
+        return '$what : écris juste un nombre, par exemple 1250,50.';
+      }
+      return null;
     }
-    setState(() => _errorMessage = null);
 
-    if (_currentStep < _totalSteps - 1) {
-      _pageController.nextPage(
+    return switch (_step) {
+      1 => check(_balance, 'Solde', negative: true),
+      2 => check(_salary, 'Salaire') ?? check(_budget, 'Plafond'),
+      3 => _priorities.isEmpty ? 'Choisis au moins une réponse.' : null,
+      _ => null,
+    };
+  }
+
+  void _next() {
+    FocusScope.of(context).unfocus();
+    final error = _validate();
+    setState(() => _error = error);
+    if (error != null) return;
+    if (_step < _totalSteps - 1) {
+      _pages.nextPage(
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeInOut,
       );
     } else {
-      _finishOnboarding();
+      _finish();
     }
   }
 
-  void _prevStep() {
-    if (_currentStep > 0) {
-      _pageController.previousPage(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeInOut,
-      );
-    }
+  void _back() {
+    setState(() => _error = null);
+    _pages.previousPage(
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
+    );
   }
 
-  Future<void> _finishOnboarding() async {
-    if (_selectedPriorities.isEmpty) {
-      setState(() { _errorMessage = 'Veuillez sélectionner au moins une priorité.'; });
-      return;
-    }
-
-    setState(() {
-      _isSaving = true;
-      _errorMessage = null;
-    });
-
+  Future<void> _finish() async {
+    setState(() => _saving = true);
     try {
+      final userId = AppScope.activeUserId;
+      await OnboardingSetup(
+        balanceCents: OnboardingSetup.parseCents(_balance.text),
+        salaryCents: OnboardingSetup.parseCents(_salary.text),
+        payDay: _payDay,
+        monthlyBudgetCents: OnboardingSetup.parseCents(_budget.text),
+      ).apply(userId: userId);
+
       final now = DateTime.now().toUtc().toIso8601String();
-      final profile = UserProfile(
-        id: 'primary',
-        schemaVersion: 1,
+      await UserProfileService.saveProfile(UserProfile(
         createdAt: now,
         updatedAt: now,
         completedAt: now,
         answers: {
-          'householdMode': _householdMode,
-          'incomePattern': _incomePattern,
-          'budgetExperience': _budgetExperience,
-          'priorities': _selectedPriorities.toList(),
-          'wantedFeatures': _wantedFeatures.toList(),
-          'notificationPreference': _notificationPreference,
+          'firstName': _name.text.trim(),
+          'householdMode': 'personal',
+          'incomePattern': 'regular',
+          'budgetExperience': 'starting',
+          'priorities': _priorities.toList(),
+          'wantedFeatures': ['transactions', 'budgets', 'savings-goals'],
+          'notificationPreference': 'balanced',
         },
         dashboard: {
-          'visibleCards':
-              OnboardingPage.recommendedCards(_selectedPriorities).toList(),
-          'compact': _compact,
+          'visibleCards': OnboardingPage.recommendedCards(_priorities).toList(),
+          'compact': false,
         },
-      );
-
-      await UserProfileService.saveProfile(profile);
+      ));
       if (!mounted) return;
       widget.onComplete();
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = 'Erreur lors de la création du profil : $e';
-        _isSaving = false;
+        _error = 'Impossible d’enregistrer pour le moment. Réessaie. ($e)';
+        _saving = false;
       });
     }
+  }
+
+  /// Nouvel appareil : se connecter et récupérer la sauvegarde.
+  Future<void> _haveAccount() async {
+    await Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => const CloudAccountPage()));
+    final profile = await UserProfileService.getProfile();
+    if (profile != null && mounted) widget.onComplete();
   }
 
   @override
@@ -148,549 +256,270 @@ class _OnboardingPageState extends State<OnboardingPage> {
     return Scaffold(
       backgroundColor: const Color(0xFF0A0A0C),
       body: SafeArea(
-        child: Column(
-          children: [
-            // Header TENΛ avec progression
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-              child: Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
+                  child: Column(
                     children: [
                       Row(
                         children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(10),
-                            child: Image.asset(
-                              'assets/kalix_prism.png',
-                              width: 38,
-                              height: 38,
-                              excludeFromSemantics: true,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          const Text(
-                            'KALIX',
-                            style: TextStyle(
-                              color: Color(0xFFE5C07B),
-                              fontSize: 18,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 3,
-                            ),
-                          ),
+                          Image.asset('assets/kalix_prism.png',
+                              width: 34, height: 34, excludeFromSemantics: true),
+                          const SizedBox(width: 10),
+                          const Text('KALIX',
+                              style: TextStyle(
+                                  color: _goldLight,
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 3)),
+                          const Spacer(),
+                          Text('${_step + 1} / $_totalSteps',
+                              style: TextStyle(
+                                  color: Colors.grey.shade500, fontSize: 13)),
                         ],
                       ),
-                      Text(
-                        'Étape ${_currentStep + 1} / $_totalSteps',
-                        style: TextStyle(
-                          color: Colors.grey.shade400,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
+                      const SizedBox(height: 14),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: (_step + 1) / _totalSteps,
+                          backgroundColor: Colors.white10,
+                          color: _gold,
+                          minHeight: 5,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: (_currentStep + 1) / _totalSteps,
-                      backgroundColor: Colors.white.withAlpha((0.08 * 255).round()),
-                      valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFC5A059)),
-                      minHeight: 5,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            if (_errorMessage != null)
-              Container(
-                margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.red.shade900.withAlpha((0.4 * 255).round()),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.red.shade700),
                 ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.error_outline, color: Colors.redAccent, size: 20),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        _errorMessage!,
-                        style: const TextStyle(color: Colors.white, fontSize: 13),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-            // Contenu des étapes
-            Expanded(
-              child: PageView(
-                controller: _pageController,
-                physics: const NeverScrollableScrollPhysics(),
-                onPageChanged: (step) => setState(() => _currentStep = step),
-                children: [
-                  _buildWelcomeStep(),
-                  _buildHouseholdStep(),
-                  _buildIncomeAndExperienceStep(),
-                  _buildPrioritiesStep(),
-                ],
-              ),
-            ),
-
-            // Barre de navigation inférieure
-            Padding(
-              padding: const EdgeInsets.all(24),
-              child: Row(
-                children: [
-                  if (_currentStep > 0)
-                    OutlinedButton.icon(
-                      onPressed: _isSaving ? null : _prevStep,
-                      icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                      label: const Text('Précédent'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white70,
-                        side: BorderSide(color: Colors.white.withAlpha((0.2 * 255).round())),
-                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-                      ),
-                    )
-                  else
-                    const SizedBox(width: 80),
-                  const Spacer(),
-                  FilledButton.icon(
-                    onPressed: _isSaving ? null : _nextStep,
-                    icon: _isSaving
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black),
-                          )
-                        : Icon(
-                            _currentStep == _totalSteps - 1
-                                ? Icons.check_circle_rounded
-                                : Icons.arrow_forward_rounded,
-                            size: 18,
-                          ),
-                    label: Text(
-                      _isSaving
-                          ? 'Chiffrement du coffre…'
-                          : (_currentStep == _totalSteps - 1
-                              ? 'Accéder à mon tableau de bord'
-                              : 'Continuer'),
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFFC5A059),
-                      foregroundColor: Colors.black,
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-                    ),
+                Expanded(
+                  child: PageView(
+                    controller: _pages,
+                    physics: const NeverScrollableScrollPhysics(),
+                    onPageChanged: (s) => setState(() => _step = s),
+                    children: [
+                      _welcome(),
+                      _account(),
+                      _month(),
+                      _goals(),
+                    ],
                   ),
-                ],
-              ),
+                ),
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Text(_error!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                            color: Colors.redAccent, fontSize: 13)),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Row(
+                    children: [
+                      if (_step > 0)
+                        TextButton.icon(
+                          onPressed: _saving ? null : _back,
+                          icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                          label: const Text('Retour'),
+                          style: TextButton.styleFrom(
+                              foregroundColor: Colors.white70),
+                        ),
+                      const Spacer(),
+                      FilledButton(
+                        onPressed: _saving ? null : _next,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _gold,
+                          foregroundColor: Colors.black,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 28, vertical: 16),
+                        ),
+                        child: _saving
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2, color: Colors.black))
+                            : Text(
+                                _step == _totalSteps - 1
+                                    ? 'C’est parti'
+                                    : 'Continuer',
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w700)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  // ÉTAPE 1 : Bienvenue & Confidentialité
-  Widget _buildWelcomeStep() {
+  Widget _stepBody(String title, String subtitle, List<Widget> children) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.fromLTRB(24, 28, 24, 12),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 12),
-          const Text(
-            'Bienvenue dans\nKALIX',
-            style: TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w800, height: 1.2),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Vos finances, en clair. Une seule fois, 4 questions rapides.',
-            style: TextStyle(color: Colors.grey.shade300, fontSize: 16, height: 1.5),
-          ),
-          const SizedBox(height: 24),
-          _buildPillarCard(Icons.lock_rounded, 'Chez vous', 'Données sur cet appareil.'),
-          const SizedBox(height: 12),
-          _buildPillarCard(Icons.security_rounded, 'Chiffré', 'AES-256, jamais en clair.'),
-          const SizedBox(height: 12),
-          _buildPillarCard(Icons.visibility_off_rounded, 'Sans suivi', 'Ni pub, ni traceur.'),
+          Text(title,
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                  height: 1.2)),
+          const SizedBox(height: 10),
+          Text(subtitle,
+              style: TextStyle(
+                  color: Colors.grey.shade400, fontSize: 15, height: 1.45)),
+          const SizedBox(height: 28),
+          ...children,
+        ],
+      ),
+    );
+  }
+
+  Widget _field(TextEditingController controller, String label, IconData icon,
+      {bool money = true}) {
+    OutlineInputBorder border(Color color) => OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: color));
+    return TextField(
+      controller: controller,
+      style: const TextStyle(color: Colors.white, fontSize: 18),
+      cursorColor: _gold,
+      textCapitalization:
+          money ? TextCapitalization.none : TextCapitalization.words,
+      keyboardType: money
+          ? const TextInputType.numberWithOptions(decimal: true, signed: true)
+          : TextInputType.name,
+      decoration: InputDecoration(
+        labelText: label,
+        labelStyle: TextStyle(color: Colors.grey.shade400),
+        floatingLabelStyle: const TextStyle(color: _goldLight),
+        prefixIcon: Icon(icon, color: _gold),
+        suffixText: money ? '€' : null,
+        filled: true,
+        fillColor: Colors.white.withValues(alpha: 0.04),
+        enabledBorder: border(Colors.white12),
+        focusedBorder: border(_gold),
+      ),
+    );
+  }
+
+  Widget _promise(IconData icon, String text) => Padding(
+        padding: const EdgeInsets.only(top: 14),
+        child: Row(
+          children: [
+            Icon(icon, color: _gold, size: 20),
+            const SizedBox(width: 12),
+            Expanded(
+                child: Text(text,
+                    style: TextStyle(
+                        color: Colors.grey.shade300, fontSize: 14))),
+          ],
+        ),
+      );
+
+  Widget _welcome() => _stepBody(
+        'Salut 👋\nOn prépare ton KALIX.',
+        'Une minute, et ton budget est déjà en place. Tu pourras tout changer après.',
+        [
+          _field(_name, 'Ton prénom (facultatif)', Icons.person_rounded,
+              money: false),
+          const SizedBox(height: 14),
+          _promise(Icons.lock_rounded, 'Tes données restent sur cet appareil'),
+          _promise(Icons.security_rounded, 'Montants et libellés chiffrés'),
+          _promise(Icons.visibility_off_rounded, 'Ni pub, ni traceur'),
           if (PlatformInfo.isWeb) ...[
-            const SizedBox(height: 12),
-            _buildPillarCard(Icons.language_rounded, 'Dans ce navigateur', 'Pensez aux sauvegardes.'),
             const SizedBox(height: 20),
-            SizedBox(
-              height: 52,
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: _haveAccount,
-                icon: const Icon(Icons.cloud_download_rounded),
-                label: const Text('J’ai déjà un compte KALIX'),
-                style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFE5C07B), side: const BorderSide(color: Color(0xFFC5A059))),
-              ),
+            OutlinedButton.icon(
+              onPressed: _haveAccount,
+              icon: const Icon(Icons.cloud_download_rounded),
+              label: const Text('J’ai déjà un compte KALIX'),
             ),
           ],
         ],
-      ),
-    );
-  }
+      );
 
-  /// Nouvel appareil : se connecter, récupérer la sauvegarde (qui contient le questionnaire) et ne pas le refaire.
-  Future<void> _haveAccount() async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CloudAccountPage()));
-    final profile = await UserProfileService.getProfile();
-    if (profile != null && mounted) widget.onComplete();
-  }
+  Widget _account() => _stepBody(
+        'Tu as combien sur ton compte aujourd’hui ?',
+        'KALIX partira de là pour calculer ton solde. Un à-peu-près suffit, et tu peux laisser vide.',
+        [_field(_balance, 'Solde actuel', Icons.account_balance_rounded)],
+      );
 
-  // ÉTAPE 2 : Situation du foyer
-  Widget _buildHouseholdStep() {
-    final options = [
-      {'key': 'personal', 'title': 'Gestion personnelle', 'desc': 'Je gère mes propres finances en solo'},
-      {'key': 'couple', 'title': 'En couple', 'desc': 'Dépenses et budget partagés à deux'},
-      {'key': 'family', 'title': 'Famille', 'desc': 'Foyer avec enfants et dépenses communes'},
-      {'key': 'business-later', 'title': 'Activité professionnelle', 'desc': 'Indépendant ou micro-entreprise'},
-    ];
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Quel est votre cadre de gestion ?',
-            style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Cela nous permet d’adapter les catégories et les seuils d’alerte.',
-            style: TextStyle(color: Colors.grey.shade400, fontSize: 15),
-          ),
-          const SizedBox(height: 24),
-          ...options.map((opt) {
-            final isSelected = _householdMode == opt['key'];
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: InkWell(
-                onTap: () => setState(() => _householdMode = opt['key']!),
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? const Color(0xFFC5A059).withAlpha((0.12 * 255).round())
-                        : Colors.white.withAlpha((0.04 * 255).round()),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: isSelected ? const Color(0xFFC5A059) : Colors.white.withAlpha((0.1 * 255).round()),
-                      width: isSelected ? 1.5 : 1,
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Radio<String>(
-                        value: opt['key']!,
-                        groupValue: _householdMode,
-                        activeColor: const Color(0xFFC5A059),
-                        onChanged: (val) {
-                          if (val != null) setState(() => _householdMode = val);
-                        },
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              opt['title']!,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              opt['desc']!,
-                              style: TextStyle(color: Colors.grey.shade400, fontSize: 13),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          }),
-        ],
-      ),
-    );
-  }
-
-  // ÉTAPE 3 : Revenus et Expérience
-  Widget _buildIncomeAndExperienceStep() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Revenus & habitudes',
-            style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Aucun montant exact n’est demandé. Ces indications personnalisent votre calendrier.',
-            style: TextStyle(color: Colors.grey.shade400, fontSize: 15),
-          ),
-          const SizedBox(height: 24),
-          const Text(
-            'Régularité de vos revenus :',
-            style: TextStyle(color: Color(0xFFE5C07B), fontSize: 15, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 12),
-          _buildSelectionChipGroup(
-            options: {
-              'regular': 'Plutôt fixes (salaire, pension)',
-              'variable': 'Variables (commissions, freelance)',
-              'mixed': 'Mixtes (fixe + variable)',
-              'prefer-not-to-say': 'Je préfère ne pas préciser',
-            },
-            current: _incomePattern,
-            onSelect: (val) => setState(() => _incomePattern = val),
+  Widget _month() => _stepBody(
+        'Et un mois normal ?',
+        'Ton salaire sera ajouté tout seul chaque mois, et KALIX te préviendra si tu approches de ton plafond. Les deux sont facultatifs.',
+        [
+          _field(_salary, 'Ce que tu touches par mois', Icons.payments_rounded),
+          const SizedBox(height: 14),
+          DropdownButtonFormField<int>(
+            initialValue: _payDay,
+            dropdownColor: const Color(0xFF17171B),
+            style: const TextStyle(color: Colors.white, fontSize: 16),
+            decoration: InputDecoration(
+              labelText: 'Le combien du mois ?',
+              labelStyle: TextStyle(color: Colors.grey.shade400),
+              prefixIcon: const Icon(Icons.event_rounded, color: _gold),
+              enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: Colors.white12)),
+              focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: _gold)),
+            ),
+            items: [
+              for (var day = 1; day <= 28; day++)
+                DropdownMenuItem(value: day, child: Text('Le $day')),
+            ],
+            onChanged: (day) => setState(() => _payDay = day ?? 1),
           ),
           const SizedBox(height: 28),
-          const Text(
-            'Votre expérience avec le budget :',
-            style: TextStyle(color: Color(0xFFE5C07B), fontSize: 15, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 12),
-          _buildSelectionChipGroup(
-            options: {
-              'starting': 'Je débute complètement',
-              'some-habits': 'J’ai quelques habitudes',
-              'experienced': 'J’optimise au centime près',
-            },
-            current: _budgetExperience,
-            onSelect: (val) => setState(() => _budgetExperience = val),
-          ),
+          _field(_budget, 'Maximum à dépenser par mois', Icons.speed_rounded),
         ],
-      ),
-    );
-  }
+      );
 
-  // ÉTAPE 4 : Priorités financières
-  Widget _buildPrioritiesStep() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Quels sont vos objectifs ?',
-            style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Sélectionnez une ou plusieurs priorités clés :',
-            style: TextStyle(color: Colors.grey.shade400, fontSize: 15),
-          ),
-          const SizedBox(height: 20),
-          ..._prioritiesMap.entries.map((entry) {
-            final isChecked = _selectedPriorities.contains(entry.key);
-            return Padding(
+  Widget _goals() => _stepBody(
+        'Tu veux quoi en premier ?',
+        'Ça choisit ce que tu verras sur ton accueil.',
+        [
+          for (final entry in _priorityOptions.entries)
+            Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: CheckboxListTile(
-                value: isChecked,
-                activeColor: const Color(0xFFC5A059),
-                checkColor: Colors.black,
-                tileColor: isChecked
-                    ? const Color(0xFFC5A059).withAlpha((0.08 * 255).round())
-                    : Colors.white.withAlpha((0.03 * 255).round()),
+              child: Material(
+                color: _priorities.contains(entry.key)
+                    ? _gold.withValues(alpha: 0.12)
+                    : Colors.white.withValues(alpha: 0.04),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(14),
                   side: BorderSide(
-                    color: isChecked
-                        ? const Color(0xFFC5A059).withAlpha((0.6 * 255).round())
-                        : Colors.white.withAlpha((0.08 * 255).round()),
-                  ),
+                      color: _priorities.contains(entry.key)
+                          ? _gold
+                          : Colors.white10),
                 ),
-                title: Text(
-                  entry.value,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: isChecked ? FontWeight.w600 : FontWeight.normal,
-                  ),
-                ),
-                onChanged: (val) {
-                  setState(() {
-                    if (val == true) {
-                      _selectedPriorities.add(entry.key);
-                    } else {
-                      _selectedPriorities.remove(entry.key);
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  leading: Icon(entry.value.$1, color: _gold),
+                  title: Text(entry.value.$2,
+                      style: const TextStyle(color: Colors.white)),
+                  trailing: _priorities.contains(entry.key)
+                      ? const Icon(Icons.check_circle_rounded, color: _goldLight)
+                      : null,
+                  onTap: () => setState(() {
+                    if (!_priorities.remove(entry.key)) {
+                      _priorities.add(entry.key);
                     }
-                  });
-                },
-              ),
-            );
-          }),
-        ],
-      ),
-    );
-  }
-
-  // ÉTAPE 5 : Fonctionnalités souhaitées
-  // ignore: unused_element
-  Widget _buildFeaturesStep() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Modules à activer',
-            style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Tous ces modules fonctionnent 100% hors ligne et peuvent être modifiés plus tard.',
-            style: TextStyle(color: Colors.grey.shade400, fontSize: 15),
-          ),
-          const SizedBox(height: 20),
-          ..._featuresMap.entries.map((entry) {
-            final isChecked = _wantedFeatures.contains(entry.key);
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: CheckboxListTile(
-                value: isChecked,
-                activeColor: const Color(0xFFC5A059),
-                checkColor: Colors.black,
-                tileColor: isChecked
-                    ? const Color(0xFFC5A059).withAlpha((0.08 * 255).round())
-                    : Colors.white.withAlpha((0.03 * 255).round()),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  side: BorderSide(
-                    color: isChecked
-                        ? const Color(0xFFC5A059).withAlpha((0.6 * 255).round())
-                        : Colors.white.withAlpha((0.08 * 255).round()),
-                  ),
-                ),
-                title: Text(
-                  entry.value,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: isChecked ? FontWeight.w600 : FontWeight.normal,
-                  ),
-                ),
-                onChanged: (val) {
-                  setState(() {
-                    if (val == true) {
-                      _wantedFeatures.add(entry.key);
-                    } else {
-                      _wantedFeatures.remove(entry.key);
-                    }
-                  });
-                },
-              ),
-            );
-          }),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPillarCard(IconData icon, String title, String description) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white.withAlpha((0.04 * 255).round()),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withAlpha((0.08 * 255).round())),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: const Color(0xFFC5A059).withAlpha((0.12 * 255).round()),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, color: const Color(0xFFC5A059), size: 22),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  description,
-                  style: TextStyle(color: Colors.grey.shade400, fontSize: 13, height: 1.4),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSelectionChipGroup({
-    required Map<String, String> options,
-    required String current,
-    required ValueChanged<String> onSelect,
-  }) {
-    return Column(
-      children: options.entries.map((entry) {
-        final isSelected = current == entry.key;
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: InkWell(
-            onTap: () => onSelect(entry.key),
-            borderRadius: BorderRadius.circular(8),
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? const Color(0xFFC5A059).withAlpha((0.15 * 255).round())
-                    : Colors.white.withAlpha((0.03 * 255).round()),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: isSelected ? const Color(0xFFC5A059) : Colors.white.withAlpha((0.08 * 255).round()),
-                ),
-              ),
-              child: Text(
-                entry.value,
-                style: TextStyle(
-                  color: isSelected ? const Color(0xFFE5C07B) : Colors.white70,
-                  fontSize: 14,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                    _error = null;
+                  }),
                 ),
               ),
             ),
-          ),
-        );
-      }).toList(),
-    );
-  }
+        ],
+      );
 }

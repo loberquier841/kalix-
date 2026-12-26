@@ -8,6 +8,8 @@ import 'package:sqflite/sqflite.dart' show databaseFactory;
 
 import '../app_info.dart';
 import 'category_rules_page.dart';
+import 'wifi_transfer_page.dart';
+import 'onboarding_page.dart';
 import '../services/spending_cap_service.dart';
 import '../services/auto_backup_service.dart';
 import '../services/app_scope.dart';
@@ -517,6 +519,32 @@ class _SettingsPageState extends State<SettingsPage> {
                   if (mounted) setState(() => _mutedKinds = muted);
                 },
               ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.auto_fix_high_rounded),
+              title: const Text('Refaire le questionnaire'),
+              subtitle: const Text('Prénom, salaire, plafond, priorités.'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (route) => OnboardingPage(
+                    onComplete: () => Navigator.of(route).pop(),
+                  ),
+                ),
+              ),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.sync_rounded),
+              title: const Text('Synchro Mac ↔ téléphone'),
+              subtitle: const Text(
+                'Lier deux appareils sur le même Wi-Fi.',
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const WifiTransferPage()),
+              ),
+            ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Sauvegarde automatique'),

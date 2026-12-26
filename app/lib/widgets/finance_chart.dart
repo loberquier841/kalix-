@@ -238,6 +238,7 @@ class FinanceChart extends StatelessWidget {
                   spots: income,
                   isCurved: true,
                   curveSmoothness: 0.25,
+                  preventCurveOverShooting: true,
                   barWidth: 2.5,
                   color: TenaColors.gold,
                   dotData: FlDotData(
@@ -270,6 +271,7 @@ class FinanceChart extends StatelessWidget {
                   spots: expenses,
                   isCurved: true,
                   curveSmoothness: 0.25,
+                  preventCurveOverShooting: true,
                   barWidth: 2.5,
                   color: TenaColors.danger,
                   dotData: FlDotData(

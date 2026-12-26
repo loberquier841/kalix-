@@ -44,3 +44,7 @@ Constats issus de la lecture du code le 2026-12-06 (commit `8b39e8d`).
 
 ## Sauvegarde automatique (2026-12-16)
 - Fichiers chiffrés avec la clé locale, dans le dossier de sauvegardes de l'appareil. Perdre l'appareil ou son trousseau les rend inutilisables : une copie portable (avec phrase secrète) reste nécessaire.
+
+## Trousseau macOS (2026-12-16)
+- Sur macOS la clé maîtresse est dans le trousseau de session (`usesDataProtectionKeychain: false`).
+- Une clé historique en clair dans les préférences est déplacée dans le trousseau, et supprimée des préférences seulement après relecture réussie. Aucun repli en clair si le trousseau échoue.

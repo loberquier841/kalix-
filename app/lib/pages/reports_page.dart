@@ -272,7 +272,7 @@ class _ReportsPageState extends State<ReportsPage> {
                   children: [
                     Expanded(child: Text(category.category)),
                     Text(
-                      '${category.total.toStringAsFixed(2)} € '
+                      '${category.total.toStringAsFixed(2).replaceAll('.', ',')} € '
                       '(${(category.share * 100).round()}%)',
                       style: const TextStyle(
                         color: TenaColors.textSecondary,
@@ -364,14 +364,14 @@ class _ReportsPageState extends State<ReportsPage> {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text(
-                          '${item.monthlyCost.toStringAsFixed(2)} €/mois',
+                          '${item.monthlyCost.toStringAsFixed(2).replaceAll('.', ',')} €/mois',
                           style: const TextStyle(
                             color: TenaColors.gold,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         Text(
-                          '${item.amount.toStringAsFixed(2)} € par '
+                          '${item.amount.toStringAsFixed(2).replaceAll('.', ',')} € par '
                           'prélèvement',
                           style: const TextStyle(
                             color: TenaColors.textTertiary,
@@ -397,7 +397,7 @@ class _ReportsPageState extends State<ReportsPage> {
                   ),
                 ),
                 Text(
-                  '${total.toStringAsFixed(2)} €/mois',
+                  '${total.toStringAsFixed(2).replaceAll('.', ',')} €/mois',
                   style: const TextStyle(
                     color: TenaColors.gold,
                     fontWeight: FontWeight.w800,
@@ -418,8 +418,8 @@ class _ReportsPageState extends State<ReportsPage> {
     String suffix = ' €',
   }) {
     final text = suffix == '%'
-        ? '${value.toStringAsFixed(1)}%'
-        : '${value.toStringAsFixed(2)} €';
+        ? '${value.toStringAsFixed(1).replaceAll('.', ',')} %'
+        : '${value.toStringAsFixed(2).replaceAll('.', ',')} €';
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),

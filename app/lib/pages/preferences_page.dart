@@ -21,7 +21,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
 
   bool _loading = true;
   String _currency = 'EUR';
-  String _dateFormat = 'dd/MM/yyyy';
+  String _dateFormat = 'fr';
   // Pas de format numérique dédié dans AppearanceService.
 
   @override
@@ -34,7 +34,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
     setState(() => _loading = true);
     setState(() {
       _currency = _appearance.currency;
-      _dateFormat = _appearance.dateFormat;
+      _dateFormat = _appearance.dateFormat == 'iso' ? 'iso' : 'fr';
       _loading = false;
     });
   }
@@ -86,8 +86,8 @@ class _PreferencesPageState extends State<PreferencesPage> {
                   initialValue: _dateFormat,
                   decoration: const InputDecoration(labelText: 'Format de date'),
                   items: const [
-                    DropdownMenuItem(value: 'dd/MM/yyyy', child: Text('JJ/MM/AAAA')),
-                    DropdownMenuItem(value: 'yyyy-MM-dd', child: Text('AAAA-MM-JJ')),
+                    DropdownMenuItem(value: 'fr', child: Text('JJ/MM/AAAA')),
+                    DropdownMenuItem(value: 'iso', child: Text('AAAA-MM-JJ')),
                   ],
                   onChanged: (value) {
                     if (value != null) _saveDateFormat(value);
@@ -95,15 +95,6 @@ class _PreferencesPageState extends State<PreferencesPage> {
                 ),
 
               ],
-            ),
-          ),
-          const SizedBox(height: TenaSpacing.lg),
-          const TenaCard(
-            child: Text(
-              'Les catégories personnalisées et favoris seront ajoutés '
-              'lorsque le profil utilisateur les exposera. Aucune donnée '
-              'fictive n’est affichée.',
-              style: TextStyle(color: TenaColors.textSecondary, height: 1.4),
             ),
           ),
         ],

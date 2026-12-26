@@ -632,9 +632,9 @@ class _BankingPageState extends State<BankingPage> {
                 Expanded(
                   child: Text(
                     'Aucune connexion bancaire automatique n’est activée par '
-                    'défaut : les comptes restent locaux. Une connexion '
-                    'GoCardless optionnelle peut être configurée ci-dessous ; '
-                    'aucune donnée n’est envoyée sans consentement explicite.',
+                    'défaut : tes comptes restent sur cet appareil. Pour ajouter les '
+                    'opérations de ta banque, le plus simple est d’importer '
+                    'un relevé depuis Transactions.',
                     style: TextStyle(
                       fontSize: 12.5,
                       height: 1.4,
@@ -704,7 +704,7 @@ class _BankingPageState extends State<BankingPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Connexion bancaire optionnelle (GoCardless)', style: TenaLabels.title),
+        Text('Connexion à ta banque (avancé)', style: TenaLabels.title),
         const SizedBox(height: TenaSpacing.sm),
         TenaCard(
           padding: const EdgeInsets.all(TenaSpacing.md),
@@ -712,10 +712,9 @@ class _BankingPageState extends State<BankingPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Lecture seule via un service distant que vous hébergez. '
-                'Les secrets GoCardless ne sont jamais stockés dans KALIX. '
-                'L’autorisation se fait dans votre banque, puis vous revenez '
-                'dans l’application pour vérifier le statut.',
+                'Pas encore prêt pour tout le monde : il faut un petit serveur '
+                'à toi et un compte chez un service bancaire (GoCardless). '
+                'La connexion est en lecture seule.',
                 style: TextStyle(
                   fontSize: 12,
                   height: 1.4,

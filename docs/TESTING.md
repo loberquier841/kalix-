@@ -1,5 +1,12 @@
 # Tests KALIX
 
+## 2026-12-16 (suite 3) — trousseau, questionnaire, revue des écrans
+
+- `flutter analyze` : 0 erreur. `flutter test` : 604 réussis, 1 ignoré. `flutter build macos --debug` et `flutter build apk --debug` : réussis.
+- Sur le Mac réel : après correctif, la clé est dans le trousseau, retirée des préférences, profil et 2 transactions présents en base.
+- Écrans principaux rendus en image (test jetable, données de test) et relus.
+- **Non testé** : questionnaire au clic dans l'app réelle, synchro entre deux appareils, installation Android.
+
 ## 2026-12-16 (suite 2) — sauvegarde automatique, notifications, synchro
 
 - `flutter analyze` : 0 erreur. `flutter test` : 594 réussis, 1 ignoré. `flutter build macos --debug` et `flutter build apk --debug` : réussis.

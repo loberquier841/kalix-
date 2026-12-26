@@ -46,6 +46,7 @@ class _ProfilePageState extends State<ProfilePage> {
   };
 
   String _householdMode = 'personal';
+  String _firstName = '';
   String _incomePattern = 'regular';
   String _budgetExperience = 'starting';
   String _notificationPreference = 'balanced';
@@ -78,6 +79,7 @@ class _ProfilePageState extends State<ProfilePage> {
           userId: AppScope.activeUserId);
       if (profile != null) {
         _existingCreatedAt = profile.createdAt;
+        _firstName = profile.answers['firstName'] as String? ?? '';
         _householdMode =
             profile.answers['householdMode'] as String? ?? _householdMode;
         _incomePattern =
@@ -122,6 +124,7 @@ class _ProfilePageState extends State<ProfilePage> {
           updatedAt: now,
           completedAt: now,
           answers: {
+            'firstName': _firstName,
             'householdMode': _householdMode,
             'incomePattern': _incomePattern,
             'budgetExperience': _budgetExperience,

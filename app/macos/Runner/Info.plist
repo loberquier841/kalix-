@@ -73,5 +73,7 @@
 	<true/>
 	<key>com.apple.security.keychain</key>
 	<true/>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>KALIX utilise le réseau local pour synchroniser tes données avec ton autre appareil, sur ton Wi-Fi.</string>
 </dict>
 </plist>

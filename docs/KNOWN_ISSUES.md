@@ -2,6 +2,9 @@
 
 Chaque entrée indique comment elle a été constatée. Priorité : P0 bloquant, P1 important, P2 dette.
 
+## Corrigé (2026-12-16) — macOS : erreur -34018 du trousseau
+Le trousseau « data protection » exige une signature avec équipe Apple ; l'app est signée ad hoc. Passage au trousseau de session. Limite : une app ad hoc change de signature à chaque build, macOS peut redemander l'accès au trousseau après une mise à jour.
+
 ## Corrigé (2026-12-16) — « Tout effacer » des notifications était sans effet
 La page recalculait les alertes juste après l'effacement et les recréait. Les identifiants effacés sont désormais retenus (chiffrés).
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/tena_theme.dart';
 import '../services/app_scope.dart';
 import '../services/database_service.dart';
 import '../services/forecast_service.dart';
@@ -37,9 +38,7 @@ class _ForecastPageState extends State<ForecastPage> {
     });
   }
 
-  String _money(double value) {
-    return '${value.toStringAsFixed(2).replaceAll('.', ',')} €';
-  }
+  String _money(double value) => tenaMoney(value);
 
   @override
   Widget build(BuildContext context) {

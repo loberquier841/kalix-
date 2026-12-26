@@ -224,9 +224,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
 
   double get _balance => _income - _expenses;
 
-  String _money(double value) {
-    return '${value.toStringAsFixed(2).replaceAll('.', ',')} €';
-  }
+  String _money(double value) => tenaMoney(value);
 
   String _typeLabel(TransactionType type) {
     return switch (type) {

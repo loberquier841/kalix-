@@ -165,7 +165,11 @@ String tenaMoney(double value, {bool showSign = false}) {
   // remplace pour obtenir la virgule française.
   final fixed = value.abs().toStringAsFixed(2);
   final parts = fixed.split('.');
-  final integer = parts.first;
+  // Milliers séparés par une espace insécable : 12 345,67 €.
+  final integer = parts.first.replaceAllMapped(
+    RegExp(r'\B(?=(\d{3})+$)'),
+    (_) => '\u00A0',
+  );
   final decimals = parts.length > 1 ? parts.last : '00';
 
   /// Espace insécable devant le symbole pour éviter une coupure de ligne

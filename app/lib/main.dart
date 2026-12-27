@@ -1,3 +1,5 @@
+import 'widgets/month_recap.dart';
+import 'services/auto_setup.dart';
 import 'pages/coins_page.dart';
 import 'app_info.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -830,10 +832,26 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
     try {
       await CloudSessionStore.restore(CloudAccountPage.service);
       if (await BankAutoSync.runIfDue(CloudAccountPage.service) > 0) {
+        await AutopilotService.runIfEnabled(userId: AppScope.activeUserId);
         _onSyncedData();
       }
     } catch (_) {
       // Hors ligne : nouvel essai à la prochaine ouverture.
+    }
+    await _autoSetup();
+  }
+
+  /// Budgets tirés de l'historique et résumé du mois, sans rien demander.
+  Future<void> _autoSetup() async {
+    try {
+      final userId = AppScope.activeUserId;
+      if (await AutoSetup.budgets(userId: userId) > 0) _onSyncedData();
+      if (!mounted || _locked || _checkingLock) return;
+      final report = await AutoSetup.recap(userId: userId);
+      if (report == null || !mounted) return;
+      await showMonthRecap(context, report);
+    } catch (_) {
+      // Nouvel essai à la prochaine ouverture.
     }
   }
 

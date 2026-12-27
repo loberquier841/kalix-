@@ -155,6 +155,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
       ('theme', 2),
       ('modules', 3),
       ('accounts', 1),
+      ('summary', 3),
     ])
       if (addedIn > widget.sinceVersion) id,
   ];
@@ -410,6 +411,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                           'settings' => _settings(),
                           'theme' => _theme(),
                           'modules' => _modulesStep(),
+                          'summary' => _summary(),
                           _ => _accounts(),
                         },
                     ],
@@ -717,6 +719,61 @@ class _OnboardingPageState extends State<OnboardingPage> {
             ),
         ],
       );
+
+  /// Récapitulatif avant d'enregistrer : les réponses, puis ce qui sera fait
+  /// sans intervention.
+  Widget _summary() {
+    String money(TextEditingController c) =>
+        c.text.trim().isEmpty ? 'non renseigné' : '${c.text.trim()} $_symbol';
+    final modules = _modules;
+    final answers = <(String, String)>[
+      if (_name.text.trim().isNotEmpty) ('Prénom', _name.text.trim()),
+      (
+        'Sécurité',
+        _pin.text.isEmpty
+            ? 'sans code pour l’instant'
+            : '${_usePassword ? 'mot de passe' : 'code PIN'}'
+                '${_biometric ? ' et biométrie' : ''}'
+      ),
+      ('Devise', _appearance.currency),
+      if (_goal != null) ('Objectif', _goals[_goal]!.$1),
+      (
+        'Budget',
+        budgetModes[_appearance.budgetMode]?.$1 ?? _appearance.budgetMode
+      ),
+      ('Niveau', _appearance.simple ? 'simple' : 'avancé'),
+      if (modules != null) ('Modules choisis', modules.join(', ')),
+      ('Solde actuel', money(_balance)),
+      ('Revenu par mois', money(_salary)),
+      ('Maximum par mois', money(_budget)),
+    ];
+    return _stepBody(
+      'Tout est prêt',
+      'Voici le résumé. Tu peux revenir en arrière pour changer une réponse.',
+      [
+        for (final (label, value) in answers)
+          ListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text(label),
+              subtitle: Text(value)),
+        _block('KALIX s’en occupe ensuite'),
+        for (final line in const [
+          'Les opérations sont rangées dans des catégories.',
+          'Après deux mois, des budgets sont proposés à partir de tes dépenses.',
+          'Chaque mois, un résumé s’affiche.',
+          'Une banque connectée se met à jour à l’ouverture.',
+          'Une copie de secours est faite régulièrement sur cet appareil.',
+        ])
+          Padding(
+              padding: const EdgeInsets.only(bottom: 6), child: Text(line)),
+      ],
+    );
+  }
+
+  String get _symbol => const {'USD': r'$', 'GBP': '£', 'CHF': 'CHF'}
+          [_appearance.currency] ??
+      '€';
 
   Widget _accounts() => _stepBody(
         'Ajoute tes comptes',

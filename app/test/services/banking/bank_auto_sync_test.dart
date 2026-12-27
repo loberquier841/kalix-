@@ -28,10 +28,12 @@ void main() {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
     dir = await Directory.systemTemp.createTemp('kalix_bank_auto');
+    await DatabaseService.resetAndDeleteTestDatabase();
     DatabaseService.testDatabasePath = p.join(dir.path, 'a.db');
   });
 
   tearDown(() async {
+    await DatabaseService.resetAndDeleteTestDatabase();
     DatabaseService.testDatabasePath = null;
     await dir.delete(recursive: true);
   });

@@ -2,6 +2,11 @@
 
 Format : date — description. Les versions publiées seront ajoutées avec leur numéro.
 
+## 2026-12-27 — « rien à faire »
+
+- Catégories rangées par défaut ; budgets créés après deux mois d'historique ; résumé automatique du mois écoulé.
+- Questionnaire : écran récapitulatif des réponses et de ce qui sera fait seul.
+
 ## 2026-12-27 — famille, banque automatique, crypto
 
 - Partage famille chiffré (rôles, plafond enfant, retrait avec changement de clé) ; l'application de l'administrateur accepte seule les invités.

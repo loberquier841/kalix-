@@ -11,7 +11,7 @@ class AutopilotService {
   static String _key(String userId) => 'kalix_autopilot_categorize_$userId';
 
   static Future<bool> isEnabled({required String userId}) async =>
-      (await SharedPreferences.getInstance()).getBool(_key(userId)) ?? false;
+      (await SharedPreferences.getInstance()).getBool(_key(userId)) ?? true;
 
   static Future<void> setEnabled(bool value, {required String userId}) async =>
       (await SharedPreferences.getInstance()).setBool(_key(userId), value);

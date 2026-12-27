@@ -22,13 +22,13 @@ ce n'est pas un essai sur un vrai téléphone.
 | Lot | État |
 |---|---|
 | Patrimoine, prêts et échéancier | Fait |
-| Cartes de fidélité | Fait ; suivi du cashback absent |
+| Cartes de fidélité | Fait ; cashback noté à la main |
 | Partage famille et clés par membre | Absent (demande le serveur en ligne) |
-| Modes de budget, préréglages 50/30/20 | Absent |
+| Préréglage 50/30/20 | Fait ; autres modes de budget absents |
 | Comparateur de prix, magasins proches | Absent (aucune source de prix gratuite branchée) |
 | Dettes entre amis | Fait (partage égal, rappel à 7 jours) |
 | Module Pro | Fait (étiquettes « pro » et « tva:20 », export CSV) ; pas certifié |
-| Budget voyage | Absent |
+| Budget voyage | Fait (étiquette au nom du voyage) |
 | Widgets du solde | Absent (le widget Android « nouvelle dépense » existe) |
 
 ## Jour 13
@@ -58,4 +58,4 @@ Lecture automatique d'une facture PDF ou photo (OCR) : absent.
 - 16 ans minimum : fait.
 - Modules au choix, dans le questionnaire et dans Préférences : fait.
 - « Ma banque » sans choix de fournisseur, recherche de la banque : fait (essai réel à faire).
-- Les listes « entre amis » ne sont pas encore dans la sauvegarde ni la synchronisation.
+- Les listes « entre amis » et « voyage » sont dans la sauvegarde, pas dans la synchronisation.

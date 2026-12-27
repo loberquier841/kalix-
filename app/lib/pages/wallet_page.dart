@@ -1,3 +1,4 @@
+import '../models/money.dart';
 import 'package:flutter/material.dart';
 import '../models/wallet_card.dart';
 import '../services/wallet_service.dart';
@@ -122,10 +123,42 @@ class _WalletPageState extends State<WalletPage> {
         createdAt: existing?.createdAt ?? now,
         updatedAt: now,
         isFavorite: existing?.isFavorite ?? false,
+        cashbackCents: existing?.cashbackCents ?? 0,
       );
       await _walletService.saveCard(card);
       await _load();
     }
+  }
+
+  Future<void> _addCashback(WalletCard card) async {
+    var input = '';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Cashback reçu'),
+        content: TextField(
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: const InputDecoration(labelText: 'Montant (€)'),
+          onChanged: (v) => input = v,
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Annuler')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Ajouter')),
+        ],
+      ),
+    );
+    final cents =
+        ((double.tryParse(input.replaceAll(',', '.').trim()) ?? 0) * 100)
+            .round();
+    if (ok != true || cents <= 0) return;
+    await _walletService
+        .saveCard(card.copyWith(cashbackCents: card.cashbackCents + cents));
+    await _load();
   }
 
   @override
@@ -205,6 +238,8 @@ class _WalletPageState extends State<WalletPage> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     if (card.merchant != null) Text(card.merchant!),
+                                    if (card.cashbackCents > 0)
+                                      Text('Cashback : ${Money.fromCents(card.cashbackCents).format(symbol: true, group: true)}'),
                                     if (card.identifier.isNotEmpty)
                                       Text(
                                         card.identifier,
@@ -227,7 +262,9 @@ class _WalletPageState extends State<WalletPage> {
                                     ),
                                     PopupMenuButton<String>(
                                       onSelected: (action) async {
-                                        if (action == 'edit') {
+                                        if (action == 'cashback') {
+                                          await _addCashback(card);
+                                        } else if (action == 'edit') {
                                           _addOrEditCard(card);
                                         } else if (action == 'delete') {
                                           await _walletService.deleteCard(card.id);
@@ -235,6 +272,7 @@ class _WalletPageState extends State<WalletPage> {
                                         }
                                       },
                                       itemBuilder: (_) => const [
+                                        PopupMenuItem(value: 'cashback', child: Text('Noter un cashback')),
                                         PopupMenuItem(value: 'edit', child: Text('Modifier')),
                                         PopupMenuItem(value: 'delete', child: Text('Supprimer')),
                                       ],

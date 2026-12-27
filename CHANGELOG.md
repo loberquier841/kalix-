@@ -6,6 +6,7 @@ Format : date — description. Les versions publiées seront ajoutées avec leur
 
 - Tous les modules (sauf accueil, opérations et réglages) se retirent du menu, des raccourcis et de la barre du bas, depuis le questionnaire ou Préférences.
 - « Ma banque » : on cherche sa banque, sans fournisseur ni adresse technique. La connexion directe reste inactive tant qu’aucun service bancaire n’est en ligne.
+- Module « Voyage », préréglage 50/30/20, cashback noté dans le portefeuille ; sauvegarde des listes entre amis et voyages.
 - Nouveaux modules « Entre amis » (qui doit quoi, rappel) et « Pro » (dépenses professionnelles, TVA, export CSV).
 
 ## 2026-12-27 — âge minimum, jours 13 à 15

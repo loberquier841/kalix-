@@ -27,6 +27,7 @@ const navTitles = [
   'Portefeuille',
   'Centre de Santé',
   'Entre amis',
+  'Voyage',
   'Pro',
 ];
 

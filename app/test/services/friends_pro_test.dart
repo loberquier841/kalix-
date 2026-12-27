@@ -1,5 +1,15 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kalix/services/crypto_service.dart';
+import 'package:kalix/services/database_service.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart' hide Transaction;
 import 'package:kalix/models/transaction.dart';
+import 'package:kalix/models/wallet_card.dart';
+import 'package:kalix/services/backup_service.dart';
+import 'package:kalix/services/budget_rule.dart';
+import 'package:kalix/services/trips_service.dart';
 import 'package:kalix/services/friends_service.dart';
 import 'package:kalix/services/notification_service.dart';
 import 'package:kalix/services/pro_report.dart';
@@ -92,5 +102,75 @@ void main() {
     final csv = proCsv(report);
     expect(csv.split('\r\n'), hasLength(7));
     expect(csv, contains('"\'=formule"'));
+  });
+
+  test('50/30/20 : enveloppes et dépenses du mois', () {
+    Transaction t(String cat, int cents, [int month = 3]) => Transaction(
+        id: '$cat$cents',
+        amountCents: cents,
+        category: cat,
+        description: '',
+        date: DateTime(2026, month, 2),
+        type: TransactionType.expense);
+    final r = rule503020(
+        200001,
+        [t('Logement', 70000), t('Loisirs', 5000), t('Courses', 100, 2)],
+        DateTime(2026, 3));
+    expect([r.needsTarget, r.wantsTarget, r.savingsTarget],
+        [100000, 60000, 40001]);
+    expect([r.needsSpent, r.wantsSpent], [70000, 5000]);
+  });
+
+  test('voyage : seules les dépenses étiquetées, reste par jour', () {
+    final trip = Trip('Rome', 30000, DateTime(2026, 4, 3));
+    final spend = [
+      Transaction(
+          id: '1',
+          amountCents: 6000,
+          category: 'Loisirs',
+          description: '',
+          date: DateTime(2026, 4, 1),
+          type: TransactionType.expense,
+          tags: const ['rome']),
+    ];
+    expect(trip.spent(spend), 6000);
+    expect(trip.perDay(spend, DateTime(2026, 4, 1, 20)), 8000);
+    expect(trip.perDay(spend, DateTime(2026, 4, 9)), 0);
+  });
+
+  test('le cashback survit à l’enregistrement', () {
+    final card = WalletCard(
+        id: 'c',
+        title: 'Magasin',
+        kind: WalletCardKind.loyalty,
+        identifier: '1',
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+        cashbackCents: 250);
+    expect(WalletCard.fromJson(card.toJson()).cashbackCents, 250);
+  });
+
+  test('sauvegarde : les listes entre amis et voyages reviennent', () async {
+    final dir = Directory.systemTemp.createTempSync('kalix_lists_');
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+    SharedPreferences.setMockInitialValues({});
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+            const MethodChannel('plugins.flutter.io/path_provider'),
+            (_) async => dir.path);
+    CryptoService.useKeyStore(MemoryKeyStore());
+    DatabaseService.testDatabasePath = '${dir.path}/lists.db';
+    await DatabaseService.resetAndDeleteTestDatabase();
+
+    await FriendsService.save([e('resto', 900, 'Ana', ['Bo'])]);
+    await TripsService.save([Trip('Rome', 1000, DateTime(2026, 4, 3))]);
+    final json = await BackupService.createBackupJson(encrypt: false);
+    await FriendsService.save([]);
+    await TripsService.save([]);
+    final result = await BackupService.restoreFromJsonDetailed(json);
+    expect(result.success, isTrue, reason: result.errorMessage);
+    expect((await FriendsService.load()).single.label, 'resto');
+    expect((await TripsService.load()).single.name, 'Rome');
   });
 }

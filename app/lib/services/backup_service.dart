@@ -30,6 +30,8 @@ import 'package:meta/meta.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'friends_service.dart';
+import 'trips_service.dart';
 
 import 'transaction_rule_service.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart' hide Transaction;
@@ -124,6 +126,18 @@ class BackupService {
     final goals = await _collectGoals(userId: userId);
     final categories = await _collectCategories(userId: userId);
     final preferences = await _collectPreferences();
+    // Listes chiffrées sur l'appareil, remises en clair dans la sauvegarde
+    // (comme les opérations) pour pouvoir changer d'appareil.
+    final friends = await FriendsService.load(userId: userId);
+    if (friends.isNotEmpty) {
+      preferences['kalix_friends'] =
+          jsonEncode([for (final e in friends) e.toJson()]);
+    }
+    final trips = await TripsService.load(userId: userId);
+    if (trips.isNotEmpty) {
+      preferences['kalix_trips'] =
+          jsonEncode([for (final t in trips) t.toJson()]);
+    }
     final documents = await DocumentService.exportForBackup(userId: userId);
     final accounts = await _collectAccounts(userId: userId);
     final categoryDetails = await _collectCategoryDetails(userId: userId);
@@ -1361,6 +1375,11 @@ class BackupService {
       if (data.preferences.isNotEmpty) {
         prefN = await _restorePreferences(data.preferences, skipped);
       }
+      try {
+        await _restoreLists(data.preferences, userId: userId);
+      } catch (e) {
+        skipped.add('entre amis et voyages: $e');
+      }
       // Profil
       if (data.profile != null) {
         try {
@@ -1443,6 +1462,37 @@ class BackupService {
         '${_defaultFileName}_pre_restore');
     await file.writeAsString(json);
     return file.path;
+  }
+
+  /// Ajoute ce qui manque, sans rien remplacer.
+  static Future<void> _restoreLists(Map<String, dynamic> prefsIn,
+      {required String userId}) async {
+    List<Map<String, dynamic>> read(String key) => [
+          if (prefsIn[key] case final String raw)
+            for (final j in jsonDecode(raw) as List)
+              Map<String, dynamic>.from(j as Map)
+        ];
+
+    final friends = read('kalix_friends');
+    if (friends.isNotEmpty) {
+      final current = await FriendsService.load(userId: userId);
+      final ids = {for (final e in current) e.id};
+      await FriendsService.save([
+        ...current,
+        for (final j in friends)
+          if (!ids.contains(j['id'])) SharedExpense.fromJson(j)
+      ], userId: userId);
+    }
+    final trips = read('kalix_trips');
+    if (trips.isNotEmpty) {
+      final current = await TripsService.load(userId: userId);
+      final names = {for (final t in current) t.name};
+      await TripsService.save([
+        ...current,
+        for (final j in trips)
+          if (!names.contains(j['name'])) Trip.fromJson(j)
+      ], userId: userId);
+    }
   }
 
   static Future<int> _restorePreferences(

@@ -1,3 +1,4 @@
+import 'pages/trips_page.dart';
 import 'pages/friends_page.dart';
 import 'pages/pro_page.dart';
 import 'models/nav_index.dart';
@@ -958,6 +959,11 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
       activeIcon: Icons.group,
     ),
     const TenaNavItem(
+      title: 'Voyage',
+      icon: Icons.luggage_outlined,
+      activeIcon: Icons.luggage,
+    ),
+    const TenaNavItem(
       title: 'Pro',
       icon: Icons.work_outline,
       activeIcon: Icons.work,
@@ -1594,6 +1600,9 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
     }
     if (page.title == 'Entre amis') {
       return const FriendsPage();
+    }
+    if (page.title == 'Voyage') {
+      return const TripsPage();
     }
     if (page.title == 'Pro') {
       return const ProPage();

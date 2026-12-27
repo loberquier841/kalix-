@@ -1,3 +1,4 @@
+import '../widgets/rule_503020_dialog.dart';
 import '../services/budget_insights.dart';
 import '../services/category_learning.dart';
 import '../models/money.dart';
@@ -356,6 +357,20 @@ class _BudgetPageState extends State<BudgetPage> {
     await _load();
   }
 
+  Future<void> _show503020() async {
+    final userId = AppScope.activeUserId;
+    final transactions = await _database.getTransactions(userId: userId);
+    if (!mounted) return;
+    final cap = await showDialog<int>(
+      context: context,
+      builder: (_) => Rule503020Dialog(
+          transactions: transactions, month: widget.month),
+    );
+    if (cap == null) return;
+    await BudgetService.setGlobalBudget(cap / 100, userId: userId);
+    await _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) {
@@ -399,10 +414,20 @@ class _BudgetPageState extends State<BudgetPage> {
                   ],
                 );
 
-                final action = OutlinedButton.icon(
-                  onPressed: _editGlobalBudget,
-                  icon: const Icon(Icons.tune_rounded, size: 18),
-                  label: const Text('Budget global'),
+                final action = Wrap(
+                  spacing: TenaSpacing.sm,
+                  runSpacing: TenaSpacing.sm,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: _editGlobalBudget,
+                      icon: const Icon(Icons.tune_rounded, size: 18),
+                      label: const Text('Budget global'),
+                    ),
+                    OutlinedButton(
+                      onPressed: _show503020,
+                      child: const Text('50/30/20'),
+                    ),
+                  ],
                 );
 
                 if (compact) {

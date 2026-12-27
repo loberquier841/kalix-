@@ -46,6 +46,7 @@ class AppearanceService extends ChangeNotifier {
     'Sauvegardes',
     'Centre de Santé',
     'Entre amis',
+    'Voyage',
     'Pro',
     'Mon profil',
   ];

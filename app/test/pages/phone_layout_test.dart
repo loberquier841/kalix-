@@ -29,6 +29,7 @@ import 'package:kalix/pages/categories_page.dart';
 import 'package:kalix/pages/goals_page.dart';
 import 'package:kalix/pages/friends_page.dart';
 import 'package:kalix/pages/pro_page.dart';
+import 'package:kalix/pages/trips_page.dart';
 import 'package:kalix/pages/help_page.dart';
 import 'package:kalix/pages/notifications_page.dart';
 import 'package:kalix/pages/settings_page.dart';
@@ -164,6 +165,7 @@ void main() {
     'portefeuille': () => const WalletPage(),
     'entre amis': () => const FriendsPage(),
     'pro': () => const ProPage(),
+    'voyage': () => const TripsPage(),
     'aide': () => const HelpPage(),
     'confidentialité': () => const LegalPage(slug: 'confidentialite'),
   };

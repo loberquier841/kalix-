@@ -5,6 +5,11 @@ Chaque entrée indique comment elle a été constatée. Priorité : P0 bloquant,
 ## P0 — Ancien fichier de métadonnées encore téléchargeable sur GitHub (vérifié le 2026-12-26)
 L'historique local et la branche `main` ne contiennent plus `cf.json`, mais GitHub sert toujours l'ancien commit à qui connaît son identifiant (métadonnées : ville, code postal, position, FAI). Aucune branche, aucune étiquette, aucun fork ne le référence. Options : (a) demander à GitHub Support la suppression des objets orphelins (rien de destructif côté dépôt, **recommandé**) ; (b) supprimer et recréer le dépôt ; (c) laisser. Aucune action lancée : décision de Loïs.
 
+## P1 — Distribution (2026-12-27)
+- Linux : paquets ARM64 seulement, rien pour les PC Intel ou AMD. Pas de version Windows. Pas d'iPhone hors compte Apple payant.
+- APK signé avec la clé de test : une version signée autrement ne s'installera pas par-dessus.
+- La page de téléchargement (`installer/download_page.sh`) n'est pas en ligne ; l'APK et le DMG dépassent la taille autorisée par fichier chez Cloudflare Workers.
+
 ## P1 — Banque (2026-12-27)
 - Le parcours complet avec une vraie banque (Bridge, bac à sable) n'a jamais été fait : identifiants requis.
 - La révocation de l'accord côté fournisseur n'est pas vérifiée en réel.

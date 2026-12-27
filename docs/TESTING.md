@@ -1,5 +1,12 @@
 # Tests KALIX
 
+## 2026-12-27 — jours 12 à 15, modules au choix
+
+- `flutter analyze` : 0 erreur. `flutter test -j 1` : 735 réussis, 1 ignoré. `node deploy/web-worker/test/api.test.mjs` : 60 réussis.
+- Constructions réussies : web, APK, Mac (DMG), simulateur iOS, Linux ARM64 (.deb et .rpm, dans une VM).
+- Version web vue dans un navigateur : question d'âge et étape des modules.
+- **Non testé** : installation des nouveaux fichiers, vrais appareils, banque réelle, Windows, Linux Intel ou AMD.
+
 ## 2026-12-26 — comptes, identité et accès
 
 - `flutter analyze` : 0 erreur. `flutter test` : 611 réussis, 1 ignoré. `flutter build macos --debug` et `flutter build apk --debug` : réussis.

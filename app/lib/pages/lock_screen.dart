@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import '../services/unlock_log_service.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -16,11 +18,7 @@ class LockScreen extends StatefulWidget {
   /// Service injectable pour les tests ; par défaut, le service système.
   final SecurityService? securityService;
 
-  const LockScreen({
-    super.key,
-    required this.onUnlocked,
-    this.securityService,
-  });
+  const LockScreen({super.key, required this.onUnlocked, this.securityService});
 
   @override
   State<LockScreen> createState() => _LockScreenState();
@@ -95,17 +93,22 @@ class _LockScreenState extends State<LockScreen> {
     if (_busy) return;
 
     if (_lockoutUntil != null && DateTime.now().isBefore(_lockoutUntil!)) {
-      final secondsLeft = _lockoutUntil!.difference(DateTime.now()).inSeconds + 1;
-      setState(() => _error = 'Trop de tentatives. Réessaie dans $secondsLeft s.');
+      final secondsLeft =
+          _lockoutUntil!.difference(DateTime.now()).inSeconds + 1;
+      setState(
+        () => _error = 'Trop de tentatives. Réessaie dans $secondsLeft s.',
+      );
       return;
     }
 
     final pin = _pinController.text;
 
     if (!SecurityService.isValidSecret(pin)) {
-      setState(() => _error = _password
-          ? 'Saisis ton mot de passe.'
-          : 'Saisis ton PIN (4 à 8 chiffres).');
+      setState(
+        () => _error = _password
+            ? 'Saisis ton mot de passe.'
+            : 'Saisis ton PIN (4 à 8 chiffres).',
+      );
       return;
     }
 
@@ -151,8 +154,7 @@ class _LockScreenState extends State<LockScreen> {
     });
 
     final valid = await _security.authenticateBiometric();
-    unawaited(
-        UnlockLogService.record(UnlockMethod.biometric, success: valid));
+    unawaited(UnlockLogService.record(UnlockMethod.biometric, success: valid));
 
     if (!mounted) return;
 
@@ -177,8 +179,11 @@ class _LockScreenState extends State<LockScreen> {
     if (_busy) return;
 
     if (_lockoutUntil != null && DateTime.now().isBefore(_lockoutUntil!)) {
-      final secondsLeft = _lockoutUntil!.difference(DateTime.now()).inSeconds + 1;
-      setState(() => _error = 'Trop de tentatives. Réessaie dans $secondsLeft s.');
+      final secondsLeft =
+          _lockoutUntil!.difference(DateTime.now()).inSeconds + 1;
+      setState(
+        () => _error = 'Trop de tentatives. Réessaie dans $secondsLeft s.',
+      );
       return;
     }
 
@@ -187,42 +192,55 @@ class _LockScreenState extends State<LockScreen> {
       builder: (ctx) {
         final c = TextEditingController();
         String? err;
-        return StatefulBuilder(builder: (ctx, setS) {
-          return AlertDialog(
-            title: const Text('Code de secours'),
-            content: TextField(
-              controller: c,
-              obscureText: true,
-              decoration: InputDecoration(labelText: 'Code de secours', errorText: err),
-            ),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
-              FilledButton(
-                onPressed: () async {
-                  final ok = await _security.verifyBackupCode(c.text);
-                  unawaited(UnlockLogService.record(UnlockMethod.backupCode,
-                      success: ok));
-                  if (!ctx.mounted) return;
-                  if (ok) {
-                    await _security.resetFailedPinAttempts();
-                    if (!ctx.mounted) return;
-                    Navigator.pop(ctx, c.text);
-                    return;
-                  }
-                  final lockoutUntil = await _security.recordFailedPinAttempt();
-                  if (!ctx.mounted) return;
-                  _lockoutUntil = lockoutUntil;
-                  if (lockoutUntil != null) {
-                    Navigator.pop(ctx, null);
-                  } else {
-                    setS(() => err = 'Code incorrect');
-                  }
-                },
-                child: const Text('Déverrouiller'),
+        return StatefulBuilder(
+          builder: (ctx, setS) {
+            return AlertDialog(
+              title: const Text('Code de secours'),
+              content: TextField(
+                controller: c,
+                obscureText: true,
+                decoration: InputDecoration(
+                  labelText: 'Code de secours',
+                  errorText: err,
+                ),
               ),
-            ],
-          );
-        });
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Annuler'),
+                ),
+                FilledButton(
+                  onPressed: () async {
+                    final ok = await _security.verifyBackupCode(c.text);
+                    unawaited(
+                      UnlockLogService.record(
+                        UnlockMethod.backupCode,
+                        success: ok,
+                      ),
+                    );
+                    if (!ctx.mounted) return;
+                    if (ok) {
+                      await _security.resetFailedPinAttempts();
+                      if (!ctx.mounted) return;
+                      Navigator.pop(ctx, c.text);
+                      return;
+                    }
+                    final lockoutUntil = await _security
+                        .recordFailedPinAttempt();
+                    if (!ctx.mounted) return;
+                    _lockoutUntil = lockoutUntil;
+                    if (lockoutUntil != null) {
+                      Navigator.pop(ctx, null);
+                    } else {
+                      setS(() => err = 'Code incorrect');
+                    }
+                  },
+                  child: const Text('Déverrouiller'),
+                ),
+              ],
+            );
+          },
+        );
       },
     );
 
@@ -244,156 +262,157 @@ class _LockScreenState extends State<LockScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: TenaColors.background,
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(TenaSpacing.xl),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 380),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 72,
-                  height: 72,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: TenaColors.goldGradient,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(TenaSpacing.xl),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 380),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 72,
+                    height: 72,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(colors: TenaColors.goldGradient),
+                      borderRadius: TenaRadius.xl,
+                      border: Border.all(color: TenaColors.goldMuted),
+                      boxShadow: TenaShadows.gold,
                     ),
-                    borderRadius: TenaRadius.xl,
-                    border: Border.all(color: TenaColors.goldMuted),
-                    boxShadow: TenaShadows.gold,
+                    child: Icon(
+                      Icons.lock_outline_rounded,
+                      color: TenaColors.goldLight,
+                      size: 34,
+                    ),
                   ),
-                  child: Icon(
-                    Icons.lock_outline_rounded,
-                    color: TenaColors.goldLight,
-                    size: 34,
-                  ),
-                ),
-                const SizedBox(height: TenaSpacing.lg),
-                Text(
-                  'KALIX',
-                  style: TextStyle(
-                    color: TenaColors.goldLight,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 4,
-                  ),
-                ),
-                const SizedBox(height: TenaSpacing.sm),
-                Text(
-                  'Application verrouillée',
-                  style: TextStyle(
-                    color: TenaColors.textSecondary,
-                    fontSize: 13,
-                  ),
-                ),
-                const SizedBox(height: TenaSpacing.xxl),
-                if (_loading)
-                  const CircularProgressIndicator(strokeWidth: 2)
-                else if (_storageError) ...[
+                  const SizedBox(height: TenaSpacing.lg),
                   Text(
-                    'Le stockage sécurisé du système est inaccessible. Par '
-                    'sécurité, KALIX reste verrouillé. Tes données ne sont '
-                    'pas supprimées.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: TenaColors.textSecondary),
+                    'KALIX',
+                    style: TextStyle(
+                      color: TenaColors.goldLight,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 4,
+                    ),
                   ),
-                  const SizedBox(height: TenaSpacing.md),
-                  OutlinedButton(
-                    onPressed: _load,
-                    child: const Text('Réessayer'),
-                  ),
-                ] else ...[
-                  if (_hasPin) ...[
-                    TextField(
-                      controller: _pinController,
-                      focusNode: _pinFocus,
-                      autofocus: true,
-                      enabled: !_busy,
-                      obscureText: true,
-                      keyboardType: _password
-                          ? TextInputType.visiblePassword
-                          : TextInputType.number,
-                      textAlign: TextAlign.center,
-                      maxLength: _password
-                          ? SecurityService.maxSecretLength
-                          : SecurityService.maxPinLength,
-                      inputFormatters: [
-                        if (!_password) FilteringTextInputFormatter.digitsOnly,
-                      ],
-                      style: TextStyle(
-                        fontSize: 22,
-                        letterSpacing: _password ? 1 : 10,
-                        color: TenaColors.textPrimary,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: _password ? 'Mot de passe' : 'PIN',
-                        counterText: '',
-                        border: OutlineInputBorder(),
-                      ),
-                      onSubmitted: (_) => _unlockWithPin(),
-                    ),
-                    const SizedBox(height: TenaSpacing.md),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton(
-                        onPressed: _busy ? null : _unlockWithPin,
-                        child: _busy
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Text('Déverrouiller'),
-                      ),
-                    ),
-                  ],
-                  if (_biometricsEnabled) ...[
-                    const SizedBox(height: TenaSpacing.md),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: _busy ? null : _unlockWithBiometric,
-                        icon: const Icon(Icons.fingerprint),
-                        label: Text(_biometricLabel),
-                      ),
-                    ),
-                  ],
                   const SizedBox(height: TenaSpacing.sm),
-                  TextButton(
-                    onPressed: _busy ? null : _unlockWithBackupCode,
-                    child: const Text('Utiliser un code de secours'),
+                  Text(
+                    'Application verrouillée',
+                    style: TextStyle(
+                      color: TenaColors.textSecondary,
+                      fontSize: 13,
+                    ),
                   ),
-                  if (!_hasPin && !_biometricsEnabled) ...[
+                  const SizedBox(height: TenaSpacing.xxl),
+                  if (_loading)
+                    const CircularProgressIndicator(strokeWidth: 2)
+                  else if (_storageError) ...[
                     Text(
-                      'Aucun déverrouillage configuré.',
+                      'Le stockage sécurisé du système est inaccessible. Par '
+                      'sécurité, KALIX reste verrouillé. Tes données ne sont '
+                      'pas supprimées.',
+                      textAlign: TextAlign.center,
                       style: TextStyle(color: TenaColors.textSecondary),
                     ),
-                  ],
-                  if (_error != null) ...[
                     const SizedBox(height: TenaSpacing.md),
+                    OutlinedButton(
+                      onPressed: _load,
+                      child: const Text('Réessayer'),
+                    ),
+                  ] else ...[
+                    if (_hasPin) ...[
+                      TextField(
+                        controller: _pinController,
+                        focusNode: _pinFocus,
+                        autofocus: true,
+                        enabled: !_busy,
+                        obscureText: true,
+                        keyboardType: _password
+                            ? TextInputType.visiblePassword
+                            : TextInputType.number,
+                        textAlign: TextAlign.center,
+                        maxLength: _password
+                            ? SecurityService.maxSecretLength
+                            : SecurityService.maxPinLength,
+                        inputFormatters: [
+                          if (!_password)
+                            FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        style: TextStyle(
+                          fontSize: 22,
+                          letterSpacing: _password ? 1 : 10,
+                          color: TenaColors.textPrimary,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: _password ? 'Mot de passe' : 'PIN',
+                          counterText: '',
+                          border: OutlineInputBorder(),
+                        ),
+                        onSubmitted: (_) => _unlockWithPin(),
+                      ),
+                      const SizedBox(height: TenaSpacing.md),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton(
+                          onPressed: _busy ? null : _unlockWithPin,
+                          child: _busy
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Text('Déverrouiller'),
+                        ),
+                      ),
+                    ],
+                    if (_biometricsEnabled) ...[
+                      const SizedBox(height: TenaSpacing.md),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: _busy ? null : _unlockWithBiometric,
+                          icon: const Icon(Icons.fingerprint),
+                          label: Text(_biometricLabel),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: TenaSpacing.sm),
+                    TextButton(
+                      onPressed: _busy ? null : _unlockWithBackupCode,
+                      child: const Text('Utiliser un code de secours'),
+                    ),
+                    if (!_hasPin && !_biometricsEnabled) ...[
+                      Text(
+                        'Aucun déverrouillage configuré.',
+                        style: TextStyle(color: TenaColors.textSecondary),
+                      ),
+                    ],
+                    if (_error != null) ...[
+                      const SizedBox(height: TenaSpacing.md),
+                      Text(
+                        _error!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: TenaColors.danger),
+                      ),
+                    ],
+                    const SizedBox(height: TenaSpacing.xl),
                     Text(
-                      _error!,
+                      '${_password ? 'Le mot de passe' : 'Le PIN'} est vérifié '
+                      'sur cet appareil uniquement. '
+                      'Aucune donnée n’est envoyée sur Internet.',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: TenaColors.danger),
+                      style: TextStyle(
+                        color: TenaColors.textTertiary,
+                        fontSize: 11.5,
+                        height: 1.4,
+                      ),
                     ),
                   ],
-                  const SizedBox(height: TenaSpacing.xl),
-                  Text(
-                    '${_password ? 'Le mot de passe' : 'Le PIN'} est vérifié '
-                    'sur cet appareil uniquement. '
-                    'Aucune donnée n’est envoyée sur Internet.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: TenaColors.textTertiary,
-                      fontSize: 11.5,
-                      height: 1.4,
-                    ),
-                  ),
                 ],
-              ],
+              ),
             ),
           ),
         ),

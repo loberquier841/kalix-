@@ -1,3 +1,4 @@
+import 'health_rules.dart';
 import 'transaction_rule_service.dart';
 import '../models/recurring_transaction.dart';
 import 'budget_insights.dart';
@@ -676,6 +677,69 @@ class NotificationRules {
   }
 
   /// Comptes à découvert au-delà de ce qui est autorisé (une alerte par mois).
+  /// Découvert probable avant la fin du mois, au vu des opérations prévues.
+  static List<BudgetNotification> checkMonthOutlook({
+    required MonthOutlook outlook,
+    required DateTime now,
+  }) {
+    final day = outlook.overdraftOn;
+    if (day == null) return const [];
+    return [
+      BudgetNotification(
+        id: 'decouvert_prevu_${now.year}-${now.month}',
+        title: 'Découvert probable vers le ${day.day}/${day.month}',
+        message: 'D’après tes opérations prévues. Ce n’est qu’une estimation.',
+        severity: NotificationSeverity.warning,
+        createdAt: now,
+        pageIndex: NotificationService.pageTransactions,
+      ),
+    ];
+  }
+
+  /// Agios et frais bancaires récents, expliqués en clair.
+  static List<BudgetNotification> checkBankFees({
+    required List<Transaction> transactions,
+    required DateTime now,
+  }) {
+    return [
+      for (final t in recentBankFees(transactions: transactions, now: now))
+        BudgetNotification(
+          id: 'frais_${t.id}',
+          title: 'Frais bancaires : '
+              '${NotificationService.money(t.amountCents.abs() / 100)}',
+          message: '« ${t.description} ». Ta banque peut souvent les annuler '
+              'si tu le demandes.',
+          severity: NotificationSeverity.warning,
+          createdAt: now,
+          pageIndex: NotificationService.pageTransactions,
+        ),
+    ];
+  }
+
+  /// Remboursements attendus : reçu, ou toujours absent après 30 jours.
+  static List<BudgetNotification> checkRefunds({
+    required List<Transaction> transactions,
+    required DateTime now,
+  }) {
+    return [
+      for (final r in expectedRefunds(transactions: transactions, now: now))
+        if (r.state != RefundState.waiting)
+          BudgetNotification(
+            id: 'remboursement_${r.state.name}_${r.expense.id}',
+            title: r.state == RefundState.received
+                ? 'Remboursement reçu : ${r.expense.description}'
+                : 'Remboursement toujours absent : ${r.expense.description}',
+            message: '${NotificationService.money(r.expense.amountCents.abs() / 100)} '
+                'attendus depuis le ${r.expense.date.day}/${r.expense.date.month}.',
+            severity: r.state == RefundState.received
+                ? NotificationSeverity.info
+                : NotificationSeverity.warning,
+            createdAt: now,
+            pageIndex: NotificationService.pageTransactions,
+          ),
+    ];
+  }
+
   static List<BudgetNotification> checkOverdrafts({
     required List<({String id, String name, int balanceCents, int overdraftCents})>
         accounts,

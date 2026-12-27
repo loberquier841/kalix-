@@ -1,6 +1,7 @@
 import 'budget_service.dart';
 import '../models/transaction.dart';
 import 'database_service.dart';
+import 'health_rules.dart';
 import 'notification_service.dart';
 
 /// Calcule les alertes (budgets, plafonds, solde, objectifs) depuis les données
@@ -83,6 +84,20 @@ class AlertService {
                   .getRecurringTransactions(userId: userId),
               now: now);
 
+      final outlook = balances.isEmpty
+          ? const <BudgetNotification>[]
+          : NotificationRules.checkMonthOutlook(
+              outlook: monthOutlook(
+                availableCents: balances
+                    .where((b) => !b.account.isDebt)
+                    .fold(0, (sum, b) => sum + b.balanceCents),
+                rules: await DatabaseService.instance
+                    .getRecurringTransactions(userId: userId),
+                monthlySavingsCents: 0,
+                now: now,
+              ),
+              now: now);
+
       final overdrafts = NotificationRules.checkOverdrafts(
         accounts: [
           for (final b in balances)
@@ -136,7 +151,13 @@ class AlertService {
             ...negativeBalanceAlerts,
             ...overdrafts,
             ?lowBalance,
+            ...outlook,
           ],
+          if (!muted.contains(NotificationKind.unusual)) ...[
+            ...NotificationRules.checkBankFees(transactions: txs, now: now),
+          ],
+          if (!muted.contains(NotificationKind.reminders))
+            ...NotificationRules.checkRefunds(transactions: txs, now: now),
           if (!muted.contains(NotificationKind.goals)) ...goalAlerts,
           if (!muted.contains(NotificationKind.bank)) ...consents,
           if (!muted.contains(NotificationKind.unusual)) ...unusual,

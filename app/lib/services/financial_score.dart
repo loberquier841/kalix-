@@ -10,12 +10,61 @@ class FinancialScore {
   final List<({String label, int points, int max})> parts;
   const FinancialScore(this.total, this.parts);
 
+  /// Un ou deux conseils sur les parties les plus faibles, sans reproche.
+  List<String> get advice {
+    final weak = [
+      for (final p in parts)
+        if (p.points < p.max * 0.75) p
+    ]..sort((a, b) => (a.points / a.max).compareTo(b.points / b.max));
+    return [
+      for (final p in weak.take(2))
+        switch (p.label) {
+          'Argent mis de côté' =>
+            'Vise 20 % de tes revenus de côté : même un petit virement chaque '
+                'mois fait monter la note.',
+          'Poids des dettes' =>
+            'Rembourser d’abord la dette la plus chère allège le plus vite ce '
+                'poids.',
+          'Réserve de précaution' =>
+            'Une réserve de trois mois de dépenses évite le découvert en cas '
+                'd’imprévu.',
+          _ => 'Regarde le budget le plus souvent dépassé : un plafond plus '
+              'réaliste est plus facile à tenir.',
+        }
+    ];
+  }
+
+  /// Note à la fin de chacun des [months] derniers mois, pour la courbe. Les
+  /// dettes et le solde passés sont inconnus : on reprend ceux d'aujourd'hui.
+  static List<({DateTime month, int total})> history({
+    required List<Transaction> transactions,
+    required int debtCents,
+    required Map<String, double> monthlyBudgets,
+    required DateTime now,
+    int months = 6,
+  }) {
+    final out = <({DateTime month, int total})>[];
+    for (var i = months - 1; i >= 0; i--) {
+      final end = i == 0 ? now : DateTime(now.year, now.month - i + 1, 0, 23, 59);
+      final score = compute(
+          transactions: transactions,
+          debtCents: debtCents,
+          monthlyBudgets: monthlyBudgets,
+          now: end);
+      if (score != null) {
+        out.add((month: DateTime(end.year, end.month), total: score.total));
+      }
+    }
+    return out;
+  }
+
   /// Null tant qu'aucun revenu n'est saisi : pas de note inventée.
   static FinancialScore? compute({
     required List<Transaction> transactions,
     required int debtCents,
     required Map<String, double> monthlyBudgets,
     required DateTime now,
+    int? availableCents,
   }) {
     final from = DateTime(now.year, now.month - 2);
     var income = 0.0, expenses = 0.0;
@@ -43,6 +92,17 @@ class FinancialScore {
       (label: 'Argent mis de côté', points: (rate / 0.2 * 40).round(), max: 40),
       (label: 'Poids des dettes', points: ((1 - debtShare) * 30).round(), max: 30),
     ];
+    // Réserve de précaution : trois mois de dépenses d'avance = note pleine.
+    // Sans compte renseigné, le solde est inconnu : la partie est omise.
+    if (availableCents != null && expenses > 0 && months.isNotEmpty) {
+      final monthly = expenses / months.length;
+      final covered = (availableCents / 100 / monthly).clamp(0.0, 3.0);
+      parts.add((
+        label: 'Réserve de précaution',
+        points: (covered / 3 * 20).round(),
+        max: 20
+      ));
+    }
     var checked = 0, held = 0;
     for (final entry in spent.entries) {
       final budget = monthlyBudgets[entry.key.$1] ?? 0;

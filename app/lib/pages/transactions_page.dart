@@ -1705,6 +1705,9 @@ class _TransactionDialogState extends State<_TransactionDialog> {
                 decoration: const InputDecoration(
                   labelText: 'Étiquettes',
                   hintText: 'vacances, pro (séparées par des virgules)',
+                  helperText:
+                      '« remboursement attendu » : tu es prévenu s’il n’arrive pas',
+                  helperMaxLines: 2,
                   border: OutlineInputBorder(),
                 ),
               ),

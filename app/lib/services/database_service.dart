@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' hide Category;
 import 'package:csv/csv.dart';
 import 'package:path/path.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 // IMPORTANT : ne pas supprimer cet import (factory mobile). Voir HEAD.
 import 'package:sqflite_common_ffi/sqflite_ffi.dart' hide Transaction;
@@ -563,6 +564,7 @@ class DatabaseService {
     }
     return {
       'transactions': transactions,
+      'purged': (await _purgedIds(userId)).toList(),
       'accounts': [for (final a in accounts) a.toJson()],
       'budgets': budgets,
       'goals': goals,
@@ -627,10 +629,17 @@ class DatabaseService {
           columns: ['id', 'updated_at'], where: 'userId = ?', whereArgs: [userId]))
         row['id'] as String: row['updated_at'] as String?,
     };
+    // Une suppression définitive l'emporte : la ligne ne doit pas revenir.
+    final purged = await _purgedIds(userId);
+    final newlyPurged = {
+      for (final id in data['purged'] as List? ?? const []) id as String,
+    }.difference(purged);
+    purged.addAll(newlyPurged);
     final txRows = <Map<String, Object?>>[];
     for (final raw in data['transactions'] as List? ?? const []) {
       final json = Map<String, dynamic>.from(raw as Map);
       final id = json['id'] as String;
+      if (purged.contains(id)) continue;
       final stamp = json['updatedAt'] as String?;
       if (local.containsKey(id)) {
         final mine = local[id];
@@ -762,12 +771,27 @@ class DatabaseService {
     final incomingCategories = [
       for (final json in incoming('categories')) Category.fromJson(json),
     ];
+    // Une fois deux catégories reconnues comme la même, la correspondance est
+    // gardée : un renommage ne crée pas de doublon.
+    final prefs = await _syncPrefs();
+    final aliasKey = 'kalix_category_alias_$userId';
+    final alias = <String, String>{
+      for (final line in prefs?.getStringList(aliasKey) ?? const <String>[])
+        line.split('\n').first: line.split('\n').last,
+    };
     final localIdOf = <String, String>{
       for (final c in incomingCategories)
-        c.id: (categoryById[c.id] ?? categoryByName[c.name.trim().toLowerCase()])
+        c.id: (categoryById[c.id] ??
+                    categoryById[alias[c.id]] ??
+                    categoryByName[c.name.trim().toLowerCase()])
                 ?.id ??
             c.id,
     };
+    localIdOf.forEach((remote, local) {
+      if (remote != local) alias[remote] = local;
+    });
+    await prefs?.setStringList(
+        aliasKey, [for (final e in alias.entries) '${e.key}\n${e.value}']);
     bool pristine(Category c) => c.updatedAt.isAtSameMomentAs(c.createdAt);
     final categoryRows = <Map<String, Object?>>[];
     for (final c in incomingCategories) {
@@ -796,6 +820,10 @@ class DatabaseService {
       recurringRows.add(await _recurringToRow(rule, userId: userId));
     }
 
+    await _rememberPurged(newlyPurged, userId);
+    for (final id in newlyPurged) {
+      await db.delete('transactions', where: 'id = ? AND userId = ?', whereArgs: [id, userId]);
+    }
     await db.transaction((txn) async {
       for (final (table, rows) in [
         ('categories', categoryRows),
@@ -1466,6 +1494,9 @@ if (await hasTable('finance_entries')) {
   /// `userId`. Les conversations IA n'en ont pas : elles sont communes à
   /// l'appareil et ne sont donc pas touchées.
   Future<void> purgeUserData(String userId) async {
+    final prefs = await _syncPrefs();
+    await prefs?.remove(_purgedKey(userId));
+    await prefs?.remove('kalix_category_alias_$userId');
     final db = await database;
     await db.transaction((txn) async {
       final tables = await txn.rawQuery(
@@ -1523,9 +1554,31 @@ if (await hasTable('finance_entries')) {
     await db.update('transactions', {'is_deleted': 0, 'updated_at': _nowStamp()}, where: 'id = ? AND userId = ?', whereArgs: [id, userId]);
   }
 
+  static String _purgedKey(String userId) => 'kalix_purged_tx_$userId';
+
+  /// Null hors de l'application (tests de base sans préférences) : la base
+  /// reste utilisable, seule la mémoire de synchronisation manque.
+  static Future<SharedPreferences?> _syncPrefs() async {
+    try {
+      return await SharedPreferences.getInstance();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Set<String>> _purgedIds(String userId) async =>
+      (await _syncPrefs())?.getStringList(_purgedKey(userId))?.toSet() ?? {};
+
+  Future<void> _rememberPurged(Set<String> ids, String userId) async {
+    if (ids.isEmpty) return;
+    await (await _syncPrefs())?.setStringList(
+        _purgedKey(userId), {...await _purgedIds(userId), ...ids}.toList());
+  }
+
   Future<void> purgeTransaction(String id, {String userId = 'primary'}) async {
     final db = await database;
     await db.delete('transactions', where: 'id = ? AND userId = ?', whereArgs: [id, userId]);
+    await _rememberPurged({id}, userId);
   }
 
   Future<List<model.Transaction>> getTransactions({

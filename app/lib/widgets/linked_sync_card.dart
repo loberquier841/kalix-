@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../pages/sync_journal_page.dart';
 import '../services/linked_sync_service.dart';
 import '../services/wifi_transfer_service.dart';
 import '../theme/tena_theme.dart';
@@ -165,6 +166,12 @@ class _LinkedSyncCardState extends State<LinkedSyncCard> {
                     padding: const EdgeInsets.only(top: TenaSpacing.sm),
                     child: Text(status),
                   ),
+          ),
+          TextButton.icon(
+            onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const SyncJournalPage())),
+            icon: const Icon(Icons.history_rounded),
+            label: const Text('Journal de synchronisation'),
           ),
           if (_error != null)
             Padding(

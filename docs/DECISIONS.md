@@ -129,3 +129,12 @@ Priorité confirmée par ce document et déjà suivie sans qu'il soit nécessair
 | DEC-042 | Pas de phrase ni de clé de récupération supplémentaire : sauvegarde portable et compte chiffré. |
 | DEC-043 | Argon2id pour le condensat du PIN, mot de passe long en option. La clé de la base reste indépendante du code. |
 | DEC-044 | Pas de réinitialisation du code par email ni de clé séquestrée. |
+
+
+## 2026-12-26 — Synchronisation (plan « Jour 2 ») : choix pris en autonomie, à confirmer par Loïs
+| # | Choix |
+|---|---|
+| DEC-045 | Transport : on garde le canal existant (HTTP sur le réseau local, contenu chiffré AES-256-GCM avec un code de 80 bits, anti-rejeu 5 min) plutôt que TLS ou Noise. Limite : pas de confidentialité persistante ; un code divulgué permet de relire des échanges capturés. |
+| DEC-046 | Conflits : la version la plus récente gagne toujours, et le nombre de transactions modifiées des deux côtés est affiché et journalisé. Les horloges sont bornées à 5 min d'écart par le protocole. |
+| DEC-047 | Découverte : diffusion UDP (port 47654) authentifiée par le code de liaison, plutôt que mDNS. |
+| DEC-048 | Envoi incrémental pour les transactions seulement ; les autres rubriques, petites, sont renvoyées en entier. |

@@ -208,6 +208,13 @@ class LocalSyncService {
     }
   }
 
+  /// Retire définitivement un appareil de la liste.
+  Future<void> removeDevice({required String deviceId, required String userId}) async {
+    final list = await getPairedDevices(userId: userId);
+    list.removeWhere((d) => d.deviceId.value == deviceId);
+    await _persistDevices(list, userId: userId);
+  }
+
   /// Met à jour la date de dernière synchronisation pour un appareil apparié.
   Future<void> updateLastSync({required String deviceId, required String userId}) async {
     final list = await getPairedDevices(userId: userId);

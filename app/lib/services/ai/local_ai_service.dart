@@ -16,6 +16,9 @@
 /// proviennent des outils financiers contrôlés.
 library;
 
+import 'question_answers.dart';
+import '../database_service.dart';
+import '../app_scope.dart';
 import '../../models/money.dart';
 import 'dart:async';
 
@@ -251,6 +254,21 @@ class LocalAiService {
   Future<AiLocalResponse> ask(String prompt) async {
     await _ensureSettings();
     final lower = prompt.toLowerCase();
+
+    // Question précise (catégorie, période, justificatif) : réponse exacte.
+    final db = DatabaseService.instance;
+    final user = AppScope.activeUserId;
+    final precise = answerDataQuestion(
+      question: prompt,
+      transactions: await db.getTransactions(userId: user),
+      documents:
+          await db.getAllDocuments(userId: user, includeDeleted: false),
+      now: DateTime.now(),
+    );
+    if (precise != null) {
+      return AiLocalResponse(
+          text: precise, source: 'tools', usedRealData: true);
+    }
 
     // Détecte l'intention à partir de mots-clés (système de règles, pas de ML).
     if (_isBalanceQuestion(lower)) {

@@ -38,8 +38,12 @@ class BankAutoSync {
       var reached = false;
       for (final connection in await bank.getConnections()) {
         try {
-          added += await _sync(bank, connection, time);
-          reached = true;
+          final n = await _sync(bank, connection, time);
+          // Une connexion encore en attente sera revue dès la prochaine fois.
+          if (n != null) {
+            added += n;
+            reached = true;
+          }
         } catch (_) {
           // Une banque en panne n'empêche pas les autres.
         }
@@ -52,24 +56,52 @@ class BankAutoSync {
     }
   }
 
-  static Future<int> _sync(
+  /// `null` tant que la banque n'est pas connectée.
+  static Future<int?> _sync(
       RemoteBankService bank, BankConnection found, DateTime now) async {
-    final db = DatabaseService.instance;
     var connection = await bank.refreshSession(found.id);
-    if (!connection.isConnected || connection.externalAccountId.isEmpty) {
-      return 0;
+    if (!connection.isConnected) return null;
+    final taken = await bank.takenAccounts(connection.id);
+    final remotes = <String>{
+      if (connection.externalAccountId.isNotEmpty) connection.externalAccountId,
+      for (final a in connection.settings['accountIds'] as List? ?? const [])
+        '$a',
+    }.difference(taken);
+    if (remotes.isEmpty) return null;
+    final last = DateTime.tryParse(
+        (connection.settings['history'] as List?)?.lastOrNull?['at']
+                as String? ??
+            '');
+    var added = 0, failed = 0;
+    for (final remote in remotes) {
+      try {
+        added += await _syncAccount(bank, connection.id, remote, last, now);
+      } catch (_) {
+        // Un compte en panne n'empêche pas les autres.
+        failed++;
+      }
     }
+    return failed == remotes.length ? null : added;
+  }
+
+  static Future<int> _syncAccount(RemoteBankService bank, String connectionId,
+      String remote, DateTime? last, DateTime now) async {
+    final db = DatabaseService.instance;
+    var connection = (await bank.getConnections())
+        .firstWhere((c) => c.id == connectionId);
     final accounts = await db.getAccountBalances(userId: 'primary');
-    var accountId = connection.linkedAccountId;
+    var accountId = connection.accountLinks[remote];
     final create = !accounts.any((b) => b.account.id == accountId);
     Account? account;
     int? bankBalance;
     if (create) {
-      final overview = await bank.getOverview(connection.externalAccountId);
+      final overview = await bank.getOverview(remote);
       bankBalance = overview.primaryBalance?.amountCents;
       final at = now.toUtc();
       account = Account(
-        id: 'bank_${connection.id}',
+        id: remote == connection.externalAccountId
+            ? 'bank_${connection.id}'
+            : 'bank_${connection.id}_$remote',
         name: overview.details.name ??
             overview.details.displayName ??
             'Compte bancaire',
@@ -81,25 +113,25 @@ class BankAutoSync {
       );
       await db.insertAccount(account, userId: 'primary');
       accountId = account.id;
-      connection = await bank.linkAccount(
-          connectionId: connection.id, accountId: accountId);
+      connection = await bank.linkRemoteAccount(
+          connectionId: connection.id,
+          remoteAccountId: remote,
+          accountId: accountId);
     }
-    final last = DateTime.tryParse(
-        (connection.settings['history'] as List?)?.lastOrNull?['at']
-                as String? ??
-            '');
     await bank.importTransactions(
       connectionId: connection.id,
       localAccountId: accountId!,
+      remoteAccount: remote,
       // Une semaine de recouvrement : les doublons sont écartés.
-      dateFrom: (last ?? now.subtract(const Duration(days: 83)))
+      dateFrom: ((create ? null : last) ??
+              now.subtract(const Duration(days: 83)))
           .subtract(const Duration(days: 7)),
     );
 
     final rows = await db.getBankTransactions(accountId: accountId);
     final entries = await db.getTransactions(userId: 'primary');
     final linked = {
-      for (final r in rows)
+      for (final r in await db.getBankTransactions())
         if (r.linkedTransactionId != null) r.linkedTransactionId!,
     };
     var added = 0, total = 0;

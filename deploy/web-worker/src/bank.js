@@ -11,20 +11,21 @@ export const bankReady = (env) => !!(env.BRIDGE_CLIENT_ID && env.BRIDGE_CLIENT_S
 
 class BridgeError extends Error { constructor(status) { super('bridge ' + status); this.status = status; } }
 
-async function bridge(env, method, path, { token, body, allow } = {}) {
+async function bridge(env, method, path, { token, body, allow, lang } = {}) {
   const headers = { 'Client-Id': env.BRIDGE_CLIENT_ID, 'Client-Secret': env.BRIDGE_CLIENT_SECRET, 'Bridge-Version': VERSION, Accept: 'application/json' };
+  if (lang) headers['Accept-Language'] = lang;
   if (token) headers.Authorization = 'Bearer ' + token;
   if (body) headers['Content-Type'] = 'application/json';
   const r = await (env.BRIDGE_FETCH || fetch)(BASE + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
-  if (allow && allow.includes(r.status)) return {};
+  if (r.status === 204 || (allow && allow.includes(r.status))) return {};
   if (!r.ok) throw new BridgeError(r.status);
   return r.json();
 }
 
-async function list(env, token, path) {
+async function list(env, token, path, lang) {
   const out = [];
   for (let page = 0; path && page < 50; page++) {
-    const j = await bridge(env, 'GET', path, { token });
+    const j = await bridge(env, 'GET', path, { token, lang });
     out.push(...(j.resources || []));
     const next = j.pagination && j.pagination.next_uri;
     // Seule la même origine est suivie : le jeton ne part pas ailleurs.
@@ -58,10 +59,23 @@ export function transactions(rows) {
   return { transactions: out };
 }
 
+// États Bridge sans action à demander : à jour, en cours, solde seul modifié.
+const HEALTHY = [0, -2, -3, 1009];
+const externalId = (userId) => 'kalix-' + String(userId).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 100);
+
+/** Efface chez Bridge tout ce qui concerne ce compte KALIX. Au mieux : jamais bloquant. */
+export async function forgetBank(env, userId) {
+  if (!bankReady(env)) return;
+  try {
+    const t = await bridge(env, 'POST', '/v3/aggregation/authorization/token', { body: { external_user_id: externalId(userId) } });
+    if (t.user && t.user.uuid) await bridge(env, 'DELETE', '/v3/aggregation/users/' + encodeURIComponent(t.user.uuid), { allow: [404] });
+  } catch { /* aucun utilisateur Bridge, ou service injoignable */ }
+}
+
 export async function handleBank(env, userId, url, method) {
   if (!bankReady(env)) return fail(503, 'banque_non_activee', 'La connexion bancaire n’est pas encore activée.');
   const seg = url.pathname.split('/').filter(Boolean).slice(2); // après api/bank
-  const ext = 'kalix-' + String(userId).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 100);
+  const ext = externalId(userId);
   const userToken = async () => (await bridge(env, 'POST', '/v3/aggregation/authorization/token', { body: { external_user_id: ext } })).access_token;
   try {
     if (method === 'GET' && seg[0] === 'health') return json({ status: 'ok' });
@@ -79,9 +93,22 @@ export async function handleBank(env, userId, url, method) {
     }
     if (seg.length === 2 && seg[0] === 'sessions') {
       if (decodeURIComponent(seg[1]).split('.')[0] !== ext) return fail(404, 'introuvable', 'Connexion inconnue.');
-      if (method === 'DELETE') return json({ deleted: true });
-      const accounts = await list(env, await userToken(), '/v3/aggregation/accounts');
-      return json({ sessionId: decodeURIComponent(seg[1]), requisitionId: decodeURIComponent(seg[1]), status: accounts.length ? 'linked' : 'pending', accounts: accounts.map((a) => String(a.id)) });
+      if (method === 'DELETE') {
+        const wanted = (url.searchParams.get('accounts') || '').split(',').filter((v) => /^\d+$/.test(v));
+        if (wanted.length) {
+          const token = await userToken();
+          const rows = await list(env, token, '/v3/aggregation/accounts');
+          const items = new Set(rows.filter((a) => wanted.includes(String(a.id)) && /^\d+$/.test(String(a.item_id))).map((a) => String(a.item_id)));
+          for (const item of items) await bridge(env, 'DELETE', '/v3/aggregation/items/' + item, { token, allow: [404] });
+        }
+        return json({ deleted: true });
+      }
+      const token = await userToken();
+      const accounts = await list(env, token, '/v3/aggregation/accounts');
+      let items = [];
+      try { items = await list(env, token, '/v3/aggregation/items', 'fr'); } catch { /* l'état est un complément */ }
+      const bad = items.find((i) => typeof i.status === 'number' && !HEALTHY.includes(i.status));
+      return json({ sessionId: decodeURIComponent(seg[1]), requisitionId: decodeURIComponent(seg[1]), status: accounts.length ? 'linked' : 'pending', accounts: accounts.map((a) => String(a.id)), problem: bad ? text(bad.status_code_description) || 'Ta banque demande une action sur la connexion.' : null });
     }
     if (method === 'GET' && seg.length === 3 && seg[0] === 'accounts') {
       const [, accountId, what] = seg;

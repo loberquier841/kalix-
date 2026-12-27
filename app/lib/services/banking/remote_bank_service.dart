@@ -178,6 +178,8 @@ class RemoteBankService {
       updatedAt: now,
     );
     await _db.insertBankConnection(connection);
+    // Une nouvelle banque n'attend pas la prochaine mise à jour prévue.
+    await prefs.remove('kalix_bank_auto_last');
     await BankConnectorSettings(prefs).setLastSessionId(session.sessionId);
     return connection;
   }
@@ -192,6 +194,31 @@ class RemoteBankService {
       };
 
   Future<List<BankConnection>> getConnections() => _db.getBankConnections();
+
+  /// Comptes Bridge déjà importés par une autre connexion.
+  Future<Set<String>> takenAccounts(String connectionId) async => {
+        for (final c in await _db.getBankConnections())
+          if (c.id != connectionId) ...c.accountLinks.keys,
+      };
+
+  Future<BankConnection> linkRemoteAccount({
+    required String connectionId,
+    required String remoteAccountId,
+    required String accountId,
+  }) async {
+    final connection = await _findConnection(connectionId);
+    final updated = connection.copyWith(
+      settings: {
+        ...connection.settings,
+        'links': {...connection.accountLinks, remoteAccountId: accountId},
+        if (remoteAccountId == connection.externalAccountId)
+          'linkedAccountId': accountId,
+      },
+      updatedAt: DateTime.now().toUtc(),
+    );
+    await _db.updateBankConnection(updated);
+    return updated;
+  }
 
   /// Mémorise durablement le compte local associé à cette connexion, pour ne
   /// plus redemander le choix à chaque synchronisation.
@@ -242,6 +269,8 @@ class RemoteBankService {
                 .toList()
             : <String>[];
     final now = DateTime.now().toUtc();
+    final taken = await takenAccounts(connectionId);
+    final free = accounts.where((a) => !taken.contains(a));
     final updated = connection.copyWith(
       status: _mapStatus(session.status),
       settings: {
@@ -256,16 +285,17 @@ class RemoteBankService {
                 connection.settings['consentedAt'] == null))
           'consentedAt': now.toIso8601String(),
       },
-      externalAccountId: connection.externalAccountId.isEmpty && accounts.isNotEmpty
-          ? accounts.first
+      externalAccountId: connection.externalAccountId.isEmpty && free.isNotEmpty
+          ? free.first
           : null,
-      lastError: session.status == 'EX'
+      // Chaîne vide : efface l'ancien message.
+      lastError: session.problem ?? (session.status == 'EX'
           ? 'L’autorisation bancaire a expiré.'
           : session.status == 'SU'
               ? 'La connexion bancaire est suspendue.'
               : session.status == 'RJ' || session.status == 'UA'
                   ? 'L’autorisation bancaire a été refusée ou est invalide.'
-                  : null,
+                  : ''),
       lastSyncAt: now,
       updatedAt: now,
     );
@@ -319,9 +349,12 @@ class RemoteBankService {
     required String localAccountId,
     DateTime? dateFrom,
     DateTime? dateTo,
+    String? remoteAccount,
   }) async {
     final connection = await _findConnection(connectionId);
-    final remoteAccountId = connection.externalAccountId.isNotEmpty
+    final remoteAccountId = remoteAccount != null
+        ? remoteAccount
+        : connection.externalAccountId.isNotEmpty
         ? connection.externalAccountId
         : connection.settings['accountIds'] is List &&
                 (connection.settings['accountIds'] as List).isNotEmpty
@@ -378,7 +411,9 @@ class RemoteBankService {
           ? BankTransactionStatus.pending
           : BankTransactionStatus.cleared;
       final transaction = BankTransaction(
-        id: 'bridge_${fingerprint.replaceAll('|', '_')}',
+        id: remoteAccountId == connection.externalAccountId
+            ? 'bridge_${fingerprint.replaceAll('|', '_')}'
+            : 'bridge_${remoteAccountId}_${fingerprint.replaceAll('|', '_')}',
         accountId: localAccountId,
         institutionId: connection.institutionId,
         transactionDate: snapshot.date,
@@ -451,7 +486,17 @@ class RemoteBankService {
     final sessionId = connection.settings['sessionId'] as String?;
     if (sessionId != null && sessionId.isNotEmpty) {
       try {
-        await connector.deleteSession(sessionId);
+        final taken = await takenAccounts(connectionId);
+        final ids = <String>{
+          ...connection.accountLinks.keys,
+          for (final a in connection.settings['accountIds'] as List? ?? const [])
+            if (!taken.contains('$a')) '$a',
+        };
+        if (ids.isEmpty) {
+          await connector.deleteSession(sessionId);
+        } else {
+          await connector.deleteSessionAccounts(sessionId, ids.toList());
+        }
       } on BankConnectorException catch (error) {
         if (error.statusCode != 404) rethrow;
       }

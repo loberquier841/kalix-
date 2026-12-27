@@ -2,6 +2,12 @@
 
 Format : date — description. Les versions publiées seront ajoutées avec leur numéro.
 
+## 2026-12-27 — banque : tous les comptes
+
+- Tous les comptes d'une banque sont importés.
+- Déconnecter une banque ou supprimer son compte KALIX efface aussi les données chez Bridge.
+- Quand la banque demande une action, son message s'affiche.
+
 ## 2026-12-27 — Bridge seul
 
 - La connexion bancaire ne passe plus que par Bridge ; le réglage d'un autre service et le choix du pays disparaissent.

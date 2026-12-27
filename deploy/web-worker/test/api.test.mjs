@@ -124,12 +124,14 @@ d1.close();
   const owners = {};
   const fake = async (url, o) => {
     const u = new URL(url), body = o.body ? JSON.parse(o.body) : null, who = (o.headers.Authorization || '').slice(7);
-    sent.push({ url: u.href, headers: o.headers, body });
+    sent.push({ url: u.href, method: o.method, headers: o.headers, body });
+    if (o.method === 'DELETE') return new Response(null, { status: 204 });
     if (u.pathname.endsWith('/users')) return reply({}, 201);
-    if (u.pathname.endsWith('/token')) return reply({ access_token: body.external_user_id });
+    if (u.pathname.endsWith('/token')) return reply({ access_token: body.external_user_id, user: { uuid: 'u-' + body.external_user_id } });
+    if (u.pathname.endsWith('/items')) return reply({ resources: [{ id: 3, status: 1010, status_code_description: 'Code demandé par la banque.' }], pagination: {} });
     if (u.pathname.endsWith('/connect-sessions')) return reply({ url: 'https://connect.bridgeapi.io/s/abc' }, 201);
     owners[who] ||= Object.keys(owners).length + 1;
-    if (u.pathname.endsWith('/accounts')) return reply({ resources: [{ id: owners[who], name: 'Compte', balance: 12.34, currency_code: 'EUR' }], pagination: {} });
+    if (u.pathname.endsWith('/accounts')) return reply({ resources: [{ id: owners[who], item_id: 30 + owners[who], name: 'Compte', balance: 12.34, currency_code: 'EUR' }], pagination: {} });
     return reply({ resources: [{ id: 7, amount: -5.5, booking_date: '2026-12-01', clean_description: 'Boulangerie' }, { id: 8, amount: 1, deleted: true }], pagination: { next_uri: 'https://ailleurs.example/vol' } });
   };
   const benv = { DB: d2.DB, BRIDGE_CLIENT_ID: 'cid', BRIDGE_CLIENT_SECRET: 'csecret', BRIDGE_FETCH: fake };
@@ -146,6 +148,11 @@ d1.close();
   b = await bc('GET', '/api/bank/sessions/' + sid, null, bo); assert.equal(b.s, 404); b = await bc('GET', `/api/bank/accounts/${acc}/details`, null, bo); assert.equal(b.s, 404); ok('banque : impossible de lire les comptes d’un autre');
   b = await bc('GET', `/api/bank/accounts/${acc}/balances`, null, ana); assert.equal(b.j.balances[0].amount, 1234);
   b = await bc('GET', `/api/bank/accounts/${acc}/transactions?date_from=2026-12-01&date_to=x`, null, ana); assert.deepEqual(b.j.transactions.map((t) => [t.amount, t.label]), [[-550, 'Boulangerie']]); assert.ok(sent.every((x) => x.url.startsWith('https://api.bridgeapi.io/'))); assert.ok(!JSON.stringify(b.j).includes('csecret')); ok('banque : soldes et opérations en centimes, secrets gardés par le serveur');
+  b = await bc('GET', '/api/bank/sessions/' + sid, null, ana); assert.equal(b.j.problem, 'Code demandé par la banque.'); ok('banque : problème signalé par Bridge transmis');
+  const gone = () => sent.filter((x) => x.method === 'DELETE').map((x) => new URL(x.url).pathname);
+  b = await bc('DELETE', `/api/bank/sessions/${sid}?accounts=999`, null, ana); assert.equal(b.s, 200); assert.deepEqual(gone(), []);
+  b = await bc('DELETE', `/api/bank/sessions/${sid}?accounts=${acc}`, null, ana); assert.equal(b.s, 200); assert.deepEqual(gone(), ['/v3/aggregation/items/31']); ok('banque : déconnecter retire la banque chez Bridge, la sienne seulement');
+  b = await bc('DELETE', '/api/account', { authKey: reg.authKey }, ana); assert.equal(b.s, 200); assert.match(gone().at(-1), /\/v3\/aggregation\/users\/u-kalix-/); ok('banque : supprimer le compte efface l’utilisateur chez Bridge');
   d2.close();
 }
 {

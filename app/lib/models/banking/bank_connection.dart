@@ -88,6 +88,14 @@ class BankConnection {
   /// le premier choix pour éviter de le redemander à chaque synchronisation.
   String? get linkedAccountId => settings['linkedAccountId'] as String?;
 
+  /// Compte chez Bridge vers compte local, pour chaque compte importé.
+  Map<String, String> get accountLinks => {
+        if (externalAccountId.isNotEmpty && linkedAccountId != null)
+          externalAccountId: linkedAccountId!,
+        for (final e in (settings['links'] as Map? ?? const {}).entries)
+          '${e.key}': '${e.value}',
+      };
+
   BankConnection copyWith({
     BankConnectionStatus? status,
     Map<String, dynamic>? settings,

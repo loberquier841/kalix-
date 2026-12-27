@@ -1,3 +1,4 @@
+import '../services/banking/bank_auto_sync.dart';
 import '../services/banking/kalix_bank.dart';
 import 'cloud_account_page.dart';
 import '../services/premium_gate.dart';
@@ -274,6 +275,7 @@ class _BankingPageState extends State<BankingPage> {
         if (!mounted || !context.mounted) return;
         if (connection.status == BankConnectionStatus.connected) {
           tenaShowSnack(context, 'Autorisation bancaire confirmée.');
+          await _importAll();
           return;
         }
         _bankError = 'Autorisation en attente (${connection.status.name}).';
@@ -286,6 +288,18 @@ class _BankingPageState extends State<BankingPage> {
         _bankError = 'Vérification impossible : ${userError(error)}';
         tenaShowSnack(context, _bankError!, error: true);
       }
+    }
+  }
+
+  /// Importe tous les comptes de la banque, sans rien demander.
+  Future<void> _importAll() async {
+    try {
+      await BankAutoSync.runIfDue(CloudAccountPage.service);
+      if (!mounted) return;
+      await _load();
+      await _loadBanking();
+    } catch (_) {
+      // Nouvel essai à la prochaine ouverture.
     }
   }
 
@@ -319,6 +333,8 @@ class _BankingPageState extends State<BankingPage> {
     setState(() => _bankBusy = true);
     try {
       final updated = await service.refreshSession(connection.id);
+      if (!mounted || !context.mounted) return;
+      if (updated.status == BankConnectionStatus.connected) await _importAll();
       if (!mounted || !context.mounted) return;
       await _loadBanking();
       if (!mounted || !context.mounted) return;
@@ -848,6 +864,12 @@ class _BankingPageState extends State<BankingPage> {
               ),
             ],
           ),
+          if ((connection.lastError ?? '').isNotEmpty)
+            Text(
+              connection.lastError!,
+              style: TenaLabels.body
+                  .copyWith(fontSize: 11, color: TenaColors.danger),
+            ),
           const SizedBox(height: 4),
           Text(
             connection.lastSyncAt == null

@@ -1,7 +1,7 @@
 // KALIX Web — API de comptes (Cloudflare Worker + D1). Même origine que l'application : pas de CORS, pas de cookies.
 // Chiffrement de bout en bout : le client dérive deux clés du mot de passe (authKey, encKey). Le serveur ne reçoit que
 // authKey (vérifiée par un second hachage), des clés enveloppées et un blob chiffré. Il ne peut pas lire les données.
-import { handleBank, bankReady } from './bank.js';
+import { handleBank, bankReady, forgetBank } from './bank.js';
 import { handleFamily, forgetFamily } from './family.js';
 import { sendMail } from './mail.js';
 import { lock, unlock, emailIndex } from './vaultkeys.js';
@@ -279,6 +279,7 @@ export async function handleApi(request, env) {
     if (await limited(env, key)) return err(429, 'trop_de_tentatives');
     if (!u || !safeEq(await pbkdf2(body.authKey, u.auth_salt), u.auth_hash)) { await fail(env, key); return err(401, 'identifiants_invalides'); }
     await forgetFamily(env, s.user_id);
+    await forgetBank(env, s.user_id);
     await env.DB.batch([env.DB.prepare('DELETE FROM vault WHERE user_id=?').bind(s.user_id), env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(s.user_id), env.DB.prepare('DELETE FROM codes WHERE user_id=?').bind(s.user_id), env.DB.prepare('DELETE FROM escrow WHERE user_id=?').bind(s.user_id), env.DB.prepare('DELETE FROM contacts WHERE user_id=?').bind(s.user_id), env.DB.prepare('DELETE FROM users WHERE id=?').bind(s.user_id)]);
     return json({ ok: true });
   }

@@ -146,7 +146,11 @@ class BankSessionInfo {
   final List<String> accounts;
   final DateTime? expiresAt;
 
+  /// Message de la banque quand elle demande une action.
+  final String? problem;
+
   const BankSessionInfo({
+    this.problem,
     required this.sessionId,
     required this.requisitionId,
     this.link,
@@ -162,6 +166,7 @@ class BankSessionInfo {
       sessionId: '${json['sessionId'] ?? ''}',
       requisitionId: '${json['requisitionId'] ?? ''}',
       link: json['link'] as String?,
+      problem: json['problem'] as String?,
       // « linked » est le mot du connecteur Bridge pour « LN ».
       status: '${json['rawStatus'] ?? json['status'] ?? 'CR'}'
           .toUpperCase()
@@ -526,6 +531,13 @@ class RemoteBankConnector implements BankProvider {
   @override
   Future<void> deleteSession(String sessionId) async {
     await _request('DELETE', '/sessions/${Uri.encodeComponent(sessionId)}');
+  }
+
+  /// Retire chez Bridge les banques qui portent ces comptes.
+  Future<void> deleteSessionAccounts(
+      String sessionId, List<String> accountIds) async {
+    await _request('DELETE', '/sessions/${Uri.encodeComponent(sessionId)}',
+        query: {'accounts': accountIds.join(',')});
   }
 
   @override

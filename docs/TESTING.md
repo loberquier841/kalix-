@@ -150,3 +150,16 @@ Environnement : Flutter 3.47.7, Dart 3.13.5, macOS 27.2, M2.
 
 ## Deux appareils (2026-12-26)
 Deux clients `KalixCloudService` contre `deploy/web-worker/src/api.js` lancé en local (SQLite) : la connexion du 2e déclenche « Nouvel appareil connecté » sur le 1er ; après déconnexion à distance, sa synchro est refusée. Réussi. Non testé : deux appareils physiques.
+
+## 2026-12-27 — toutes plateformes (émulateurs, simulateurs, machine virtuelle)
+| Plateforme | Essai | Résultat |
+|---|---|---|
+| iOS (simulateur iPhone 18 Pro) | verrou, Face ID simulé, menu, Compte KALIX | réussi |
+| Android (émulateur) | tableau de bord, Compte KALIX, Sécurité, création PIN, redémarrage, déverrouillage | réussi |
+| Web (servi en local) | accueil avec mot de passe, rechargement, déverrouillage | réussi |
+| macOS | build release, DMG vérifié, lancement 20 s | démarre ; demande système affichée, écran non vérifié |
+| Linux (Ubuntu virtuel arm64) | paquet .deb installé, PIN, tableau de bord | réussi |
+| Windows | — | non testé (pas de PC) |
+
+Constat : le serveur par défaut `kalix-app.loberquier.workers.dev` répond « comptes non installés » : la connexion au compte ne marche pas tant que la version « App + comptes » n'est pas déployée.
+Aucun appareil physique.

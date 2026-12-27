@@ -294,7 +294,7 @@ class _BankingPageState extends State<BankingPage> {
   /// Importe tous les comptes de la banque, sans rien demander.
   Future<void> _importAll() async {
     try {
-      await BankAutoSync.runIfDue(CloudAccountPage.service);
+      await BankAutoSync.runIfDue(CloudAccountPage.service, force: true);
       if (!mounted) return;
       await _load();
       await _loadBanking();

@@ -23,14 +23,14 @@ class BankAutoSync {
   /// Nombre d'opérations ajoutées. Silencieux : hors ligne, non connecté ou
   /// banque non activée, rien ne change.
   static Future<int> runIfDue(KalixCloudService cloud,
-      {DateTime? now, RemoteBankService? service}) async {
+      {DateTime? now, RemoteBankService? service, bool force = false}) async {
     // Les fiches bancaires appartiennent au profil principal.
     if (_running || AppScope.activeUserId != 'primary') return 0;
     if (service == null && cloud.session == null) return 0;
     final time = now ?? DateTime.now();
     final prefs = await SharedPreferences.getInstance();
     final last = DateTime.tryParse(prefs.getString(_lastKey) ?? '');
-    if (last != null && time.difference(last) < interval) return 0;
+    if (!force && last != null && time.difference(last) < interval) return 0;
     _running = true;
     final bank = service ?? await KalixBank.service(cloud, prefs: prefs);
     try {

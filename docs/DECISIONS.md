@@ -148,3 +148,6 @@ Priorité confirmée par ce document et déjà suivie sans qu'il soit nécessair
 - Une invitation famille contient un secret que le serveur ne voit pas ; l'administrateur n'a rien à confirmer.
 - « La crypto » comprise comme les cryptomonnaies : suivi seulement, ni achat ni vente.
 
+## 2026-12-27 — DEC-045
+
+Décidé par Loïs : Bridge est la seule connexion bancaire. Les autres fournisseurs ne sont plus proposés ni construits par l'application ; leurs fichiers restent dans le dépôt, inutilisés.

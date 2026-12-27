@@ -1,14 +1,11 @@
 /// Connexion à sa banque.
 ///
 /// La personne ne choisit pas de fournisseur : elle choisit sa banque sur la
-/// page officielle de l'agrégateur (Bridge par défaut, DEC-037), ouverte
-/// depuis « Connecter ma banque ». Le réglage du connecteur, destiné à la
-/// personne qui héberge le service, reste replié. Aucun secret bancaire n'est
-/// demandé ni stocké par KALIX.
+/// page officielle de Bridge, seul service utilisé (DEC-045). Aucun secret
+/// bancaire n'est demandé ni stocké par KALIX.
 library;
 
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/banking/bank_types.dart';
@@ -37,10 +34,7 @@ class BankProviderPage extends StatefulWidget {
 }
 
 class _BankProviderPageState extends State<BankProviderPage> {
-  final _url = TextEditingController();
   BankAvailability? _state;
-  bool _loading = false;
-  String? _message;
   String _search = '';
 
   @override
@@ -49,43 +43,9 @@ class _BankProviderPageState extends State<BankProviderPage> {
     _load();
   }
 
-  @override
-  void dispose() {
-    _url.dispose();
-    super.dispose();
-  }
-
   Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
-    final url = BankConnectorSettings(prefs).baseUrl ?? '';
-    if (mounted) setState(() => _url.text = url);
     final state = await KalixBank.availability(CloudAccountPage.service);
     if (mounted) setState(() => _state = state);
-  }
-
-  Future<void> _save() async {
-    setState(() {
-      _loading = true;
-      _message = null;
-    });
-    try {
-      final service =
-          await RemoteBankService.configureAndCreate(url: _url.text.trim());
-      await service.checkHealth();
-      if (!mounted) return;
-      setState(() {
-        _state = BankAvailability.ready;
-        _message = 'Le service bancaire répond.';
-      });
-    } on RemoteBankServiceException catch (e) {
-      if (mounted) setState(() => _message = e.message);
-    } on BankConnectorException catch (e) {
-      if (mounted) setState(() => _message = e.message);
-    } catch (e) {
-      if (mounted) setState(() => _message = userError(e));
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
   }
 
   Future<void> _open(Widget page) => Navigator.of(context)
@@ -225,31 +185,6 @@ class _BankProviderPageState extends State<BankProviderPage> {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _pick(_search.trim()),
             ),
-          const SizedBox(height: TenaSpacing.lg),
-          ExpansionTile(
-            title: const Text('Réglage avancé'),
-            subtitle: const Text('Adresse du service bancaire'),
-            childrenPadding: const EdgeInsets.all(TenaSpacing.md),
-            children: [
-              TextField(
-                controller: _url,
-                keyboardType: TextInputType.url,
-                decoration: const InputDecoration(
-                  labelText: 'URL du connecteur',
-                  hintText: 'https://banque.exemple.fr',
-                ),
-              ),
-              const SizedBox(height: TenaSpacing.md),
-              OutlinedButton(
-                onPressed: _loading ? null : _save,
-                child: const Text('Enregistrer et tester'),
-              ),
-              if (_message != null) ...[
-                const SizedBox(height: TenaSpacing.sm),
-                Text(_message!),
-              ],
-            ],
-          ),
         ],
       ),
     );

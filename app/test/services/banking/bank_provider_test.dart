@@ -9,13 +9,13 @@ void main() {
   group('BankProviderRegistry', () {
     test('liste les fournisseurs déclarés', () {
       expect(availableBankProviders.isNotEmpty, isTrue);
-      expect(availableBankProviders.any((e) => e.id == 'gocardless'), isTrue);
+      expect(availableBankProviders.single.id, 'bridge');
     });
 
     test('trouve un fournisseur connu', () {
-      final entry = findProviderEntry('gocardless');
-      expect(entry.id, 'gocardless');
-      expect(entry.displayName, 'GoCardless');
+      final entry = findProviderEntry('bridge');
+      expect(entry.id, 'bridge');
+      expect(entry.displayName, 'Bridge');
     });
 
     test('lance une exception pour un fournisseur inconnu', () {
@@ -24,36 +24,26 @@ void main() {
   });
 
   group('BankProvider.buildProvider', () {
-    test('construit un connecteur GoCardless depuis une URL valide', () async {
+    test('construit un fournisseur Bridge depuis une URL valide', () async {
       final provider = await buildProvider(
-        providerId: 'gocardless',
+        providerId: 'bridge',
         client: http.Client(),
         baseUrl: 'https://bank.example.com',
       );
-      expect(provider.providerId, 'gocardless');
-      expect(provider.displayName, 'GoCardless');
+      expect(provider.providerId, 'bridge');
+      expect(provider.displayName, 'Bridge');
     });
 
     test('rejette une URL invalide', () async {
       expect(
         () async =>
             await buildProvider(
-              providerId: 'gocardless',
+              providerId: 'bridge',
               client: http.Client(),
               baseUrl: 'not-a-url',
             ),
         throwsA(isA<BankConnectorException>()),
       );
-    });
-
-    test('construit un connecteur Powens depuis une URL valide (DEC-035)', () async {
-      final provider = await buildProvider(
-        providerId: 'powens',
-        client: http.Client(),
-        baseUrl: 'https://bank.example.com',
-      );
-      expect(provider.providerId, 'powens');
-      expect(provider.displayName, 'Powens');
     });
 
     test('construit un connecteur Bridge depuis une URL valide (DEC-037, fournisseur de référence)',
@@ -67,15 +57,15 @@ void main() {
       expect(provider.displayName, 'Bridge');
     });
 
-    test('lance UnsupportedError pour un fournisseur non implémenté', () async {
+    test('refuse tout autre fournisseur', () async {
       expect(
         () async =>
             await buildProvider(
-              providerId: 'enable_banking',
+              providerId: 'powens',
               client: http.Client(),
               baseUrl: 'https://bank.example.com',
             ),
-        throwsA(isA<UnsupportedError>()),
+        throwsA(isA<UnknownBankProviderException>()),
       );
     });
   });

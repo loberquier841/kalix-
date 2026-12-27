@@ -382,14 +382,14 @@ class RemoteBankConnector implements BankProvider {
   }
 
   @override
-  String get providerId => BankProviderId.gocardless;
+  String get providerId => BankProviderId.bridge;
 
   @override
-  String get displayName => 'GoCardless';
+  String get displayName => 'Bridge';
 
   @override
   Set<String> get supportedCountries => const {
-        'FR', 'DE', 'ES', 'IT', 'NL', 'BE', 'PT',
+        'FR',
       };
 
   @override

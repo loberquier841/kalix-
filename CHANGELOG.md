@@ -2,6 +2,10 @@
 
 Format : date — description. Les versions publiées seront ajoutées avec leur numéro.
 
+## 2026-12-27 — Bridge seul
+
+- La connexion bancaire ne passe plus que par Bridge ; le réglage d'un autre service et le choix du pays disparaissent.
+
 ## 2026-12-27 — en ligne et spécification
 
 - Application web et comptes mis en ligne sur Cloudflare (sans banque ni e-mails).

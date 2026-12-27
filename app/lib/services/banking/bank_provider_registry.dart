@@ -1,12 +1,6 @@
-/// Registre des fournisseurs de données bancaires disponibles.
+/// Fournisseur de données bancaires : Bridge, et lui seul (DEC-045).
 ///
-/// L'application peut déclarer plusieurs fournisseurs (GoCardless, Powens,
-/// Enable Banking…) sans réécrire l'interface ni les écrans. Seul le fournisseur
-/// sélectionné et configuré par l'utilisateur est actif à un instant donné.
-///
-/// Aucun secret de fournisseur n'est stocké dans ce registre : il contient
-/// uniquement la configuration d'URL du connecteur distant et l'identifiant du
-/// fournisseur choisi.
+/// Aucun secret n'est stocké ici : ils restent sur le serveur KALIX.
 library;
 
 import 'dart:convert';
@@ -18,7 +12,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'bank_provider.dart';
 import 'bank_types.dart';
 import 'bridge_bank_provider.dart';
-import 'powens_bank_provider.dart';
 
 /// Entrée déclarative d'un fournisseur supporté.
 @immutable
@@ -38,40 +31,12 @@ class BankProviderEntry {
   });
 }
 
-/// Fournisseurs intégrés à KALIX.
-///
-/// GoCardless est le fournisseur de référence (démarrage possible avec un
-/// sandbox). Powens et Enable Banking sont déclarés pour préparer une
-/// évolution multi-fournisseur : leur activation nécessite un connecteur
-/// distant compatible et n'implique aucun secret dans l'application.
+/// Le seul fournisseur de KALIX.
 final List<BankProviderEntry> availableBankProviders = [
-  BankProviderEntry(
-    id: BankProviderId.gocardless,
-    displayName: 'GoCardless',
-    supportedCountries: const {'FR', 'DE', 'ES', 'IT', 'NL', 'BE', 'PT'},
-    supportedFeatures: const {
-      'balances',
-      'transactions',
-      'details',
-      'institutions',
-    },
-  ),
-  BankProviderEntry(
-    id: BankProviderId.powens,
-    displayName: 'Powens',
-    supportedCountries: const {'FR', 'DE', 'ES', 'IT'},
-    supportedFeatures: const {'balances', 'transactions', 'details'},
-  ),
   BankProviderEntry(
     id: BankProviderId.bridge,
     displayName: 'Bridge',
-    supportedCountries: const {'FR', 'GB', 'ES', 'IT'},
-    supportedFeatures: const {'balances', 'transactions', 'details'},
-  ),
-  BankProviderEntry(
-    id: BankProviderId.enableBanking,
-    displayName: 'Enable Banking',
-    supportedCountries: const {'FR', 'DE', 'ES', 'IT'},
+    supportedCountries: const {'FR'},
     supportedFeatures: const {'balances', 'transactions', 'details'},
   ),
 ];
@@ -95,56 +60,15 @@ class UnknownBankProviderException implements Exception {
   String toString() => 'Fournisseur bancaire inconnu : $providerId';
 }
 
-/// Construit l'instance de fournisseur actif à partir de l'ID déclaré.
-///
-/// Supporte les fournisseurs déclarés : GoCardless, Powens, Bridge et Enable
-/// Banking. Chaque fournisseur parle le même protocole HTTP générique
-/// (sessions, comptes) au connecteur auto-hébergé configuré par
-/// l'utilisateur (`baseUrl`) : GoCardless, Powens et Bridge (DEC-037,
-/// fournisseur de référence) ont chacun leur propre serveur connecteur réel
-/// dans `connector/` (`bin/server.dart`, `bin/server_powens.dart`,
-/// `bin/server_bridge.dart`) qui traduit ce protocole générique vers l'API
-/// réelle du fournisseur. Aucun secret n'est stocké dans l'application :
-/// seule l'URL du connecteur distant est fournie par l'utilisateur.
+/// Construit le fournisseur Bridge ; tout autre identifiant est refusé.
 Future<BankProvider> buildProvider({
   required String providerId,
   required http.Client client,
   required String baseUrl,
   Duration timeout = const Duration(seconds: 20),
 }) async {
-  final entry = findProviderEntry(providerId);
-
-  switch (providerId) {
-    case BankProviderId.gocardless:
-      return RemoteBankConnector(
-        client: client,
-        baseUrl: baseUrl,
-        timeout: timeout,
-      );
-    case BankProviderId.powens:
-      return PowensBankProvider(
-        client: client,
-        baseUrl: baseUrl,
-        timeout: timeout,
-      );
-    case BankProviderId.bridge:
-      return BridgeBankProvider(
-        client: client,
-        baseUrl: baseUrl,
-        timeout: timeout,
-      );
-    case BankProviderId.enableBanking:
-      // Enable Banking n'a pas de connecteur réel dans `connector/` : son
-      // adaptateur ne fait que réutiliser le protocole GoCardless sans
-      // logique propre. On refuse explicitement plutôt que de laisser
-      // croire à une connexion.
-      throw UnsupportedError(
-        '${entry.displayName} n’est pas encore intégré dans KALIX '
-        '(Banque KALIX — préparation).',
-      );
-    default:
-      throw UnknownBankProviderException(providerId);
-  }
+  findProviderEntry(providerId);
+  return BridgeBankProvider(client: client, baseUrl: baseUrl, timeout: timeout);
 }
 
 /// Informations de configuration d'un fournisseur sélectionnées par l'utilisateur.

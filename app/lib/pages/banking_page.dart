@@ -49,21 +49,7 @@ class _BankingPageState extends State<BankingPage> {
   String? _bankError;
   List<BankInstitutionInfo> _institutions = const [];
   List<BankConnection> _connections = const [];
-  String _bankCountry = 'FR';
-
-  /// Pays pris en charge par GoCardless et déjà couverts par le site KALIX.
-  static const List<MapEntry<String, String>> _bankCountries = [
-    MapEntry('FR', 'France'),
-    MapEntry('BE', 'Belgique'),
-    MapEntry('DE', 'Allemagne'),
-    MapEntry('ES', 'Espagne'),
-    MapEntry('IT', 'Italie'),
-    MapEntry('NL', 'Pays-Bas'),
-    MapEntry('PT', 'Portugal'),
-    MapEntry('AT', 'Autriche'),
-    MapEntry('IE', 'Irlande'),
-    MapEntry('LU', 'Luxembourg'),
-  ];
+  static const String _bankCountry = 'FR';
 
   @override
   void initState() {
@@ -767,25 +753,6 @@ class _BankingPageState extends State<BankingPage> {
                       runSpacing: TenaSpacing.sm,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        DropdownButtonHideUnderline(
-                          child: DropdownButton<String>(
-                            value: _bankCountry,
-                            items: [
-                              for (final entry in _bankCountries)
-                                DropdownMenuItem(
-                                  value: entry.key,
-                                  child: Text('${entry.key} — ${entry.value}'),
-                                ),
-                            ],
-                            onChanged: _bankBusy
-                                ? null
-                                : (value) {
-                                    if (value == null || value == _bankCountry) return;
-                                    setState(() => _bankCountry = value);
-                                    _loadInstitutions();
-                                  },
-                          ),
-                        ),
                         OutlinedButton.icon(
                           onPressed: _bankBusy ? null : _loadInstitutions,
                           icon: const Icon(Icons.account_balance_outlined, size: 18),

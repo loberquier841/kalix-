@@ -62,7 +62,7 @@ class BankImportResult {
 /// Service utilisé par l'interface. Toutes les méthodes réseau sont injectables
 /// via [RemoteBankConnector] pour permettre des tests sans banque réelle.
 class RemoteBankService {
-  static const String providerId = 'gocardless';
+  static const String providerId = 'bridge';
 
   final RemoteBankConnector connector;
   final DatabaseService _db;
@@ -166,7 +166,7 @@ class RemoteBankService {
     );
     final now = DateTime.now().toUtc();
     final connection = BankConnection(
-      id: 'gocardless_${session.sessionId}',
+      id: 'bridge_${session.sessionId}',
       institutionId: institutionId,
       providerId: providerId,
       externalAccountId: session.accounts.isEmpty
@@ -378,7 +378,7 @@ class RemoteBankService {
           ? BankTransactionStatus.pending
           : BankTransactionStatus.cleared;
       final transaction = BankTransaction(
-        id: 'gocardless_${fingerprint.replaceAll('|', '_')}',
+        id: 'bridge_${fingerprint.replaceAll('|', '_')}',
         accountId: localAccountId,
         institutionId: connection.institutionId,
         transactionDate: snapshot.date,

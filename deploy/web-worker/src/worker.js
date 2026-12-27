@@ -1,5 +1,6 @@
 /* KALIX Web — Worker : sert l'application (ressources statiques), pose les entêtes de sécurité et expose /api/* (comptes + synchro chiffrée de bout en bout,
    voir api.js). Le serveur ne voit que des blobs chiffrés côté client. Sans base D1 liée, /api répond 503 : l'app reste utilisable en mode local. */
+import { cleanup } from './cleanup.js';
 import { handleApi } from './api.js';
 const CSP = [
   "default-src 'self'",
@@ -7,7 +8,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self' data: blob: https://search.openfoodfacts.org https://prices.openfoodfacts.org https://api.frankfurter.dev",
+  "connect-src 'self' data: blob: https://search.openfoodfacts.org https://prices.openfoodfacts.org https://api.frankfurter.dev https://api.coingecko.com https://data.geopf.fr",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
   "object-src 'none'",
@@ -17,6 +18,7 @@ const CSP = [
 ].join('; ');
 
 export default {
+  async scheduled(event, env, ctx) { ctx.waitUntil(cleanup(env)); },
   async fetch(request, env) {
     const p0 = new URL(request.url).pathname;
     if (p0.startsWith('/api/')) { const r = await handleApi(request, env); const h = new Headers(r.headers); h.set('X-Content-Type-Options', 'nosniff'); h.set('Referrer-Policy', 'no-referrer'); return new Response(r.body, { status: r.status, headers: h }); }

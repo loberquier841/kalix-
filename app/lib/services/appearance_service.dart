@@ -49,6 +49,8 @@ class AppearanceService extends ChangeNotifier {
     'Entre amis',
     'Voyage',
     'Pro',
+    'Famille',
+    'Crypto',
     'Mon profil',
   ];
 

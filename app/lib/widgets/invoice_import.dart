@@ -1,3 +1,4 @@
+import '../services/system_bridge.dart';
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
@@ -27,11 +28,24 @@ List<Transaction> invoiceMatches(Invoice invoice, List<Transaction> all) => [
 Future<void> importInvoice(BuildContext context) async {
   final messenger = ScaffoldMessenger.of(context);
   try {
-    final file = await openFile(acceptedTypeGroups: const [
-      XTypeGroup(label: 'Facture PDF', extensions: ['pdf'])
+    final photos = SystemBridge.canReadImages;
+    final file = await openFile(acceptedTypeGroups: [
+      XTypeGroup(
+          label: photos ? 'Facture (PDF ou photo)' : 'Facture PDF',
+          extensions: [
+            'pdf',
+            if (photos) ...['jpg', 'jpeg', 'png', 'heic']
+          ],
+          uniformTypeIdentifiers: [
+            'com.adobe.pdf',
+            if (photos) 'public.image'
+          ])
     ]);
     if (file == null) return;
-    final invoice = readInvoice(await file.readAsBytes());
+    final bytes = await file.readAsBytes();
+    final invoice = file.name.toLowerCase().endsWith('.pdf')
+        ? readInvoice(bytes)
+        : readInvoiceText(await SystemBridge.readImage(bytes));
     final userId = AppScope.activeUserId;
     final db = DatabaseService.instance;
     final matches = invoice.cents == null

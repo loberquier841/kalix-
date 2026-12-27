@@ -1,3 +1,5 @@
+import '../pages/comparator_page.dart';
+import '../services/appearance_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -289,6 +291,7 @@ class _TenaQuickTransactionSheetState extends State<TenaQuickTransactionSheet>
                   _descriptionField(),
                   _dateRow(),
                   _keypad(),
+                  _compareHint(),
                   _saveButton(),
                 ],
               ),
@@ -664,6 +667,27 @@ class _TenaQuickTransactionSheetState extends State<TenaQuickTransactionSheet>
           ),
         ],
       ),
+    );
+  }
+
+  static const _shopping = [
+    'courses', 'alimentation', 'shopping', 'achat', 'maison', 'loisir',
+    'vêtement', 'high-tech',
+  ];
+
+  /// Avant un achat : proposer de comparer, sans rien imposer.
+  Widget _compareHint() {
+    final category = (_category ?? '').toLowerCase();
+    if (_type != TransactionType.expense ||
+        !AppearanceService.instance.isShown('Comparateur') ||
+        !_shopping.any(category.contains)) {
+      return const SizedBox.shrink();
+    }
+    return TextButton.icon(
+      onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const ComparatorPage())),
+      icon: const Icon(Icons.compare_arrows, size: 18),
+      label: const Text('Pas encore acheté ? Comparer les prix'),
     );
   }
 

@@ -2,6 +2,7 @@
 // Chiffrement de bout en bout : le client dérive deux clés du mot de passe (authKey, encKey). Le serveur ne reçoit que
 // authKey (vérifiée par un second hachage), des clés enveloppées et un blob chiffré. Il ne peut pas lire les données.
 import { handleBank, bankReady } from './bank.js';
+import { handleFamily, forgetFamily } from './family.js';
 import { sendMail } from './mail.js';
 import { lock, unlock, emailIndex } from './vaultkeys.js';
 
@@ -228,6 +229,7 @@ export async function handleApi(request, env) {
   if (!s) return err(401, 'non_connecte');
 
   if (path.startsWith('/api/bank/')) return handleBank(env, s.user_id, url, m);
+  if (path === '/api/family' || path.startsWith('/api/family/')) return handleFamily(env, s.user_id, path, m, body, emailOf);
   if (path === '/api/logout' && m === 'POST') { await env.DB.prepare('DELETE FROM sessions WHERE id=?').bind(s.id).run(); await noDevice(env, s.user_id, url.origin); return json({ ok: true }); }
   if (path === '/api/sessions' && m === 'GET') {
     const r = await env.DB.prepare('SELECT id,label,created_at,last_seen FROM sessions WHERE user_id=? ORDER BY last_seen DESC').bind(s.user_id).all();
@@ -262,6 +264,7 @@ export async function handleApi(request, env) {
     const key = 'del:' + s.user_id;
     if (await limited(env, key)) return err(429, 'trop_de_tentatives');
     if (!u || !safeEq(await pbkdf2(body.authKey, u.auth_salt), u.auth_hash)) { await fail(env, key); return err(401, 'identifiants_invalides'); }
+    await forgetFamily(env, s.user_id);
     await env.DB.batch([env.DB.prepare('DELETE FROM vault WHERE user_id=?').bind(s.user_id), env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(s.user_id), env.DB.prepare('DELETE FROM codes WHERE user_id=?').bind(s.user_id), env.DB.prepare('DELETE FROM escrow WHERE user_id=?').bind(s.user_id), env.DB.prepare('DELETE FROM contacts WHERE user_id=?').bind(s.user_id), env.DB.prepare('DELETE FROM users WHERE id=?').bind(s.user_id)]);
     return json({ ok: true });
   }

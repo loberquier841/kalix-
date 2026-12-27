@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { handleApi } from '../src/api.js';
 import { sendMail } from '../src/mail.js';
+import { cleanup } from '../src/cleanup.js';
 import { makeD1 } from './d1.mjs';
 const d1 = await makeD1();
 const env = { DB: d1.DB };
@@ -146,5 +147,49 @@ d1.close();
   b = await bc('GET', `/api/bank/accounts/${acc}/balances`, null, ana); assert.equal(b.j.balances[0].amount, 1234);
   b = await bc('GET', `/api/bank/accounts/${acc}/transactions?date_from=2026-12-01&date_to=x`, null, ana); assert.deepEqual(b.j.transactions.map((t) => [t.amount, t.label]), [[-550, 'Boulangerie']]); assert.ok(sent.every((x) => x.url.startsWith('https://api.bridgeapi.io/'))); assert.ok(!JSON.stringify(b.j).includes('csecret')); ok('banque : soldes et opérations en centimes, secrets gardés par le serveur');
   d2.close();
+}
+{
+  const d3 = await makeD1();
+  const fenv = { DB: d3.DB };
+  const fc = async (method, path, body, token, ip = '8.8.8.8') => {
+    const res = await handleApi(new Request('https://x.test' + path, { method, headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip, ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: body ? JSON.stringify(body) : undefined }), fenv);
+    return { s: res.status, j: await res.json() };
+  };
+  const [ana, bo, zed] = await Promise.all(['ana', 'bo', 'zed'].map(async (x, i) => (await fc('POST', '/api/register', { ...reg, email: x + '@exemple.fr' }, null, '8.0.0.' + i)).j.token));
+  const keys = { pub: B('p'), priv: B('v'), wrapped: B('k'), blob: B('1') };
+  let f = await fc('GET', '/api/family'); assert.equal(f.s, 401); ok('famille : refusée sans compte');
+  const gid = (await fc('POST', '/api/family', keys, ana)).j.id;
+  f = await fc('PUT', `/api/family/${gid}/data`, { version: 1, blob: B('2') }, bo); assert.equal(f.s, 404); ok('famille : un étranger ne voit pas le groupe');
+  const inv = (await fc('POST', `/api/family/${gid}/invites`, { role: 'membre' }, ana)).j.token;
+  f = await fc('POST', '/api/family/join', { token: inv, pub: B('q'), priv: B('s') }, bo); assert.equal(f.s, 201);
+  f = await fc('POST', '/api/family/join', { token: inv, pub: B('q'), priv: B('s') }, zed); assert.equal(f.s, 404); ok('famille : invitation à usage unique');
+  f = await fc('GET', '/api/family', null, bo); assert.equal(f.j.groups[0].blob, null); const boId = f.j.me; ok('famille : rien à lire avant que l’admin donne la clé');
+  f = await fc('PUT', `/api/family/${gid}/members/${boId}`, { wrapped: B('m') }, bo); assert.equal(f.s, 403);
+  await fc('PUT', `/api/family/${gid}/members/${boId}`, { wrapped: B('m') }, ana);
+  f = await fc('PUT', `/api/family/${gid}/data`, { version: 1, blob: B('2') }, bo); assert.equal(f.j.version, 2);
+  f = await fc('PUT', `/api/family/${gid}/data`, { version: 1, blob: B('3') }, ana); assert.equal(f.s, 409); ok('famille : écriture partagée sans écrasement');
+  f = await fc('POST', `/api/family/${gid}/invites`, { role: 'membre' }, bo); assert.equal(f.s, 403); f = await fc('DELETE', `/api/family/${gid}`, null, bo); assert.equal(f.s, 403); ok('famille : seul l’admin invite ou dissout');
+  const inv2 = (await fc('POST', `/api/family/${gid}/invites`, { role: 'lecteur' }, ana)).j.token;
+  await fc('POST', '/api/family/join', { token: inv2, pub: B('y'), priv: B('u') }, zed);
+  const zedId = (await fc('GET', '/api/family', null, zed)).j.me;
+  await fc('PUT', `/api/family/${gid}/members/${zedId}`, { wrapped: B('n') }, ana);
+  f = await fc('PUT', `/api/family/${gid}/data`, { version: 2, blob: B('3') }, zed); assert.equal(f.s, 403); ok('famille : le rôle lecture ne modifie rien');
+  const anaId = (await fc('GET', '/api/family', null, ana)).j.me;
+  f = await fc('POST', `/api/family/${gid}/rotate`, { remove: boId, version: 2, blob: B('4'), keys: { [anaId]: B('K') } }, ana); assert.equal(f.s, 400); ok('famille : retrait refusé si un membre restant n’a pas la nouvelle clé');
+  f = await fc('POST', `/api/family/${gid}/rotate`, { remove: boId, version: 2, blob: B('4'), keys: { [anaId]: B('K'), [zedId]: B('Z') } }, ana); assert.equal(f.s, 200);
+  f = await fc('GET', '/api/family', null, bo); assert.equal(f.j.groups.length, 0); f = await fc('GET', '/api/family', null, zed); assert.equal(f.j.groups[0].wrapped, B('Z')); ok('famille : membre retiré coupé, nouvelle clé pour les autres');
+  await fc('DELETE', '/api/account', { authKey: reg.authKey }, ana);
+  for (const t of ['family_groups', 'family_members', 'family_invites']) assert.equal((await d3.query('select count(*) c from ' + t))[0].c, 0); ok('famille : supprimer le compte de l’admin efface le groupe');
+  d3.close();
+}
+{
+  const d4 = await makeD1();
+  const cenv = { DB: d4.DB };
+  const res = await handleApi(new Request('https://x.test/api/register', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(reg) }), cenv);
+  assert.equal(res.status, 201);
+  const count = async () => (await d4.query('select count(*) c from sessions'))[0].c;
+  await cleanup(cenv); assert.equal(await count(), 1);
+  await cleanup(cenv, Date.now() + 40 * 24 * 3600e3); assert.equal(await count(), 0); ok('entretien : les sessions expirées sont effacées, pas les autres');
+  d4.close();
 }
 console.log('\nTOUS LES ESSAIS RÉUSSIS :', n);

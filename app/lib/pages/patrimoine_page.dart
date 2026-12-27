@@ -1,3 +1,4 @@
+import '../services/coin_service.dart';
 import '../models/date_text.dart';
 import '../models/loan_terms.dart';
 import '../widgets/loan_dialog.dart';
@@ -31,15 +32,28 @@ class _PatrimoinePageState extends State<PatrimoinePage> {
     _load();
   }
 
+  /// Valeur des cryptomonnaies suivies, comptée dans les actifs.
+  int _coinsCents = 0;
+
   Future<void> _load() async {
     final snapshot = await Finance360Service.load(
       DateTime.now(),
       userId: AppScope.activeUserId,
     );
 
+    var coins = 0;
+    try {
+      final held = await CoinService.load();
+      coins = CoinService.valueCents(
+          held, await CoinService.prices(held.map((c) => c.id)));
+    } catch (_) {
+      // Cours ou liste illisibles : le reste du patrimoine s'affiche.
+    }
+
     if (!mounted) return;
 
     setState(() {
+      _coinsCents = coins;
       _snapshot = snapshot;
       _loading = false;
     });
@@ -132,7 +146,7 @@ class _PatrimoinePageState extends State<PatrimoinePage> {
               final cards = [
                 TenaStatCard(
                   label: 'Actifs',
-                  value: PrivacyService.mask(Money.fromCents(snapshot.assetsCents).format(symbol: true, group: true)),
+                  value: PrivacyService.mask(Money.fromCents(snapshot.assetsCents + _coinsCents).format(symbol: true, group: true)),
                   icon: Icons.savings_outlined,
                   valueColor: TenaColors.success,
                 ),
@@ -144,12 +158,13 @@ class _PatrimoinePageState extends State<PatrimoinePage> {
                 ),
                 TenaStatCard(
                   label: 'Patrimoine net',
-                  value: PrivacyService.mask(Money.fromCents(snapshot.netWorthCents).format(symbol: true, group: true)),
+                  value: PrivacyService.mask(Money.fromCents(snapshot.netWorthCents + _coinsCents).format(symbol: true, group: true)),
                   icon: Icons.balance_rounded,
-                  valueColor: snapshot.netWorthCents >= 0
+                  valueColor: snapshot.netWorthCents + _coinsCents >= 0
                       ? TenaColors.goldLight
                       : TenaColors.danger,
-                  hint: 'Épargne objectifs : '
+                  hint: '${_coinsCents > 0 ? 'Crypto comprise. ' : ''}'
+                      'Épargne objectifs : '
                       '${PrivacyService.mask(Money.fromCents(snapshot.savingsGoalsCents).format(symbol: true))}',
                 ),
               ];

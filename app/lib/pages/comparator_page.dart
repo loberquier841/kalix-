@@ -1,3 +1,4 @@
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
 
 import '../models/money.dart';
@@ -15,6 +16,8 @@ class _ComparatorPageState extends State<ComparatorPage> {
   late final PriceSearch _search = widget.search ?? PriceSearch();
   final _query = TextEditingController();
   String _city = '';
+  String _address = '';
+  (double, double)? _from;
   List<Product>? _products;
   List<PriceOffer>? _offers;
   Product? _selected;
@@ -53,10 +56,17 @@ class _ComparatorPageState extends State<ComparatorPage> {
         _offers = await _search.prices(product.code);
       });
 
+  Future<void> _near() => _run(() async {
+        _from = await _search.locate(_address);
+        if (_from == null) _error = 'Adresse introuvable.';
+      });
+
   @override
   Widget build(BuildContext context) {
-    final offers =
-        _offers == null ? null : PriceSearch.inCity(_offers!, _city);
+    var offers = _offers == null ? null : PriceSearch.inCity(_offers!, _city);
+    if (offers != null && _from != null) {
+      offers = PriceSearch.byDistance(offers, _from!);
+    }
     return Scaffold(
       appBar: AppBar(title: const Text('Comparateur')),
       body: ListView(
@@ -82,6 +92,20 @@ class _ComparatorPageState extends State<ComparatorPage> {
             onChanged: (v) => setState(() => _city = v),
             decoration: const InputDecoration(
                 labelText: 'Ville (facultatif, jamais enregistrée)'),
+          ),
+          TextField(
+            onChanged: (v) {
+              _address = v;
+              if (v.isEmpty) setState(() => _from = null);
+            },
+            onSubmitted: (_) => _near(),
+            decoration: InputDecoration(
+              labelText: 'Trier par distance depuis (adresse, facultatif)',
+              suffixIcon: IconButton(
+                  tooltip: 'Trier par distance',
+                  onPressed: _busy ? null : _near,
+                  icon: const Icon(Icons.near_me_outlined)),
+            ),
           ),
           if (_busy) const LinearProgressIndicator(),
           if (_error != null)
@@ -117,7 +141,16 @@ class _ComparatorPageState extends State<ComparatorPage> {
                     '${Money.fromCents(o.cents).format(symbol: true)}${o.promo ? ' (promotion)' : ''}'),
                 subtitle: Text(
                     '${o.store}${o.city.isEmpty ? '' : ', ${o.city}'} · relevé le '
-                    '${o.date.day}/${o.date.month}/${o.date.year} · Open Prices'),
+                    '${o.date.day}/${o.date.month}/${o.date.year} · Open Prices'
+                    '${o.kmFrom(_from) == null ? '' : ' · à ${o.kmFrom(_from)!.toStringAsFixed(1)} km'}'),
+                trailing: o.map == null
+                    ? null
+                    : IconButton(
+                        tooltip: 'Voir sur la carte',
+                        icon: const Icon(Icons.map_outlined),
+                        onPressed: () => launchUrl(o.map!,
+                            mode: LaunchMode.externalApplication),
+                      ),
               ),
           ],
         ],

@@ -104,7 +104,8 @@ void main() {
           .getBankTransactions(accountId: account.id);
     });
     expect(created, hasLength(1));
-    expect(created.first.amountCents, -3250);
+    // Les dépenses sont positives partout : un montant négatif réduirait le total.
+    expect(created.first.amountCents, 3250);
     expect(created.first.description, 'Supermarché Dupont');
     expect(bankRows.single.linkedTransactionId, created.first.id);
     expect(bankRows.single.status, BankTransactionStatus.reconciled);

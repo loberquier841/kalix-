@@ -1,3 +1,4 @@
+import '../core/platform_info.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -26,6 +27,13 @@ class SystemBridge {
       (!kIsWeb && defaultTargetPlatform == TargetPlatform.macOS);
 
   /// Ouvre le menu de partage avec une copie temporaire du texte.
+  /// iPhone, iPad et Mac : texte lu dans une image par Vision, sur l'appareil.
+  static bool get canReadImages => PlatformInfo.isIOS || PlatformInfo.isMacOS;
+
+  static Future<String> readImage(Uint8List bytes) async => canReadImages
+      ? await channel.invokeMethod<String>('readText', bytes) ?? ''
+      : '';
+
   static Future<bool> shareText(String name, String content) async {
     if (!canShare) return false;
     try {

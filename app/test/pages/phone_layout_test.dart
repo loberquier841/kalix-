@@ -1,3 +1,4 @@
+import 'package:kalix/pages/coins_page.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -27,6 +28,7 @@ import 'package:kalix/pages/backups_page.dart';
 import 'package:kalix/pages/budget_page.dart';
 import 'package:kalix/pages/categories_page.dart';
 import 'package:kalix/pages/goals_page.dart';
+import 'package:kalix/pages/family_page.dart';
 import 'package:kalix/pages/friends_page.dart';
 import 'package:kalix/pages/comparator_page.dart';
 import 'package:kalix/pages/pro_page.dart';
@@ -168,6 +170,8 @@ void main() {
     'pro': () => const ProPage(),
     'voyage': () => const TripsPage(),
     'comparateur': () => const ComparatorPage(),
+    'famille': () => const FamilyPage(),
+    'crypto': () => const CoinsPage(),
     'aide': () => const HelpPage(),
     'confidentialité': () => const LegalPage(slug: 'confidentialite'),
   };

@@ -105,7 +105,7 @@ class _BankTransactionsReviewPageState
     try {
       final transaction = model.Transaction(
         id: DateTime.now().microsecondsSinceEpoch.toString(),
-        amountCents: tx.amountCents,
+        amountCents: tx.absoluteAmountCents,
         category: tx.category.isNotEmpty ? tx.category : 'Non classée',
         description: tx.label,
         date: tx.transactionDate,

@@ -1,3 +1,5 @@
+import 'dart:async';
+import '../services/cloud_session_store.dart';
 import '../ui/user_error.dart';
 import '../ui/sensitive_clipboard.dart';
 import '../ui/confirm_identity.dart';
@@ -32,7 +34,8 @@ class CloudAccountPage extends StatefulWidget {
   static KalixCloudService? _shared;
   static KalixCloudService get service =>
       _shared ??= KalixCloudService(baseUrl: CloudServerSettings.resolvedUrl(
-          PlatformInfo.isWeb ? Uri.base.origin : ''));
+          PlatformInfo.isWeb ? Uri.base.origin : ''))
+        ..onSession = (session) => unawaited(CloudSessionStore.save(session));
 
   /// Réinitialise le service après un changement d'adresse de serveur.
   static void resetService() => _shared = null;

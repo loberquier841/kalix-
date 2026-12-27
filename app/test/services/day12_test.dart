@@ -96,4 +96,17 @@ void main() {
     expect(budgetCap(40, {'a': 10}), 40);
     await a.setBudgetMode('detail');
   });
+
+  test('distance à vol d’oiseau et tri', () {
+    final date = DateTime(2026);
+    final offers = [
+      PriceOffer(100, 'Marseille', '', date, lat: 43.2965, lon: 5.3698),
+      PriceOffer(200, 'Sans position', '', date),
+      PriceOffer(300, 'Lyon', '', date, lat: 45.758, lon: 4.835),
+    ];
+    const paris = (48.8566, 2.3522);
+    expect(offers[2].kmFrom(paris), closeTo(392, 5));
+    expect(PriceSearch.byDistance(offers, paris).map((o) => o.store),
+        ['Lyon', 'Marseille', 'Sans position']);
+  });
 }

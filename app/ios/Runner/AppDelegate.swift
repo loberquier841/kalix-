@@ -1,6 +1,7 @@
 import Flutter
 import UIKit
 import UserNotifications
+import Vision
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -21,6 +22,18 @@ import UserNotifications
       case "share":
         let args = call.arguments as? [String: Any]
         result(self?.share(args?["name"] as? String, args?["content"] as? String) ?? false)
+      case "readText":
+        guard let data = (call.arguments as? FlutterStandardTypedData)?.data else {
+          return result("")
+        }
+        DispatchQueue.global(qos: .userInitiated).async {
+          let request = VNRecognizeTextRequest()
+          request.recognitionLanguages = ["fr-FR", "en-US"]
+          try? VNImageRequestHandler(data: data, options: [:]).perform([request])
+          let text = (request.results ?? [])
+            .compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
+          DispatchQueue.main.async { result(text) }
+        }
       case "askNotifications":
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { ok, _ in
           DispatchQueue.main.async { result(ok) }

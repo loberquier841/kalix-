@@ -10,6 +10,11 @@ L'historique local et la branche `main` ne contiennent plus `cf.json`, mais GitH
 - APK signé avec la clé de test : une version signée autrement ne s'installera pas par-dessus.
 - La page de téléchargement (`installer/download_page.sh`) n'est pas en ligne ; l'APK et le DMG dépassent la taille autorisée par fichier chez Cloudflare Workers.
 
+## P1 — Automatisation (2026-12-27)
+- `.github/workflows/publier.yml` n'est pas sur GitHub : il manque le droit `workflow` (`gh auth refresh -h github.com -s workflow`). Jamais exécuté.
+- Secrets à poser une fois : `CLOUDFLARE_API_TOKEN`, `ANDROID_KEYSTORE_B64`, `ANDROID_KEY_PROPERTIES`.
+- Banque automatique : seul le premier compte d'une banque est importé, et seulement pour le profil principal ; l'actualisation a lieu à l'ouverture de l'application, pas quand elle est fermée.
+
 ## P1 — Banque (2026-12-27)
 - Le relais Bridge du serveur (`deploy/web-worker/src/bank.js`) n'a jamais parlé au vrai Bridge. « Déconnecter » n'efface pas l'accord côté Bridge, et supprimer son compte KALIX n'y efface pas l'utilisateur.
 - Le parcours complet avec une vraie banque (Bridge, bac à sable) n'a jamais été fait : identifiants requis.

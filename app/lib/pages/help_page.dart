@@ -58,6 +58,7 @@ class HelpPage extends StatelessWidget {
                       : 'Rapport copié.')));
             },
           ),
+          const _ErrorSendSwitch(),
           const Divider(),
           for (final doc in legalDocuments)
             ListTile(
@@ -97,4 +98,34 @@ class LegalPage extends StatelessWidget {
       ),
     );
   }
+}
+
+class _ErrorSendSwitch extends StatefulWidget {
+  const _ErrorSendSwitch();
+
+  @override
+  State<_ErrorSendSwitch> createState() => _ErrorSendSwitchState();
+}
+
+class _ErrorSendSwitchState extends State<_ErrorSendSwitch> {
+  bool _on = false;
+
+  @override
+  void initState() {
+    super.initState();
+    ErrorLog.sendAllowed.then((v) {
+      if (mounted) setState(() => _on = v);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => SwitchListTile.adaptive(
+        title: const Text('Envoyer les rapports d’erreurs automatiquement'),
+        subtitle: const Text('Anonyme : type d’erreur et lignes de code.'),
+        value: _on,
+        onChanged: (v) async {
+          await ErrorLog.setSendAllowed(v);
+          if (mounted) setState(() => _on = v);
+        },
+      );
 }

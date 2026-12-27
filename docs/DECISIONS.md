@@ -139,3 +139,12 @@ Priorité confirmée par ce document et déjà suivie sans qu'il soit nécessair
 | DEC-046 | Conflits : la version la plus récente gagne toujours, et le nombre de transactions modifiées des deux côtés est affiché et journalisé. Les horloges sont bornées à 5 min d'écart par le protocole. |
 | DEC-047 | Découverte : diffusion UDP (port 47654) authentifiée par le code de liaison, plutôt que mDNS. |
 | DEC-048 | Envoi incrémental pour les transactions seulement ; les autres rubriques, petites, sont renvoyées en entier. |
+
+## 2026-12-27 — décisions demandées par Loïs (« comme les concurrents », « automatisé »)
+
+- DEC-040 revue : le menu « Famille » revient, avec un vrai partage chiffré (cahier Jour 12).
+- La session du compte est gardée sur l'appareil, chiffrée avec la clé locale ; « Se déconnecter » l'efface.
+- Les opérations bancaires sont ajoutées sans validation ; une saisie manuelle identique est rapprochée.
+- Une invitation famille contient un secret que le serveur ne voit pas ; l'administrateur n'a rien à confirmer.
+- « La crypto » comprise comme les cryptomonnaies : suivi seulement, ni achat ni vente.
+

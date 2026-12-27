@@ -162,7 +162,10 @@ class BankSessionInfo {
       sessionId: '${json['sessionId'] ?? ''}',
       requisitionId: '${json['requisitionId'] ?? ''}',
       link: json['link'] as String?,
-      status: '${json['rawStatus'] ?? json['status'] ?? 'CR'}'.toUpperCase(),
+      // « linked » est le mot du connecteur Bridge pour « LN ».
+      status: '${json['rawStatus'] ?? json['status'] ?? 'CR'}'
+          .toUpperCase()
+          .replaceFirst('LINKED', 'LN'),
       accounts: (json['accounts'] as List?)
               ?.map((e) => '$e')
               .where((e) => e.isNotEmpty)

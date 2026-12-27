@@ -6,6 +6,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:http/http.dart' as http;
 
@@ -17,8 +18,26 @@ class PriceOffer {
   final String city;
   final DateTime date;
   final bool promo;
-  const PriceOffer(
-      this.cents, this.store, this.city, this.date, {this.promo = false});
+  final double? lat, lon;
+  const PriceOffer(this.cents, this.store, this.city, this.date,
+      {this.promo = false, this.lat, this.lon});
+
+  /// Distance à vol d'oiseau, en kilomètres.
+  double? kmFrom((double, double)? from) {
+    if (from == null || lat == null || lon == null) return null;
+    const rad = math.pi / 180;
+    final dLat = (lat! - from.$1) * rad, dLon = (lon! - from.$2) * rad;
+    final a = math.pow(math.sin(dLat / 2), 2) +
+        math.cos(from.$1 * rad) *
+            math.cos(lat! * rad) *
+            math.pow(math.sin(dLon / 2), 2);
+    return 12742 * math.asin(math.sqrt(a));
+  }
+
+  Uri? get map => lat == null || lon == null
+      ? null
+      : Uri.https('www.openstreetmap.org', '/', {'mlat': '$lat', 'mlon': '$lon'})
+          .replace(fragment: 'map=17/$lat/$lon');
 }
 
 class PriceSearchException implements Exception {
@@ -102,10 +121,29 @@ class PriceSearch {
       if (!seen.add('${location['id'] ?? store}')) continue;
       out.add(PriceOffer((price * 100).round(), store,
           '${location['osm_address_city'] ?? ''}', date,
-          promo: item['price_is_discounted'] == true));
+          promo: item['price_is_discounted'] == true,
+          lat: (location['osm_lat'] as num?)?.toDouble(),
+          lon: (location['osm_lon'] as num?)?.toDouble()));
     }
     return out..sort((a, b) => a.cents.compareTo(b.cents));
   }
+
+  /// Position d'une adresse ou d'une ville, par le géocodeur public français.
+  Future<(double, double)?> locate(String address) async {
+    if (address.trim().length < 3) return null;
+    final json = await _get(Uri.https('data.geopf.fr', '/geocodage/search',
+        {'q': address.trim(), 'limit': '1'}));
+    final features = json['features'] as List? ?? const [];
+    if (features.isEmpty) return null;
+    final c = features.first['geometry']['coordinates'] as List;
+    return ((c[1] as num).toDouble(), (c[0] as num).toDouble());
+  }
+
+  /// Les plus proches d'abord ; les magasins sans position à la fin.
+  static List<PriceOffer> byDistance(
+          List<PriceOffer> offers, (double, double) from) =>
+      [...offers]..sort((a, b) => (a.kmFrom(from) ?? double.infinity)
+          .compareTo(b.kmFrom(from) ?? double.infinity));
 
   static List<PriceOffer> inCity(List<PriceOffer> offers, String city) {
     final c = city.trim().toLowerCase();

@@ -2,6 +2,17 @@
 
 Format : date — description. Les versions publiées seront ajoutées avec leur numéro.
 
+## 2026-12-27 — famille, banque automatique, crypto
+
+- Partage famille chiffré (rôles, plafond enfant, retrait avec changement de clé) ; l'application de l'administrateur accepte seule les invités.
+- Banque : opérations importées, rapprochées et ajoutées toutes seules ; « linked » reconnu comme connecté (la connexion restait « en attente »).
+- On reste connecté d'un lancement à l'autre (session chiffrée sur l'appareil).
+- Cryptomonnaies : suivi avec cours en euros automatiques, comptés dans le patrimoine.
+- Photo de facture lue sur iPhone et Mac ; envoi automatique des rapports d’erreurs, à activer.
+- Corrigé : une dépense importée de la banque était enregistrée en négatif et réduisait le total des dépenses.
+- Magasins triés par distance, carte, proposition de comparer avant un achat.
+- Automatique : entretien nocturne du serveur, annonce des nouvelles versions, construction et publication par GitHub (à activer).
+
 ## 2026-12-27 — banque via le serveur, comparateur, modes de budget
 
 - Banque : le serveur KALIX relaie Bridge ; on choisit sa banque, sans adresse à régler. Inactif tant que le serveur et les identifiants Bridge ne sont pas en place ; jamais essayé avec le vrai Bridge.

@@ -31,6 +31,26 @@ class ErrorLog {
     }
   }
 
+  static const _sendKey = 'kalix_error_send';
+  static const _sentKey = 'kalix_error_sent';
+
+  static Future<bool> get sendAllowed async =>
+      (await SharedPreferences.getInstance()).getBool(_sendKey) ?? false;
+
+  static Future<void> setSendAllowed(bool value) async =>
+      (await SharedPreferences.getInstance()).setBool(_sendKey, value);
+
+  /// Envoie la dernière erreur pas encore partie, sans compte ni adresse.
+  static Future<void> sendIfAllowed(
+      Future<void> Function(String text) send) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!(prefs.getBool(_sendKey) ?? false)) return;
+    final last = prefs.getStringList(_key)?.firstOrNull;
+    if (last == null || last == prefs.getString(_sentKey)) return;
+    await send('plantage ${last.length > 1900 ? last.substring(0, 1900) : last}');
+    await prefs.setString(_sentKey, last);
+  }
+
   static Future<String> report() async {
     final prefs = await SharedPreferences.getInstance();
     return (prefs.getStringList(_key) ?? const []).join('\n\n');

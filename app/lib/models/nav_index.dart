@@ -29,6 +29,8 @@ const navTitles = [
   'Entre amis',
   'Voyage',
   'Pro',
+  'Famille',
+  'Crypto',
 ];
 
 int navIndex(String title) => navTitles.indexOf(title);

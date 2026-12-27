@@ -1,6 +1,7 @@
 import Cocoa
 import FlutterMacOS
 import UserNotifications
+import Vision
 
 class MainFlutterWindow: NSWindow {
   private var flutterChannel: FlutterMethodChannel?
@@ -27,6 +28,18 @@ class MainFlutterWindow: NSWindow {
       name: "kalix/systeme", binaryMessenger: flutterViewController.engine.binaryMessenger)
     system.setMethodCallHandler { call, result in
       switch call.method {
+      case "readText":
+        guard let data = (call.arguments as? FlutterStandardTypedData)?.data else {
+          return result("")
+        }
+        DispatchQueue.global(qos: .userInitiated).async {
+          let request = VNRecognizeTextRequest()
+          request.recognitionLanguages = ["fr-FR", "en-US"]
+          try? VNImageRequestHandler(data: data, options: [:]).perform([request])
+          let text = (request.results ?? [])
+            .compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
+          DispatchQueue.main.async { result(text) }
+        }
       case "askNotifications":
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { ok, _ in
           DispatchQueue.main.async { result(ok) }

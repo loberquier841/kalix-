@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Recherche d'une version plus récente, uniquement quand la personne le
 /// demande. Rien n'est téléchargé ni installé.
@@ -33,6 +34,29 @@ class UpdateCheck {
       if (client == null) c.close();
     }
   }
+
+  static const _dayKey = 'kalix_update_checked';
+
+  /// Une fois par jour, sans rien demander : la version plus récente, sinon null.
+  static Future<String?> daily(String current,
+      {http.Client? client, DateTime? now}) async {
+    final prefs = await SharedPreferences.getInstance();
+    final today = (now ?? DateTime.now()).toIso8601String().substring(0, 10);
+    if (prefs.getString(_dayKey) == today) return null;
+    final answer = await run(current, client: client);
+    const start = 'La version ', end = ' est disponible.';
+    final found = answer.startsWith(start) && answer.endsWith(end);
+    // Hors ligne : nouvel essai à la prochaine ouverture.
+    if (found || answer == 'KALIX est à jour.') {
+      await prefs.setString(_dayKey, today);
+    }
+    return found
+        ? answer.substring(start.length, answer.length - end.length)
+        : null;
+  }
+
+  static final Uri releases =
+      Uri.parse('https://github.com/loberquier841/kalix-/releases/latest');
 
   static bool isNewer(String remote, String current) {
     List<int> parts(String v) => v

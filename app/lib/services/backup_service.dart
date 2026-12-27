@@ -18,6 +18,7 @@ library;
 /// Couverture réelle déclarée (pas d'élément prétendu sauvegardé s'il n'est pas
 /// intégré). L'utilisateur choisit la destination (chemin) — appareil/USB/disque.
 
+import 'coin_service.dart';
 import '../models/wallet_card.dart';
 import 'wallet_service.dart';
 import 'dart:convert';
@@ -137,6 +138,11 @@ class BackupService {
     if (trips.isNotEmpty) {
       preferences['kalix_trips'] =
           jsonEncode([for (final t in trips) t.toJson()]);
+    }
+    final coins = await CoinService.load(userId: userId);
+    if (coins.isNotEmpty) {
+      preferences['kalix_coins'] =
+          jsonEncode([for (final c in coins) c.toJson()]);
     }
     final documents = await DocumentService.exportForBackup(userId: userId);
     final accounts = await _collectAccounts(userId: userId);
@@ -1491,6 +1497,16 @@ class BackupService {
         ...current,
         for (final j in trips)
           if (!names.contains(j['name'])) Trip.fromJson(j)
+      ], userId: userId);
+    }
+    final coins = read('kalix_coins');
+    if (coins.isNotEmpty) {
+      final current = await CoinService.load(userId: userId);
+      final ids = {for (final c in current) c.id};
+      await CoinService.save([
+        ...current,
+        for (final j in coins)
+          if (!ids.contains(j['id'])) Coin.fromJson(j)
       ], userId: userId);
     }
   }

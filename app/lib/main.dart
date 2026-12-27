@@ -1,4 +1,11 @@
+import 'pages/coins_page.dart';
+import 'app_info.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'services/update_check.dart';
+import 'services/cloud_session_store.dart';
+import 'services/banking/bank_auto_sync.dart';
 import 'dart:ui' show PlatformDispatcher;
+import 'pages/family_page.dart';
 import 'pages/comparator_page.dart';
 import 'services/error_log.dart';
 import 'pages/trips_page.dart';
@@ -789,8 +796,45 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
       );
       await AutopilotService.runIfEnabled(userId: AppScope.activeUserId);
     } catch (_) {}
+    unawaited(_syncBank());
+    unawaited(_announceUpdate());
+    unawaited(ErrorLog.sendIfAllowed((text) =>
+            CloudAccountPage.service.sendFeedback('bug', text))
+        .catchError((_) {}));
     unawaited(_announceAlerts());
     unawaited(_autoBackup());
+  }
+
+  Future<void> _announceUpdate() async {
+    // Le web est toujours à jour.
+    if (PlatformInfo.isWeb) return;
+    try {
+      final version = await UpdateCheck.daily(tenaAppVersion);
+      if (version == null || !mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        persist: false,
+        duration: const Duration(seconds: 15),
+        content: Text('KALIX $version est disponible.'),
+        action: SnackBarAction(
+          label: 'Télécharger',
+          onPressed: () => unawaited(
+              launchUrl(UpdateCheck.releases,
+              mode: LaunchMode.externalApplication)),
+        ),
+      ));
+    } catch (_) {}
+  }
+
+  /// La banque se met à jour à l'ouverture, sans rien demander.
+  Future<void> _syncBank() async {
+    try {
+      await CloudSessionStore.restore(CloudAccountPage.service);
+      if (await BankAutoSync.runIfDue(CloudAccountPage.service) > 0) {
+        _onSyncedData();
+      }
+    } catch (_) {
+      // Hors ligne : nouvel essai à la prochaine ouverture.
+    }
   }
 
   Future<void> _autoBackup() async {
@@ -980,6 +1024,16 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
       title: 'Pro',
       icon: Icons.work_outline,
       activeIcon: Icons.work,
+    ),
+    const TenaNavItem(
+      title: 'Famille',
+      icon: Icons.family_restroom_outlined,
+      activeIcon: Icons.family_restroom,
+    ),
+    const TenaNavItem(
+      title: 'Crypto',
+      icon: Icons.currency_bitcoin,
+      activeIcon: Icons.currency_bitcoin,
     ),
   ];
 
@@ -1610,6 +1664,12 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
     }
     if (page.title == 'Comptes') {
       return const BankingPage();
+    }
+    if (page.title == 'Crypto') {
+      return const CoinsPage();
+    }
+    if (page.title == 'Famille') {
+      return const FamilyPage();
     }
     if (page.title == 'Entre amis') {
       return const FriendsPage();

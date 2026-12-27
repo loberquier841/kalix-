@@ -90,7 +90,15 @@ class KalixCloudService {
   final String baseUrl;
   final int iterations;
   final http.Client _http;
-  CloudSession? session;
+  CloudSession? _session;
+  CloudSession? get session => _session;
+  set session(CloudSession? value) {
+    _session = value;
+    onSession?.call(value);
+  }
+
+  /// Prévenu à chaque connexion et déconnexion.
+  void Function(CloudSession?)? onSession;
 
   /// Le serveur propose-t-il l'oubli par e-mail ? Connu après [status].
   bool emailResetOffered = false;

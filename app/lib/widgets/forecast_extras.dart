@@ -1,3 +1,4 @@
+import 'score_curve.dart';
 import 'package:flutter/material.dart';
 
 import '../models/finance_entry.dart';
@@ -218,6 +219,7 @@ class _ForecastExtrasState extends State<ForecastExtras> {
                       child: Text(a),
                     ),
                   if (_history.length > 1) ...[
+                    ScoreCurve(history: _history),
                     const SizedBox(height: 12),
                     const Text('Évolution',
                         style: TextStyle(fontWeight: FontWeight.w700)),

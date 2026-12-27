@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_info.dart';
 import '../legal_texts.dart';
+import '../services/error_log.dart';
 import 'scam_help_page.dart';
 
 /// Aide, contact et textes légaux.
@@ -37,6 +39,24 @@ class HelpPage extends StatelessWidget {
             subtitle: const Text('Repérer une arnaque'),
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => const ScamHelpPage())),
+          ),
+          ListTile(
+            leading: const Icon(Icons.bug_report_outlined),
+            title: const Text('Copier le rapport d’erreurs'),
+            subtitle: const Text(
+                'Gardé sur cet appareil, jamais envoyé tout seul. Il ne '
+                'contient ni montant ni nom.'),
+            onTap: () async {
+              final messenger = ScaffoldMessenger.of(context);
+              final report = await ErrorLog.report();
+              if (report.isNotEmpty) {
+                await Clipboard.setData(ClipboardData(text: report));
+              }
+              messenger.showSnackBar(SnackBar(
+                  content: Text(report.isEmpty
+                      ? 'Aucune erreur enregistrée.'
+                      : 'Rapport copié.')));
+            },
           ),
           const Divider(),
           for (final doc in legalDocuments)

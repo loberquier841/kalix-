@@ -1,6 +1,7 @@
 {
   // KALIX Web — application Flutter Web servie par un Worker Cloudflare (ressources statiques + entêtes de sécurité).
-  "name": "kalix-web",
+  // Même nom que l'adresse par défaut de l'application (kalix-app.….workers.dev).
+  "name": "kalix-app",
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
   "assets": {

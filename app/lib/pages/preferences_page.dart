@@ -1,3 +1,6 @@
+import '../core/platform_info.dart';
+import '../services/balance_widget.dart';
+import '../widgets/budget_modes.dart';
 import 'help_page.dart';
 import 'package:flutter/material.dart';
 
@@ -106,6 +109,11 @@ class _PreferencesPageState extends State<PreferencesPage> {
               ),
             ],
           ),
+          if (PlatformInfo.isAndroid) const BalanceWidgetSwitch(),
+          const ListTile(title: Text('Façon de suivre mon budget')),
+          const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: BudgetModeSelector()),
           ExpansionTile(
             title: const Text('Modules du menu'),
             subtitle: const Text('Désactiver ne supprime aucune donnée.'),
@@ -169,4 +177,37 @@ class _PreferencesPageState extends State<PreferencesPage> {
       ),
     );
   }
+}
+
+/// Android : montrer le total sur le widget « solde ». Désactivé par défaut.
+class BalanceWidgetSwitch extends StatefulWidget {
+  const BalanceWidgetSwitch({super.key});
+
+  @override
+  State<BalanceWidgetSwitch> createState() => _BalanceWidgetSwitchState();
+}
+
+class _BalanceWidgetSwitchState extends State<BalanceWidgetSwitch> {
+  bool _on = false;
+
+  @override
+  void initState() {
+    super.initState();
+    BalanceWidget.enabled.then((v) {
+      if (mounted) setState(() => _on = v);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => SwitchListTile.adaptive(
+        title: const Text('Solde sur le widget'),
+        subtitle: const Text(
+            'Visible par toute personne qui voit ton écran d’accueil. Mis à '
+            'jour quand l’application calcule tes alertes.'),
+        value: _on,
+        onChanged: (v) async {
+          await BalanceWidget.setEnabled(v);
+          if (mounted) setState(() => _on = v);
+        },
+      );
 }

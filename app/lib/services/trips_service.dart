@@ -12,7 +12,9 @@ class Trip {
   final String name;
   final int budgetCents;
   final DateTime end;
-  const Trip(this.name, this.budgetCents, this.end);
+  /// Devise du voyage ; le budget reste enregistré en euros, au taux connu.
+  final String currency;
+  const Trip(this.name, this.budgetCents, this.end, {this.currency = 'EUR'});
 
   int spent(List<Transaction> transactions) {
     final tag = name.trim().toLowerCase();
@@ -34,11 +36,16 @@ class Trip {
     return days <= 0 || left <= 0 ? 0 : left ~/ days;
   }
 
-  Map<String, dynamic> toJson() =>
-      {'name': name, 'budgetCents': budgetCents, 'end': end.toIso8601String()};
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'budgetCents': budgetCents,
+        'end': end.toIso8601String(),
+        'currency': currency,
+      };
 
   factory Trip.fromJson(Map<String, dynamic> j) => Trip(j['name'] as String,
-      (j['budgetCents'] as num).toInt(), DateTime.parse(j['end'] as String));
+      (j['budgetCents'] as num).toInt(), DateTime.parse(j['end'] as String),
+      currency: j['currency'] as String? ?? 'EUR');
 }
 
 class TripsService {

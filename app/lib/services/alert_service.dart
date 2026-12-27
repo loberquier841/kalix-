@@ -1,3 +1,4 @@
+import 'balance_widget.dart';
 import 'budget_service.dart';
 import '../models/transaction.dart';
 import 'database_service.dart';
@@ -84,6 +85,12 @@ class AlertService {
               rules: await DatabaseService.instance
                   .getRecurringTransactions(userId: userId),
               now: now);
+
+      await BalanceWidget.update(balances.isEmpty
+          ? null
+          : balances
+              .where((b) => !b.account.isDebt)
+              .fold<int>(0, (sum, b) => sum + b.balanceCents));
 
       final outlook = balances.isEmpty
           ? const <BudgetNotification>[]

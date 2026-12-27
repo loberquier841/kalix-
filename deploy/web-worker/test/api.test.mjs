@@ -116,4 +116,35 @@ r = await k('POST', '/api/login', { email: 'zoe@exemple.fr', authKey: B('Z') });
   assert.equal(alerts.length, 1); assert.deepEqual(alerts[0].to, ['chef@exemple.fr']); assert.match(alerts[0].text, /2400 .* 3000/); ok('alerte à 80 % du palier d’e-mails');
 }
 d1.close();
+// ── Banque (Bridge simulé) ──
+{
+  const d2 = await makeD1(), sent = [];
+  const reply = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json' } });
+  const owners = {};
+  const fake = async (url, o) => {
+    const u = new URL(url), body = o.body ? JSON.parse(o.body) : null, who = (o.headers.Authorization || '').slice(7);
+    sent.push({ url: u.href, headers: o.headers, body });
+    if (u.pathname.endsWith('/users')) return reply({}, 201);
+    if (u.pathname.endsWith('/token')) return reply({ access_token: body.external_user_id });
+    if (u.pathname.endsWith('/connect-sessions')) return reply({ url: 'https://connect.bridgeapi.io/s/abc' }, 201);
+    owners[who] ||= Object.keys(owners).length + 1;
+    if (u.pathname.endsWith('/accounts')) return reply({ resources: [{ id: owners[who], name: 'Compte', balance: 12.34, currency_code: 'EUR' }], pagination: {} });
+    return reply({ resources: [{ id: 7, amount: -5.5, booking_date: '2026-12-01', clean_description: 'Boulangerie' }, { id: 8, amount: 1, deleted: true }], pagination: { next_uri: 'https://ailleurs.example/vol' } });
+  };
+  const benv = { DB: d2.DB, BRIDGE_CLIENT_ID: 'cid', BRIDGE_CLIENT_SECRET: 'csecret', BRIDGE_FETCH: fake };
+  const bc = async (method, path, body, token, ip, e = benv) => {
+    const res = await handleApi(new Request('https://x.test' + path, { method, headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip || '7.7.7.7', ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: body ? JSON.stringify(body) : undefined }), e);
+    return { s: res.status, j: await res.json() };
+  };
+  const ana = (await bc('POST', '/api/register', { ...reg, email: 'ana@exemple.fr' }, null, '7.1.1.1')).j.token;
+  const bo = (await bc('POST', '/api/register', { ...reg, email: 'bo@exemple.fr' }, null, '7.2.2.2')).j.token;
+  let b = await bc('GET', '/api/bank/health'); assert.equal(b.s, 401); ok('banque : refusée sans compte KALIX');
+  b = await bc('GET', '/api/bank/health', null, ana, null, { DB: d2.DB }); assert.equal(b.s, 503); assert.equal(b.j.error.summary, 'banque_non_activee'); ok('banque : sans identifiants Bridge, annoncée comme non activée');
+  b = await bc('POST', '/api/bank/sessions', { institutionId: 'x' }, ana); assert.equal(b.s, 201); const sid = b.j.sessionId; assert.ok(b.j.link.startsWith('https://')); assert.ok(!sent.some((x) => JSON.stringify(x.body || '').includes('ana@exemple.fr'))); ok('banque : page officielle ouverte, adresse de la personne non transmise');
+  b = await bc('GET', '/api/bank/sessions/' + sid, null, ana); assert.equal(b.j.status, 'linked'); const acc = b.j.accounts[0];
+  b = await bc('GET', '/api/bank/sessions/' + sid, null, bo); assert.equal(b.s, 404); b = await bc('GET', `/api/bank/accounts/${acc}/details`, null, bo); assert.equal(b.s, 404); ok('banque : impossible de lire les comptes d’un autre');
+  b = await bc('GET', `/api/bank/accounts/${acc}/balances`, null, ana); assert.equal(b.j.balances[0].amount, 1234);
+  b = await bc('GET', `/api/bank/accounts/${acc}/transactions?date_from=2026-12-01&date_to=x`, null, ana); assert.deepEqual(b.j.transactions.map((t) => [t.amount, t.label]), [[-550, 'Boulangerie']]); assert.ok(sent.every((x) => x.url.startsWith('https://api.bridgeapi.io/'))); assert.ok(!JSON.stringify(b.j).includes('csecret')); ok('banque : soldes et opérations en centimes, secrets gardés par le serveur');
+  d2.close();
+}
 console.log('\nTOUS LES ESSAIS RÉUSSIS :', n);

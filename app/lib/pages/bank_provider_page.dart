@@ -9,12 +9,15 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../services/banking/bank_types.dart';
 import '../services/banking/remote_bank_service.dart';
 import '../theme/tena_theme.dart';
 import '../ui/user_error.dart';
+import '../services/banking/kalix_bank.dart';
 import 'banking_page.dart';
+import 'cloud_account_page.dart';
 import 'import_csv_page.dart';
 
 /// Noms affichés pour chercher sa banque. La liste réellement connectable
@@ -35,7 +38,7 @@ class BankProviderPage extends StatefulWidget {
 
 class _BankProviderPageState extends State<BankProviderPage> {
   final _url = TextEditingController();
-  bool _ready = false;
+  BankAvailability? _state;
   bool _loading = false;
   String? _message;
   String _search = '';
@@ -55,11 +58,9 @@ class _BankProviderPageState extends State<BankProviderPage> {
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
     final url = BankConnectorSettings(prefs).baseUrl ?? '';
-    if (!mounted) return;
-    setState(() {
-      _url.text = url;
-      _ready = url.isNotEmpty;
-    });
+    if (mounted) setState(() => _url.text = url);
+    final state = await KalixBank.availability(CloudAccountPage.service);
+    if (mounted) setState(() => _state = state);
   }
 
   Future<void> _save() async {
@@ -73,7 +74,7 @@ class _BankProviderPageState extends State<BankProviderPage> {
       await service.checkHealth();
       if (!mounted) return;
       setState(() {
-        _ready = true;
+        _state = BankAvailability.ready;
         _message = 'Le service bancaire répond.';
       });
     } on RemoteBankServiceException catch (e) {
@@ -87,41 +88,93 @@ class _BankProviderPageState extends State<BankProviderPage> {
     }
   }
 
-  Future<void> _pick(String bank) async {
-    if (_ready) {
-      await Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const BankingPage()));
-      return;
-    }
-    final import = await showModalBottomSheet<bool>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(TenaSpacing.lg),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(bank, style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: TenaSpacing.sm),
-              const Text(
-                  'La connexion directe n’est pas encore activée. Télécharge '
-                  'un relevé sur le site de ta banque, puis importe-le ici.'),
-              const SizedBox(height: TenaSpacing.lg),
-              FilledButton.icon(
-                onPressed: () => Navigator.of(context).pop(true),
-                icon: const Icon(Icons.upload_file_rounded),
-                label: const Text('Importer un relevé'),
-              ),
-            ],
+  Future<void> _open(Widget page) => Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => page));
+
+  /// Feuille d'une banque : renvoie vrai pour l'action principale.
+  Future<bool?> _sheet(String bank, String text, String action,
+          {bool offerImport = false}) =>
+      showModalBottomSheet<bool>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (context) => SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(TenaSpacing.lg),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(bank, style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: TenaSpacing.sm),
+                Text(text),
+                const SizedBox(height: TenaSpacing.lg),
+                FilledButton(
+                    onPressed: () => Navigator.of(context).pop(true),
+                    child: Text(action)),
+                if (offerImport)
+                  TextButton(
+                      onPressed: () => Navigator.of(context).pop(false),
+                      child: const Text('Importer un relevé à la place')),
+              ],
+            ),
           ),
         ),
-      ),
-    );
-    if (import == true && mounted) {
-      await Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const ImportCsvPage()));
+      );
+
+  Future<void> _pick(String bank) async {
+    final state =
+        _state ?? await KalixBank.availability(CloudAccountPage.service);
+    if (!mounted) return;
+    switch (state) {
+      case BankAvailability.needsAccount:
+        final go = await _sheet(
+            bank,
+            'Connecte-toi d’abord à ton compte KALIX : c’est lui qui protège '
+                'ta connexion bancaire.',
+            'Me connecter',
+            offerImport: true);
+        if (!mounted || go == null) return;
+        await _open(go ? const CloudAccountPage() : const ImportCsvPage());
+        if (mounted) await _load();
+      case BankAvailability.notActivated:
+        final import = await _sheet(
+            bank,
+            'La connexion directe n’est pas encore activée. Télécharge un '
+                'relevé sur le site de ta banque, puis importe-le ici.',
+            'Importer un relevé');
+        if (import == true && mounted) await _open(const ImportCsvPage());
+      case BankAvailability.ready:
+        await _connect(bank);
+    }
+  }
+
+  Future<void> _connect(String bank) async {
+    final ok = await _sheet(
+        bank,
+        'La page officielle de connexion va s’ouvrir : tu y choisis ta banque '
+            'et tu t’identifies chez elle. KALIX lit les comptes, soldes et '
+            'opérations. Aucun paiement ni virement n’est possible.',
+        'Continuer');
+    if (ok != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    RemoteBankService? service;
+    try {
+      service = await KalixBank.service(CloudAccountPage.service);
+      final connection = await service.beginSession(institutionId: bank);
+      final link = Uri.tryParse('${connection.settings['link']}');
+      if (link == null || link.scheme != 'https') {
+        throw const BankConnectorException(
+            'CONNECTOR_INVALID_RESPONSE', 'Lien de connexion invalide.');
+      }
+      await launchUrl(link, mode: LaunchMode.externalApplication);
+      if (mounted) await _open(const BankingPage());
+    } on BankConnectorException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(userError(e))));
+    } finally {
+      service?.dispose();
     }
   }
 
@@ -151,8 +204,14 @@ class _BankProviderPageState extends State<BankProviderPage> {
             ),
           ),
           const SizedBox(height: TenaSpacing.sm),
-          if (!_ready)
+          if (_state == BankAvailability.notActivated)
             const Text('La connexion directe n’est pas encore activée.'),
+          if (_state == BankAvailability.ready)
+            TextButton.icon(
+              onPressed: () => _open(const BankingPage()),
+              icon: const Icon(Icons.account_balance_wallet_outlined),
+              label: const Text('Voir mes comptes connectés'),
+            ),
           for (final bank in found)
             ListTile(
               leading: CircleAvatar(child: Text(bank[0])),

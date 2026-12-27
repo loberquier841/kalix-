@@ -28,6 +28,7 @@ import 'package:kalix/pages/budget_page.dart';
 import 'package:kalix/pages/categories_page.dart';
 import 'package:kalix/pages/goals_page.dart';
 import 'package:kalix/pages/friends_page.dart';
+import 'package:kalix/pages/comparator_page.dart';
 import 'package:kalix/pages/pro_page.dart';
 import 'package:kalix/pages/trips_page.dart';
 import 'package:kalix/pages/help_page.dart';
@@ -166,6 +167,7 @@ void main() {
     'entre amis': () => const FriendsPage(),
     'pro': () => const ProPage(),
     'voyage': () => const TripsPage(),
+    'comparateur': () => const ComparatorPage(),
     'aide': () => const HelpPage(),
     'confidentialité': () => const LegalPage(slug: 'confidentialite'),
   };

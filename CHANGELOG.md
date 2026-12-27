@@ -2,6 +2,13 @@
 
 Format : date — description. Les versions publiées seront ajoutées avec leur numéro.
 
+## 2026-12-27 — banque via le serveur, comparateur, modes de budget
+
+- Banque : le serveur KALIX relaie Bridge ; on choisit sa banque, sans adresse à régler. Inactif tant que le serveur et les identifiants Bridge ne sont pas en place ; jamais essayé avec le vrai Bridge.
+- Comparateur de prix (Open Food Facts, Open Prices), filtrable par ville. Couverture partielle.
+- Import d’une facture PDF (texte seulement) et widget Android du solde, désactivé par défaut.
+- Trois modes de budget, voyages en devise étrangère, courbe de la note, cashback utilisé, rapport d'erreurs local.
+
 ## 2026-12-27 — modules au choix, banque, entre amis, pro
 
 - Tous les modules (sauf accueil, opérations et réglages) se retirent du menu, des raccourcis et de la barre du bas, depuis le questionnaire ou Préférences.

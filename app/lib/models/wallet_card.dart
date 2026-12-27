@@ -30,9 +30,12 @@ class WalletCard {
 
   /// Cashback noté par la personne ; KALIX ne le verse ni ne le vérifie.
   final int cashbackCents;
+  final int cashbackUsedCents;
+  int get cashbackLeftCents => cashbackCents - cashbackUsedCents;
 
   const WalletCard({
     this.cashbackCents = 0,
+    this.cashbackUsedCents = 0,
     required this.id,
     required this.title,
     this.merchant,
@@ -59,6 +62,7 @@ class WalletCard {
         'updatedAt': updatedAt.toIso8601String(),
         'isFavorite': isFavorite,
         'cashbackCents': cashbackCents,
+        'cashbackUsedCents': cashbackUsedCents,
       };
 
   factory WalletCard.fromJson(Map<String, dynamic> json) => WalletCard(
@@ -77,6 +81,7 @@ class WalletCard {
         updatedAt: DateTime.parse(json['updatedAt'] as String),
         isFavorite: json['isFavorite'] as bool? ?? false,
         cashbackCents: (json['cashbackCents'] as num?)?.toInt() ?? 0,
+        cashbackUsedCents: (json['cashbackUsedCents'] as num?)?.toInt() ?? 0,
       );
 
   WalletCard copyWith({
@@ -90,6 +95,7 @@ class WalletCard {
     DateTime? updatedAt,
     bool? isFavorite,
     int? cashbackCents,
+    int? cashbackUsedCents,
   }) {
     return WalletCard(
       id: id,
@@ -104,6 +110,7 @@ class WalletCard {
       updatedAt: updatedAt ?? this.updatedAt,
       isFavorite: isFavorite ?? this.isFavorite,
       cashbackCents: cashbackCents ?? this.cashbackCents,
+      cashbackUsedCents: cashbackUsedCents ?? this.cashbackUsedCents,
     );
   }
 }

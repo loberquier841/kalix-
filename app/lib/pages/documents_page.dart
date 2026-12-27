@@ -1,3 +1,4 @@
+import '../widgets/invoice_import.dart';
 import 'package:flutter/material.dart';
 import '../models/transaction_document.dart';
 import '../services/app_scope.dart';
@@ -53,7 +54,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
       return d.fileName.toLowerCase().contains(q) || (d.note ?? '').toLowerCase().contains(q) || d.transactionId.toLowerCase().contains(q);
     }).toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Documents / Justificatifs'), actions: [IconButton(tooltip: 'Actualiser', onPressed: _load, icon: const Icon(Icons.refresh))]),
+      appBar: AppBar(title: const Text('Documents / Justificatifs'), actions: [IconButton(tooltip: 'Importer une facture (PDF)', onPressed: () async { await importInvoice(context); if (mounted) await _load(); }, icon: const Icon(Icons.receipt_long_outlined)), IconButton(tooltip: 'Actualiser', onPressed: _load, icon: const Icon(Icons.refresh))]),
       body: Padding(padding: const EdgeInsets.all(TenaSpacing.lg), child: Column(children: [
         TenaCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${_docs.length} justificatif(s) (profil actif)', style: const TextStyle(fontWeight: FontWeight.w700)),

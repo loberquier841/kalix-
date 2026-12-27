@@ -1,3 +1,5 @@
+import '../services/banking/kalix_bank.dart';
+import 'cloud_account_page.dart';
 import '../services/premium_gate.dart';
 import '../services/app_scope.dart';
 import '../models/date_text.dart';
@@ -102,7 +104,7 @@ class _BankingPageState extends State<BankingPage> {
     setState(() => _bankBusy = true);
     RemoteBankService? next;
     try {
-      next = await RemoteBankService.create();
+      next = await KalixBank.service(CloudAccountPage.service);
       final connections = await next.getConnections();
       if (!mounted) {
         next.dispose();
@@ -213,11 +215,21 @@ class _BankingPageState extends State<BankingPage> {
       return;
     }
     if (_institutions.isEmpty) await _loadInstitutions();
-    if (!mounted || _institutions.isEmpty) return;
+    if (!mounted) return;
+    // Liste vide : la banque se choisit sur la page officielle.
+    final picker = _institutions.isEmpty;
 
     final draft = await showDialog<_BankAuthorizationDraft>(
       context: context,
-      builder: (_) => _BankAuthorizationDialog(institutions: _institutions),
+      builder: (_) => _BankAuthorizationDialog(
+          institutions: picker
+              ? const [
+                  BankInstitutionInfo(
+                      id: 'page-officielle',
+                      name: 'Choisir sur la page officielle',
+                      countryCode: 'FR')
+                ]
+              : _institutions),
     );
     if (draft == null || !draft.consent) return;
 

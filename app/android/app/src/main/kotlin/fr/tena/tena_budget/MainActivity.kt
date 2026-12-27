@@ -121,6 +121,12 @@ class MainActivity : FlutterFragmentActivity() {
             .build())
     }
 
+    override fun onStop() {
+        super.onStop()
+        // Le widget reprend le dernier total en quittant l'application.
+        BalanceWidget.refresh(this)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         receive(intent)

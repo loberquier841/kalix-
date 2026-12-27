@@ -1,6 +1,7 @@
 // KALIX Web — API de comptes (Cloudflare Worker + D1). Même origine que l'application : pas de CORS, pas de cookies.
 // Chiffrement de bout en bout : le client dérive deux clés du mot de passe (authKey, encKey). Le serveur ne reçoit que
 // authKey (vérifiée par un second hachage), des clés enveloppées et un blob chiffré. Il ne peut pas lire les données.
+import { handleBank, bankReady } from './bank.js';
 import { sendMail } from './mail.js';
 import { lock, unlock, emailIndex } from './vaultkeys.js';
 
@@ -104,7 +105,7 @@ export async function handleApi(request, env) {
   if (new URL(request.url).pathname === '/api/status') {            // l'app vérifie d'avance que les comptes sont installés
     let ready = false;
     if (env.DB) { try { await env.DB.prepare('SELECT 1 FROM users LIMIT 1').first(); ready = true; } catch { ready = false; } }
-    return json({ comptes: true, base: !!env.DB, tables: ready, reinit: !!env.ESCROW_KEY });
+    return json({ comptes: true, base: !!env.DB, tables: ready, reinit: !!env.ESCROW_KEY, banque: bankReady(env) });
   }
   if (!env.DB) return err(503, 'compte_indisponible');
   const url = new URL(request.url), path = url.pathname, m = request.method;
@@ -226,6 +227,7 @@ export async function handleApi(request, env) {
   const s = await auth(request, env);
   if (!s) return err(401, 'non_connecte');
 
+  if (path.startsWith('/api/bank/')) return handleBank(env, s.user_id, url, m);
   if (path === '/api/logout' && m === 'POST') { await env.DB.prepare('DELETE FROM sessions WHERE id=?').bind(s.id).run(); await noDevice(env, s.user_id, url.origin); return json({ ok: true }); }
   if (path === '/api/sessions' && m === 'GET') {
     const r = await env.DB.prepare('SELECT id,label,created_at,last_seen FROM sessions WHERE user_id=? ORDER BY last_seen DESC').bind(s.user_id).all();

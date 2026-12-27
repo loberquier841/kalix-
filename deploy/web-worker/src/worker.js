@@ -7,7 +7,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self' data: blob:",
+  "connect-src 'self' data: blob: https://search.openfoodfacts.org https://prices.openfoodfacts.org https://api.frankfurter.dev",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
   "object-src 'none'",

@@ -1,3 +1,5 @@
+import '../services/appearance_service.dart';
+import '../widgets/budget_modes.dart';
 import '../widgets/rule_503020_dialog.dart';
 import '../services/budget_insights.dart';
 import '../services/category_learning.dart';
@@ -385,6 +387,23 @@ class _BudgetPageState extends State<BudgetPage> {
         child: ListView(
           padding: const EdgeInsets.all(TenaSpacing.lg),
           children: [
+            BudgetModeSelector(onChanged: () => setState(() {})),
+            const SizedBox(height: TenaSpacing.md),
+            if (AppearanceService.instance.budgetMode == 'simple')
+              SimpleBudgetView(
+                  cap: budgetCap(_globalBudget, _categoryBudgets),
+                  spent: _totalExpenses),
+            if (AppearanceService.instance.budgetMode == 'envelopes')
+              EnvelopesView(
+                  global: _globalBudget,
+                  budgets: _categoryBudgets,
+                  spent: _categorySpent,
+                  onEdit: _editCategoryBudget),
+            if (AppearanceService.instance.budgetMode != 'detail')
+              OutlinedButton(
+                  onPressed: _editGlobalBudget,
+                  child: const Text('Budget global'))
+            else ...[
             // La situation en une phrase.
             if (budgetSentence({
               for (final c in _categories) c: _categorySpent(c)
@@ -484,6 +503,7 @@ class _BudgetPageState extends State<BudgetPage> {
               categories: _categories,
               transactions: _transactions,
             ),
+            ],
           ],
         ),
       ),

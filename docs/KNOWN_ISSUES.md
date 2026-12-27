@@ -11,6 +11,7 @@ L'historique local et la branche `main` ne contiennent plus `cf.json`, mais GitH
 - La page de téléchargement (`installer/download_page.sh`) n'est pas en ligne ; l'APK et le DMG dépassent la taille autorisée par fichier chez Cloudflare Workers.
 
 ## P1 — Banque (2026-12-27)
+- Le relais Bridge du serveur (`deploy/web-worker/src/bank.js`) n'a jamais parlé au vrai Bridge. « Déconnecter » n'efface pas l'accord côté Bridge, et supprimer son compte KALIX n'y efface pas l'utilisateur.
 - Le parcours complet avec une vraie banque (Bridge, bac à sable) n'a jamais été fait : identifiants requis.
 - La révocation de l'accord côté fournisseur n'est pas vérifiée en réel.
 - Les lignes de la page « opérations bancaires » ne sont pas dans la sauvegarde (les opérations acceptées, elles, y sont).

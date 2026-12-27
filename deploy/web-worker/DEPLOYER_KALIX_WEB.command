@@ -32,12 +32,21 @@ if grep -q "A_REMPLACER" wrangler.jsonc; then
 fi
 npx --yes wrangler@4 d1 migrations apply kalix-comptes --remote || { echo "La création des tables a échoué."; read -n 1 -s -r -p "Appuie sur une touche."; exit 1; }
 echo
+# La version web construite la plus récente, si elle existe.
+[ -f ../../app/build/web/index.html ] && cp -R ../../app/build/web/. public/
 echo "Étape 3/3 — Envoi de KALIX Web (quelques dizaines de secondes)…"
 echo
 npx --yes wrangler@4 deploy
 echo
+echo "Banque (facultatif) : il faut un compte sur dashboard.bridgeapi.io."
+read -p "Ajouter tes identifiants Bridge maintenant ? (o/n) " BANQUE
+if [ "$BANQUE" = "o" ]; then
+  echo "Colle-les quand on te les demande : ils vont directement chez Cloudflare."
+  npx --yes wrangler@4 secret put BRIDGE_CLIENT_ID
+  npx --yes wrangler@4 secret put BRIDGE_CLIENT_SECRET
+fi
 echo "=============================================="
-echo "Cherche plus haut la ligne qui contient « https://kalix-web… workers.dev » :"
+echo "Cherche plus haut la ligne qui contient « https://kalix-app… workers.dev » :"
 echo "c'est l'adresse de ton application. Copie-la et envoie-la moi dans le chat."
 echo "=============================================="
 read -n 1 -s -r -p "Appuie sur une touche pour fermer."

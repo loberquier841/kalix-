@@ -1,3 +1,4 @@
+import '../services/exchange_rate.dart';
 import 'package:flutter/material.dart';
 
 import '../models/money.dart';
@@ -51,6 +52,67 @@ class _TripsPageState extends State<TripsPage> {
     if (trip != null) await _store([..._trips, trip]);
   }
 
+  /// Saisie dans la devise du voyage, enregistrée en euros.
+  Future<void> _addExpense(Trip trip) async {
+    final messenger = ScaffoldMessenger.of(context);
+    var label = '', amount = '';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Dépense en ${trip.currency}'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(
+              decoration: const InputDecoration(labelText: 'Pour quoi'),
+              onChanged: (v) => label = v),
+          TextField(
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              decoration:
+                  InputDecoration(labelText: 'Montant (${trip.currency})'),
+              onChanged: (v) => amount = v),
+        ]),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Annuler')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Ajouter')),
+        ],
+      ),
+    );
+    final value = double.tryParse(amount.replaceAll(',', '.').trim()) ?? 0;
+    if (ok != true || value <= 0) return;
+    final rate = await ExchangeRate.toEuro(trip.currency);
+    if (rate == null) {
+      messenger.showSnackBar(const SnackBar(
+          content: Text('Aucun taux connu : réessaie avec Internet.')));
+      return;
+    }
+    final now = DateTime.now();
+    final euros = (value * rate.toEur * 100).round();
+    await DatabaseService.instance.insertTransaction(
+      Transaction(
+        id: 'voyage_${now.microsecondsSinceEpoch}',
+        amountCents: euros,
+        category: 'Voyage',
+        description: trip.currency == 'EUR'
+            ? label.trim()
+            : '${label.trim()} (${value.toStringAsFixed(2)} ${trip.currency})',
+        date: now,
+        type: TransactionType.expense,
+        tags: [trip.name],
+      ),
+      userId: AppScope.activeUserId,
+    );
+    if (rate.stale) {
+      messenger.showSnackBar(SnackBar(
+          content: Text('Hors ligne : taux du '
+              '${rate.date.day}/${rate.date.month}, pas à jour.')));
+    }
+    await _load();
+  }
+
   String _euros(int cents) =>
       Money.fromCents(cents).format(symbol: true, group: true);
 
@@ -80,12 +142,19 @@ class _TripsPageState extends State<TripsPage> {
                   '${_euros(trip.spent(_transactions))} sur ${_euros(trip.budgetCents)}\n'
                   '${_euros(trip.perDay(_transactions, now))} par jour restant'),
               isThreeLine: true,
-              trailing: IconButton(
-                tooltip: 'Supprimer',
-                icon: const Icon(Icons.delete_outline),
-                onPressed: () => _store(
-                    [for (final t in _trips) if (!identical(t, trip)) t]),
-              ),
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                IconButton(
+                  tooltip: 'Ajouter une dépense',
+                  icon: const Icon(Icons.add),
+                  onPressed: () => _addExpense(trip),
+                ),
+                IconButton(
+                  tooltip: 'Supprimer',
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () => _store(
+                      [for (final t in _trips) if (!identical(t, trip)) t]),
+                ),
+              ]),
             ),
         ],
       ),
@@ -104,6 +173,8 @@ class _TripDialogState extends State<_TripDialog> {
   final _name = TextEditingController();
   final _budget = TextEditingController();
   DateTime _end = DateTime.now().add(const Duration(days: 7));
+  String _currency = 'EUR';
+  bool _busy = false;
   String? _error;
 
   @override
@@ -128,7 +199,16 @@ class _TripDialogState extends State<_TripDialog> {
                 controller: _budget,
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(labelText: 'Budget (€)')),
+                decoration: InputDecoration(labelText: 'Budget ($_currency)')),
+            DropdownButtonFormField<String>(
+              initialValue: _currency,
+              decoration: const InputDecoration(labelText: 'Devise sur place'),
+              items: [
+                for (final c in ExchangeRate.currencies)
+                  DropdownMenuItem(value: c, child: Text(c))
+              ],
+              onChanged: (v) => setState(() => _currency = v ?? 'EUR'),
+            ),
             TextButton(
               onPressed: () async {
                 final picked = await showDatePicker(
@@ -149,7 +229,9 @@ class _TripDialogState extends State<_TripDialog> {
             onPressed: () => Navigator.of(context).pop(),
             child: const Text('Annuler')),
         FilledButton(
-          onPressed: () {
+          onPressed: _busy
+              ? null
+              : () async {
             final cents = ((double.tryParse(_budget.text
                             .replaceAll(',', '.')
                             .replaceAll(' ', '')) ??
@@ -160,7 +242,19 @@ class _TripDialogState extends State<_TripDialog> {
               setState(() => _error = 'Indique un nom et un budget.');
               return;
             }
-            Navigator.of(context).pop(Trip(_name.text.trim(), cents, _end));
+            setState(() => _busy = true);
+            final rate = await ExchangeRate.toEuro(_currency);
+            if (!context.mounted) return;
+            if (rate == null) {
+              setState(() {
+                _busy = false;
+                _error = 'Aucun taux connu : réessaie avec Internet.';
+              });
+              return;
+            }
+            Navigator.of(context).pop(Trip(
+                _name.text.trim(), (cents * rate.toEur).round(), _end,
+                currency: _currency));
           },
           child: const Text('Créer'),
         ),

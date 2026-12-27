@@ -1,3 +1,4 @@
+import '../widgets/budget_modes.dart';
 import '../ui/user_error.dart';
 import '../services/security_service.dart';
 import '../services/appearance_service.dart';
@@ -621,6 +622,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 onSelected: (on) => setState(() => _goal = on ? e.key : null),
               ),
           ]),
+          _block('Façon de suivre le budget'),
+          const BudgetModeSelector(),
           _block('Niveau d’utilisation'),
           Wrap(spacing: 8, children: [
             for (final (simple, label) in const [

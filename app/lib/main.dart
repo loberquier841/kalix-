@@ -1,3 +1,6 @@
+import 'dart:ui' show PlatformDispatcher;
+import 'pages/comparator_page.dart';
+import 'services/error_log.dart';
 import 'pages/trips_page.dart';
 import 'pages/friends_page.dart';
 import 'pages/pro_page.dart';
@@ -134,6 +137,17 @@ Future<void> main(List<String> args) async {
   // La clé maîtresse vit dans le trousseau du système. Une clé laissée dans
   // les préférences par une ancienne version y est déplacée au premier accès.
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Journal technique local, sans message d'erreur (voir ErrorLog).
+  final showError = FlutterError.onError;
+  FlutterError.onError = (details) {
+    ErrorLog.record(details.exception, details.stack);
+    showError?.call(details);
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    ErrorLog.record(error, stack);
+    return false;
+  };
 
   CryptoService.useKeyStore(LegacyKeyMigratingStore(SecureStorageKeyStore()));
 
@@ -900,7 +914,6 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
     const TenaNavItem(
       title: 'Comparateur',
       icon: Icons.compare_arrows_rounded,
-      status: TenaModuleStatus.planned,
     ),
     const TenaNavItem(
       title: 'Autopilot',
@@ -1600,6 +1613,9 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
     }
     if (page.title == 'Entre amis') {
       return const FriendsPage();
+    }
+    if (page.title == 'Comparateur') {
+      return const ComparatorPage();
     }
     if (page.title == 'Voyage') {
       return const TripsPage();

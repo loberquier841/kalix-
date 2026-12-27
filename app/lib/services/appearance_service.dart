@@ -45,6 +45,7 @@ class AppearanceService extends ChangeNotifier {
     'Compte KALIX',
     'Sauvegardes',
     'Centre de Santé',
+    'Comparateur',
     'Entre amis',
     'Voyage',
     'Pro',
@@ -70,6 +71,17 @@ class AppearanceService extends ChangeNotifier {
   }
 
   Set<String> _hidden = {};
+
+  /// 'simple', 'detail' ou 'envelopes' : trois lectures des mêmes données.
+  String budgetMode = 'detail';
+  static const _kBudgetMode = 'tena_appearance_budget_mode';
+
+  Future<void> setBudgetMode(String mode) async {
+    budgetMode = mode;
+    notifyListeners();
+    final p = await SharedPreferences.getInstance();
+    await p.setString(_kBudgetMode, mode);
+  }
   bool isHidden(String module) => _hidden.contains(module);
 
   Future<void> setModuleShown(String module, bool shown) async {
@@ -136,6 +148,9 @@ class AppearanceService extends ChangeNotifier {
 
   Future<void> load() async {
     final p = await SharedPreferences.getInstance();
+    final mode = p.getString(_kBudgetMode);
+    budgetMode =
+        const ['simple', 'envelopes'].contains(mode) ? mode! : 'detail';
     _themeMode = _parseMode(p.getString(_kTheme));
     _textScale = (p.getDouble(_kTextScale) ?? 1.0).clamp(0.85, 1.35);
     _reduceMotion = p.getBool(_kReduceMotion) ?? false;

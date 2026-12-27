@@ -7,6 +7,8 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: PreferencesPage()));
     await tester.pump();
     expect(tester.takeException(), isNull);
+    await tester.scrollUntilVisible(find.text('JJ/MM/AAAA'), 200,
+        scrollable: find.byType(Scrollable).first);
     expect(find.text('JJ/MM/AAAA'), findsOneWidget);
   });
 }

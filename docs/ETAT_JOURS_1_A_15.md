@@ -22,23 +22,25 @@ ce n'est pas un essai sur un vrai téléphone.
 | Lot | État |
 |---|---|
 | Patrimoine, prêts et échéancier | Fait |
-| Cartes de fidélité | Fait ; cashback noté à la main |
+| Cartes de fidélité | Fait ; cashback gagné et utilisé, noté à la main |
 | Partage famille et clés par membre | Absent (demande le serveur en ligne) |
-| Préréglage 50/30/20 | Fait ; autres modes de budget absents |
-| Comparateur de prix, magasins proches | Absent (aucune source de prix gratuite branchée) |
+| Modes de budget | Fait (simple, détaillé, enveloppes, 50/30/20) |
+| Comparateur de prix | Fait avec Open Prices, couverture partielle |
+| Magasins proches | En partie : filtre par ville, ni distance ni itinéraire |
+| Suggestion de comparaison avant une dépense | Absent |
 | Dettes entre amis | Fait (partage égal, rappel à 7 jours) |
 | Module Pro | Fait (étiquettes « pro » et « tva:20 », export CSV) ; pas certifié |
-| Budget voyage | Fait (étiquette au nom du voyage) |
-| Widgets du solde | Absent (le widget Android « nouvelle dépense » existe) |
+| Budget voyage | Fait, avec devise étrangère et dernier taux connu |
+| Widgets | Android : « nouvelle dépense » et « solde » (désactivé par défaut), pas encore vus sur un téléphone ; iPhone absent |
 
 ## Jour 13
 Alertes (hausse, double prélèvement, frais bancaires, remboursement attendu), abonnements
 probablement oubliés, découvert prévu, somme dépensable sans risque, note détaillée avec
-conseils : fait. L'évolution de la note est affichée en chiffres, pas en courbe.
+conseils : fait. L'évolution de la note est affichée en courbe et en chiffres.
 
 ## Jour 14
 Questions précises (catégorie, période, justificatifs) sans réseau : fait.
-Lecture automatique d'une facture PDF ou photo (OCR) : absent.
+Facture PDF contenant du texte : montant, date et émetteur lus, lien avec une opération (bouton dans Documents). Photo ou scan (OCR) : absent.
 
 ## Jour 15
 | Lot | État |
@@ -46,7 +48,8 @@ Lecture automatique d'une facture PDF ou photo (OCR) : absent.
 | Conditions, confidentialité, mentions | Écrit, non publié, éditeur à compléter |
 | Aide et contact | Fait, adresse à définir |
 | Paliers gratuits | E-mails : fait ; requêtes et stockage : à surveiller chez Cloudflare |
-| Remontée de plantages, statistiques d'usage | Absent (rien n'est collecté) |
+| Remontée de plantages | En partie : rapport local à copier |
+| Statistiques d'usage | Absent (rien n'est collecté) |
 | Accessibilité | Accueil, transactions, budget, préférences |
 | Historique de l'IA | Replié : seuls les derniers messages sont affichés |
 | Migrations de base | Fait (essais existants) |
@@ -59,3 +62,5 @@ Lecture automatique d'une facture PDF ou photo (OCR) : absent.
 - Modules au choix, dans le questionnaire et dans Préférences : fait.
 - « Ma banque » sans choix de fournisseur, recherche de la banque : fait (essai réel à faire).
 - Les listes « entre amis » et « voyage » sont dans la sauvegarde, pas dans la synchronisation.
+- Banque : relais Bridge dans le serveur, testé avec un faux Bridge seulement.
+- Plantages : rapport gardé sur l'appareil et copié à la main ; pas d'envoi automatique.

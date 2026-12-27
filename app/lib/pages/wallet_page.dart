@@ -124,18 +124,19 @@ class _WalletPageState extends State<WalletPage> {
         updatedAt: now,
         isFavorite: existing?.isFavorite ?? false,
         cashbackCents: existing?.cashbackCents ?? 0,
+        cashbackUsedCents: existing?.cashbackUsedCents ?? 0,
       );
       await _walletService.saveCard(card);
       await _load();
     }
   }
 
-  Future<void> _addCashback(WalletCard card) async {
+  Future<void> _addCashback(WalletCard card, {bool used = false}) async {
     var input = '';
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Cashback reçu'),
+        title: Text(used ? 'Cashback utilisé' : 'Cashback reçu'),
         content: TextField(
           autofocus: true,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -156,8 +157,10 @@ class _WalletPageState extends State<WalletPage> {
         ((double.tryParse(input.replaceAll(',', '.').trim()) ?? 0) * 100)
             .round();
     if (ok != true || cents <= 0) return;
-    await _walletService
-        .saveCard(card.copyWith(cashbackCents: card.cashbackCents + cents));
+    if (used && cents > card.cashbackLeftCents) return;
+    await _walletService.saveCard(used
+        ? card.copyWith(cashbackUsedCents: card.cashbackUsedCents + cents)
+        : card.copyWith(cashbackCents: card.cashbackCents + cents));
     await _load();
   }
 
@@ -239,7 +242,8 @@ class _WalletPageState extends State<WalletPage> {
                                   children: [
                                     if (card.merchant != null) Text(card.merchant!),
                                     if (card.cashbackCents > 0)
-                                      Text('Cashback : ${Money.fromCents(card.cashbackCents).format(symbol: true, group: true)}'),
+                                      Text('Cashback : ${Money.fromCents(card.cashbackLeftCents).format(symbol: true, group: true)} disponibles, '
+                                          '${Money.fromCents(card.cashbackCents).format(symbol: true, group: true)} gagnés'),
                                     if (card.identifier.isNotEmpty)
                                       Text(
                                         card.identifier,
@@ -264,6 +268,8 @@ class _WalletPageState extends State<WalletPage> {
                                       onSelected: (action) async {
                                         if (action == 'cashback') {
                                           await _addCashback(card);
+                                        } else if (action == 'use') {
+                                          await _addCashback(card, used: true);
                                         } else if (action == 'edit') {
                                           _addOrEditCard(card);
                                         } else if (action == 'delete') {
@@ -273,6 +279,7 @@ class _WalletPageState extends State<WalletPage> {
                                       },
                                       itemBuilder: (_) => const [
                                         PopupMenuItem(value: 'cashback', child: Text('Noter un cashback')),
+                                        PopupMenuItem(value: 'use', child: Text('Utiliser du cashback')),
                                         PopupMenuItem(value: 'edit', child: Text('Modifier')),
                                         PopupMenuItem(value: 'delete', child: Text('Supprimer')),
                                       ],

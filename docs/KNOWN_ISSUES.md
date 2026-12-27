@@ -2,6 +2,13 @@
 
 Chaque entrée indique comment elle a été constatée. Priorité : P0 bloquant, P1 important, P2 dette.
 
+## 2026-12-27 — Banque (ouvert)
+
+- Un seul compte est importé par connexion bancaire.
+- « Déconnecter » ne supprime rien chez Bridge ; supprimer le compte KALIX non plus.
+- Les erreurs de connexion de Bridge ne sont pas suivies.
+- Après une connexion encore en attente, la mise à jour automatique peut attendre 4 heures.
+
 ## P0 — Ancien fichier de métadonnées encore téléchargeable sur GitHub (vérifié le 2026-12-26)
 L'historique local et la branche `main` ne contiennent plus `cf.json`, mais GitHub sert toujours l'ancien commit à qui connaît son identifiant (métadonnées : ville, code postal, position, FAI). Aucune branche, aucune étiquette, aucun fork ne le référence. Options : (a) demander à GitHub Support la suppression des objets orphelins (rien de destructif côté dépôt, **recommandé**) ; (b) supprimer et recréer le dépôt ; (c) laisser. Aucune action lancée : décision de Loïs.
 

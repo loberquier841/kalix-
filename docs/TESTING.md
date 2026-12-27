@@ -1,5 +1,11 @@
 # Tests KALIX
 
+## 2026-12-27 — Bridge, bac à sable
+
+- Serveur en ligne : clés acceptées par Bridge (session créée).
+- Parcours complet fait par Loïs sur le site avec la banque de test : comptes et opérations de test affichés (constat de Loïs, non revérifié à l'écran par Claude).
+- **Non testé** : banque réelle (application Bridge de production requise).
+
 ## 2026-12-27 — mise en ligne
 
 - En ligne : inscription, envoi, lecture depuis un second appareil et suppression d'un compte d'essai réussis ; base vide ensuite ; entêtes de sécurité présents.

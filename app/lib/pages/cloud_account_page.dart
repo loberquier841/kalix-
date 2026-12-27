@@ -26,7 +26,8 @@ class CloudAccountPage extends StatefulWidget {
   /// Service partagé pendant la durée de vie de l'onglet (la session reste en mémoire seulement).
   static KalixCloudService? _shared;
   static KalixCloudService get service =>
-      _shared ??= KalixCloudService(baseUrl: CloudServerSettings.resolvedUrl(Uri.base.origin));
+      _shared ??= KalixCloudService(baseUrl: CloudServerSettings.resolvedUrl(
+          PlatformInfo.isWeb ? Uri.base.origin : ''));
 
   /// Réinitialise le service après un changement d'adresse de serveur.
   static void resetService() => _shared = null;

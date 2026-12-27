@@ -18,6 +18,8 @@ library;
 /// Couverture réelle déclarée (pas d'élément prétendu sauvegardé s'il n'est pas
 /// intégré). L'utilisateur choisit la destination (chemin) — appareil/USB/disque.
 
+import '../models/wallet_card.dart';
+import 'wallet_service.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -175,6 +177,10 @@ class BackupService {
       metadata: metadata,
       coverage: coverage,
       documents: documents,
+      walletCards: [
+        for (final card in await WalletService.instance.getCards(userId: userId))
+          card.toJson(),
+      ],
       accounts: accounts,
       categoryDetails: categoryDetails,
       recurringTransactions: recurring,
@@ -274,8 +280,9 @@ class BackupService {
       {String? userId}) async {
     userId ??= AppScope.activeUserId;
     try {
-      final accounts =
-          await DatabaseService.instance.getAccounts(userId: userId);
+      // Les comptes archivés aussi : leurs opérations sont dans la sauvegarde.
+      final accounts = await DatabaseService.instance
+          .getAccounts(includeArchived: true, userId: userId);
       return accounts.map((a) => a.toJson()).toList();
     } catch (_) {
       return const [];
@@ -1361,6 +1368,24 @@ class BackupService {
           profOk = true;
         } catch (e) {
           skipped.add('profile: $e');
+        }
+      }
+      // Cartes du portefeuille : seules les cartes absentes sont ajoutées.
+      if (data.walletCards.isNotEmpty) {
+        try {
+          final known = {
+            for (final c
+                in await WalletService.instance.getCards(userId: userId))
+              c.id
+          };
+          for (final json in data.walletCards) {
+            final card = WalletCard.fromJson(json);
+            if (!known.contains(card.id)) {
+              await WalletService.instance.saveCard(card, userId: userId);
+            }
+          }
+        } catch (e) {
+          skipped.add('cartes: $e');
         }
       }
       // Documents/justificatifs (restauration relations + fichiers quand présents)

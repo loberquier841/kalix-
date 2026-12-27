@@ -1,0 +1,31 @@
+/// Ordre des pages de la navigation principale (voir `main.dart`).
+/// Un test vérifie que les deux listes restent identiques.
+const navTitles = [
+  'Accueil',
+  'Budget',
+  'Transactions',
+  'Catégories',
+  'Objectifs',
+  'Prévisions',
+  'Patrimoine',
+  'IA KALIX (analyse locale)',
+  'Rapports',
+  'Statistiques',
+  'Documents',
+  'Notifications',
+  'Comparateur',
+  'Autopilot',
+  'Compte KALIX',
+  'Sauvegardes',
+  'Paramètres',
+  'Préférences',
+  'Mon profil',
+  'Sécurité',
+  'Récurrences',
+  'Comptes',
+  'Fournisseur bancaire',
+  'Portefeuille',
+  'Centre de Santé',
+];
+
+int navIndex(String title) => navTitles.indexOf(title);

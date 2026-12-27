@@ -1,3 +1,4 @@
+import '../widgets/forecast_extras.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/tena_theme.dart';
@@ -61,6 +62,8 @@ class _ForecastPageState extends State<ForecastPage> {
             const SizedBox(height: 6),
             const Text('Estimation basée sur tes données locales.'),
             const SizedBox(height: 24),
+            const ForecastExtras(),
+            const SizedBox(height: 12),
 
             Card(
               child: Padding(
@@ -199,7 +202,7 @@ class _ForecastPageState extends State<ForecastPage> {
                     const SizedBox(width: 12),
                     const Expanded(
                       child: Text(
-                        'Cette prévision est calculée uniquement à partir des transactions enregistrées sur cet appareil. Elle pourra ensuite être améliorée avec les fonctionnalités avancées de TENΛ.',
+                        'Cette prévision est calculée uniquement à partir des transactions enregistrées sur cet appareil. Elle pourra ensuite être améliorée avec les fonctionnalités avancées de KALIX.',
                       ),
                     ),
                   ],

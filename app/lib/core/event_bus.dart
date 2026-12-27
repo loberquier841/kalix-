@@ -8,32 +8,29 @@ import 'dart:async';
 /// Listeners can subscribe to a specific event name and will receive the
 /// payload whenever the event is emitted.
 class EventBus {
-  final Map<String, List<StreamController<dynamic>>> _controllers = {};
+  // Un seul contrôleur par nom : s'abonner en boucle n'en empile pas.
+  final Map<String, StreamController<dynamic>> _controllers = {};
 
   /// Emit an event with the given [name] and optional [payload].
   void emit(String name, [dynamic payload]) {
-    final listeners = _controllers[name];
-    if (listeners == null) return;
-    for (final ctrl in listeners) {
-      if (!ctrl.isClosed) {
-        ctrl.add(payload);
-      }
-    }
+    final ctrl = _controllers[name];
+    if (ctrl != null && !ctrl.isClosed) ctrl.add(payload);
   }
 
   /// Listen to an event with the given [name]. Returns a broadcast stream.
   Stream<T> on<T>(String name) {
-    final controller = StreamController<T>.broadcast();
-    _controllers.putIfAbsent(name, () => []).add(controller);
-    return controller.stream;
+    final controller = _controllers.putIfAbsent(
+        name, () => StreamController<dynamic>.broadcast());
+    return controller.stream.cast<T>();
   }
+
+  /// Nombre de contrôleurs ouverts (tests).
+  int get openChannels => _controllers.length;
 
   /// Clean up all listeners. Should be called when the application shuts down.
   void dispose() {
-    for (final list in _controllers.values) {
-      for (final ctrl in list) {
-        ctrl.close();
-      }
+    for (final ctrl in _controllers.values) {
+      ctrl.close();
     }
     _controllers.clear();
   }

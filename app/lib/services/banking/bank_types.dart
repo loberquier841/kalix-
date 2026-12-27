@@ -409,12 +409,24 @@ class RemoteBankConnector implements BankProvider {
   }) async {
     final url = _uri(path, query);
     late final http.Response response;
-    try {
+    Future<http.Response> attempt() {
       final request = http.Request(method, url)
         ..headers['Accept'] = 'application/json'
         ..headers['Content-Type'] = 'application/json';
       if (body != null) request.body = jsonEncode(body);
-      response = await client.send(request).then(http.Response.fromStream).timeout(timeout);
+      return client.send(request).then(http.Response.fromStream).timeout(timeout);
+    }
+
+    try {
+      try {
+        response = await attempt();
+      } catch (_) {
+        // Une lecture se rejoue sans risque : un second essai après une
+        // coupure brève. Une écriture, jamais.
+        if (method != 'GET') rethrow;
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+        response = await attempt();
+      }
     } on SocketException {
       throw const BankConnectorException(
         'CONNECTOR_UNREACHABLE',

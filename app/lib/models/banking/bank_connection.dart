@@ -64,6 +64,26 @@ class BankConnection {
 
   bool get isConnected => status == BankConnectionStatus.connected;
 
+  /// Durée prudente après laquelle l'accord est à renouveler. La banque peut
+  /// accorder davantage (jusqu'à 180 jours en Europe).
+  static const Duration consentLifetime = Duration(days: 90);
+
+  DateTime? get consentRenewalDate =>
+      DateTime.tryParse('${settings['consentedAt'] ?? ''}')
+          ?.add(consentLifetime);
+
+  /// Vrai dans les sept jours qui précèdent la date, et après.
+  bool renewalDueAt(DateTime now) {
+    final d = consentRenewalDate;
+    return d != null && !now.isBefore(d.subtract(const Duration(days: 7)));
+  }
+
+  /// Dernières synchronisations (les vingt plus récentes).
+  List<Map<String, dynamic>> get syncHistory => [
+        for (final e in settings['history'] as List? ?? const [])
+          if (e is Map) Map<String, dynamic>.from(e),
+      ];
+
   /// Compte local associé de façon durable à cette connexion : mémorisé après
   /// le premier choix pour éviter de le redemander à chaque synchronisation.
   String? get linkedAccountId => settings['linkedAccountId'] as String?;

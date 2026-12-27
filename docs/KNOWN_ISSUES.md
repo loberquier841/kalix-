@@ -5,6 +5,20 @@ Chaque entrée indique comment elle a été constatée. Priorité : P0 bloquant,
 ## P0 — Ancien fichier de métadonnées encore téléchargeable sur GitHub (vérifié le 2026-12-26)
 L'historique local et la branche `main` ne contiennent plus `cf.json`, mais GitHub sert toujours l'ancien commit à qui connaît son identifiant (métadonnées : ville, code postal, position, FAI). Aucune branche, aucune étiquette, aucun fork ne le référence. Options : (a) demander à GitHub Support la suppression des objets orphelins (rien de destructif côté dépôt, **recommandé**) ; (b) supprimer et recréer le dépôt ; (c) laisser. Aucune action lancée : décision de Loïs.
 
+## P1 — Banque (2026-12-27)
+- Le parcours complet avec une vraie banque (Bridge, bac à sable) n'a jamais été fait : identifiants requis.
+- La révocation de l'accord côté fournisseur n'est pas vérifiée en réel.
+- Les lignes de la page « opérations bancaires » ne sont pas dans la sauvegarde (les opérations acceptées, elles, y sont).
+- Pas de retour automatique vers l'application après l'accord (`kalix://bank-callback`), pas de rattachement de plusieurs comptes distants à une connexion, pas d'import PDF.
+
+## Comptes, budgets (2026-12-27)
+- L'historique des modifications n'est pas dans la sauvegarde.
+- « Patrimoine » garde sa propre liste, séparée de « Comptes » : décision à prendre.
+
+## Limites constatées (2026-12-27)
+- Mac : un fichier ouvert avec KALIX alors que l'app est fermée (ou verrouillée) n'est pas repris après le lancement ; il faut le rouvrir.
+- Mac : chaque reconstruction non signée fait redemander l'accès au trousseau.
+
 ## Limites constatées (2026-12-26)
 - Les conversations IA n'ont pas de `userId` : elles sont communes à tous les profils et survivent à la suppression d'un profil.
 - Les sauvegardes déjà faites d'un profil supprimé restent sur le disque.
@@ -110,6 +124,10 @@ Dans `website-src/v2/assets/js/assistant.js`, la question tapée par le visiteur
 Deux tests écrits ce jour-là (`bank_transactions_review_page_test.dart`, `transactions_page_duplicate_test.dart`) sont restés bloqués plusieurs minutes, sans aucun message d'erreur avant l'expiration du délai : la cause était un appel direct à `DatabaseService`/`AccountService` (vrai I/O asynchrone) placé **après** les interactions `tester.tap()`/`tester.pump()` mais **hors** d'un bloc `tester.runAsync()`. Ce risque était déjà documenté pour l'affichage initial d'une page ; il s'applique identiquement à toute vérification faite après une interaction. Règle à appliquer systématiquement : tout appel réel à la base de données ou à un service, où qu'il se trouve dans un test de widget, doit être enveloppé dans `tester.runAsync()`.
 
 ## P0 — Données personnelles commitées dans l'historique Git public (constaté le 2026-12-12, revue `/security-review`)
+
+**Revérifié le 2026-12-27** : aucun fichier sensible (cf.json, .env, clés, bases) dans les références locales, aucun motif de clé dans leur historique. Reste l'ancien commit servi par GitHub. Demande prête à envoyer par Loïs (support.github.com, sujet « Remove cached sensitive data ») :
+
+> Repository loberquier841/kalix-: the file deploy/web-worker/.wrangler/cache/cf.json in commit 52b039c contained personal metadata. It has been removed from all branches. Please purge the orphaned commit and cached views.
 
 `deploy/web-worker/.wrangler/cache/cf.json` (cache local de `wrangler`, commit `52b039c`) contient des métadonnées réelles d'une requête Cloudflare : ville, code postal, latitude/longitude, FAI (Orange S.A.), aléa TLS et une empreinte JA3/JA4. Le dépôt `github.com/loberquier841/kalix-` est **public** : ce fichier y est lisible par tout le monde.
 

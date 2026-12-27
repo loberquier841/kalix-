@@ -1,3 +1,4 @@
+import '../ui/user_error.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -57,7 +58,7 @@ class _TrustedDevicesPageState extends State<TrustedDevicesPage> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Code non généré : $e')),
+        SnackBar(content: Text('Code non généré : ${userError(e)}')),
       );
     } finally {
       if (mounted) setState(() => _generating = false);

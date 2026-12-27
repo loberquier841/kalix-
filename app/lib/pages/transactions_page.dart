@@ -1,3 +1,9 @@
+import '../services/category_learning.dart';
+import '../services/privacy_service.dart';
+import '../models/date_text.dart';
+import '../services/transaction_tools.dart';
+import '../services/system_bridge.dart';
+import '../ui/user_error.dart';
 import '../models/money.dart';
 import '../ui/sensitive_clipboard.dart';
 import '../ui/confirm_identity.dart';
@@ -308,6 +314,10 @@ class _TransactionsPageState extends State<TransactionsPage> {
 
       final suggestedName = CsvFileService.suggestedFileName(DateTime.now());
 
+      // Sur téléphone : menu de partage (enregistrer, envoyer).
+      if (await SystemBridge.shareText(suggestedName, csvData)) return;
+      if (!mounted) return;
+
       // Sur ordinateur, l'export écrit un vrai fichier choisi par la personne.
       try {
         final path = await CsvFileService.saveCsvText(
@@ -354,7 +364,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Erreur export : $e')),
+        SnackBar(content: Text('Erreur export : ${userError(e)}')),
       );
     }
   }
@@ -397,6 +407,48 @@ class _TransactionsPageState extends State<TransactionsPage> {
     await _loadFilterData();
   }
 
+  Future<void> _onMenuAction(String value, Transaction transaction) async {
+    switch (value) {
+      case 'docs':
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+              builder: (_) =>
+                  TransactionDocumentsPage(transaction: transaction)),
+        );
+      case 'edit':
+        await _editTransaction(transaction);
+      case 'delete':
+        await _deleteTransaction(transaction);
+      case 'restore':
+        _restoreTransaction(transaction);
+      case 'purge':
+        _confirmPurge(transaction);
+      case 'refund':
+        _refundTransaction(transaction);
+      case 'duplicate':
+        _duplicateTransaction(transaction);
+      case 'history':
+        await _showHistory(transaction);
+      case 'split':
+        await _split(transaction);
+      case 'merge':
+        await _merge(transaction);
+    }
+  }
+
+  Future<void> _showRowMenu(Offset position, Transaction transaction) async {
+    final overlay =
+        Overlay.of(context).context.findRenderObject()! as RenderBox;
+    final value = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromRect(
+          position & Size.zero, Offset.zero & overlay.size),
+      items: _menuItems(transaction),
+    );
+    if (value != null && mounted) await _onMenuAction(value, transaction);
+  }
+
   Future<void> _editTransaction(Transaction transaction) async {
     final result = await showDialog<Transaction>(
       context: context,
@@ -431,6 +483,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
     }
 
     await _database.updateTransaction(result, userId: AppScope.activeUserId);
+    if (result.category != transaction.category) {
+      await learnFromCorrection(result, userId: AppScope.activeUserId);
+    }
     await _learnCategoryCorrection(original: transaction, corrected: result);
     await _loadTransactions();
     await _loadFilterData();
@@ -596,6 +651,30 @@ class _TransactionsPageState extends State<TransactionsPage> {
           ),
         ),
       const PopupMenuItem(
+        value: 'history',
+        child: ListTile(
+          leading: Icon(Icons.history),
+          title: Text('Historique'),
+        ),
+      ),
+      if (transaction.type != TransactionType.transfer &&
+          transaction.amountCents.abs() > 1)
+        const PopupMenuItem(
+          value: 'split',
+          child: ListTile(
+            leading: Icon(Icons.call_split),
+            title: Text('Séparer en deux'),
+          ),
+        ),
+      if (probableDuplicates(transaction, _transactions).isNotEmpty)
+        const PopupMenuItem(
+          value: 'merge',
+          child: ListTile(
+            leading: Icon(Icons.merge),
+            title: Text('Fusionner un doublon'),
+          ),
+        ),
+      const PopupMenuItem(
         value: 'duplicate',
         child: ListTile(
           leading: Icon(Icons.copy_outlined),
@@ -659,6 +738,113 @@ class _TransactionsPageState extends State<TransactionsPage> {
         .fold<int>(0, (sum, t) => sum + t.amountCents.abs());
   }
 
+  Future<void> _showHistory(Transaction transaction) async {
+    final lines = await _database.getTransactionHistory(transaction.id,
+        userId: AppScope.activeUserId);
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Historique des modifications'),
+        contentPadding: const EdgeInsets.all(20),
+        children: [
+          if (lines.isEmpty) const Text('Aucune modification.'),
+          for (final line in lines)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(
+                  '${DateText.day(line.at.toLocal())}\n${PrivacyService.mask(line.changes)}'),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Répartit une opération en deux, par exemple entre deux catégories.
+  Future<void> _split(Transaction source) async {
+    var amount = '';
+    var category = source.category;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Séparer en deux'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('Total : ${_money(source.amountCents.abs() / 100)}'),
+            TextField(
+              autofocus: true,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(
+                  labelText: 'Montant de la seconde partie'),
+              onChanged: (v) => amount = v,
+            ),
+            TextFormField(
+              initialValue: category,
+              decoration: const InputDecoration(
+                  labelText: 'Catégorie de la seconde partie'),
+              onChanged: (v) => category = v,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Séparer'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final parts = splitTransaction(
+      source,
+      partCents: Money.tryParseToCents(amount) ?? 0,
+      partCategory:
+          category.trim().isEmpty ? source.category : category.trim(),
+      newId: DateTime.now().microsecondsSinceEpoch.toString(),
+    );
+    if (parts == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Le montant doit être inférieur au total.')));
+      return;
+    }
+    await _database.insertTransaction(parts.$2,
+        userId: AppScope.activeUserId);
+    await _database.updateTransaction(parts.$1,
+        userId: AppScope.activeUserId);
+    await _loadTransactions();
+  }
+
+  /// Garde [kept] et met le doublon choisi à la corbeille (restaurable).
+  Future<void> _merge(Transaction kept) async {
+    final candidates = probableDuplicates(kept, _transactions);
+    final other = await showDialog<Transaction>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Quelle ligne est le doublon ?'),
+        children: [
+          for (final t in candidates)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, t),
+              child: Text(
+                  '${t.description.isEmpty ? t.category : t.description} • ${_date(t)}'),
+            ),
+        ],
+      ),
+    );
+    if (other == null) return;
+    await _database.updateTransaction(mergedTransaction(kept, other),
+        userId: AppScope.activeUserId);
+    await _database.deleteTransaction(other.id,
+        userId: AppScope.activeUserId);
+    await _loadTransactions();
+  }
+
   /// Crée une copie indépendante de [transaction], datée d'aujourd'hui.
   ///
   /// Un nouvel identifiant est généré : la copie n'a aucun lien avec
@@ -695,7 +881,11 @@ class _TransactionsPageState extends State<TransactionsPage> {
 
   /// Ligne secondaire de la liste : catégorie, date, note et état.
   String _subtitle(Transaction transaction) {
-    final base = '${transaction.category} • ${_date(transaction)}';
+    var base = '${transaction.category} • ${_date(transaction)}';
+    final left = remainingAfterRefunds(transaction, _transactions);
+    if (left != null) {
+      base += left <= 0 ? ' • remboursée' : ' • reste ${_money(left / 100)}';
+    }
 
     if (transaction.isDeleted) return '$base • supprimée';
 
@@ -973,7 +1163,19 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                 TransactionType.income ||
                             transaction.type == TransactionType.refund;
 
-                        return Card(
+                        // Trié par date : un titre ouvre chaque journée.
+                        final newDay =
+                            _sortField == TransactionSortField.date &&
+                                (index == 0 ||
+                                    DateText.day(visibleTransactions[index - 1]
+                                            .date) !=
+                                        DateText.day(transaction.date));
+
+                        final row = GestureDetector(
+                          // Clic droit : le même menu que les trois points.
+                          onSecondaryTapUp: (details) => _showRowMenu(
+                              details.globalPosition, transaction),
+                          child: Card(
                           child: ListTile(
                             leading: CircleAvatar(
                               child: Icon(
@@ -1015,29 +1217,30 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                 ),
                                 const SizedBox(width: 8),
                                 PopupMenuButton<String>(
-                                  onSelected: (value) async {
-                                    if (value == 'docs') {
-                                      await Navigator.push(context, MaterialPageRoute(builder: (_)=>TransactionDocumentsPage(transaction: transaction)));
-                                    } else if (value == 'edit') {
-                                      _editTransaction(transaction);
-                                    } else if (value == 'delete') {
-                                      _deleteTransaction(transaction);
-                                    } else if (value == 'restore') {
-                                      _restoreTransaction(transaction);
-                                    } else if (value == 'purge') {
-                                      _confirmPurge(transaction);
-                                    } else if (value == 'refund') {
-                                      _refundTransaction(transaction);
-                                    } else if (value == 'duplicate') {
-                                      _duplicateTransaction(transaction);
-                                    }
-                                  },
+                                  onSelected: (value) =>
+                                      _onMenuAction(value, transaction),
                                   itemBuilder: (context) =>
                                       _menuItems(transaction),
                                 ),
                               ],
                             ),
                           ),
+                        ),
+                        );
+                        if (!newDay) return row;
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
+                              child: Text(
+                                DateText.day(transaction.date),
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                            row,
+                          ],
                         );
                       },
                     ),

@@ -55,6 +55,10 @@ class AccountService {
     DateTime? maturityDate,
     int? interestRateBps,
     String? userId,
+    String coHolder = '',
+    int overdraftCents = 0,
+    bool lockedUntilMaturity = false,
+    String parentId = '',
   }) async {
     userId ??= AppScope.activeUserId;
     final cleanName = _validName(name);
@@ -72,8 +76,14 @@ class AccountService {
       maturityDate: maturityDate,
       interestRateBps: interestRateBps,
     );
-    await _db.insertAccount(account, userId: userId);
-    return account;
+    final complete = account.copyWith(
+      coHolder: coHolder.trim(),
+      overdraftCents: overdraftCents,
+      lockedUntilMaturity: lockedUntilMaturity,
+      parentId: parentId,
+    );
+    await _db.insertAccount(complete, userId: userId);
+    return complete;
   }
 
   static Future<bool> update(Account account, {String? userId}) async {

@@ -1,5 +1,11 @@
+import 'widgets/age_gate.dart';
+import 'pages/autopilot_page.dart';
+import 'services/autopilot_service.dart';
+import 'services/system_bridge.dart';
+import 'ui/user_error.dart';
 import 'services/privacy_service.dart';
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'; // LogicalKeyboardKey, HapticFeedback, MethodChannel
 import 'package:kalix/services/ai_conversation_service.dart';
@@ -30,6 +36,7 @@ import 'pages/reports_page.dart';
 import 'pages/statistics_page.dart';
 import 'pages/lock_screen.dart';
 import 'pages/security_page.dart';
+import 'widgets/file_drop_zone.dart';
 import 'pages/settings_page.dart';
 import 'pages/preferences_page.dart';
 import 'pages/wallet_page.dart';
@@ -119,7 +126,7 @@ class _NavigateIntent extends Intent {
   const _NavigateIntent(this.index);
 }
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   // La clé maîtresse vit dans le trousseau du système. Une clé laissée dans
   // les préférences par une ancienne version y est déplacée au premier accès.
   WidgetsFlutterBinding.ensureInitialized();
@@ -138,7 +145,10 @@ Future<void> main() async {
     AiConversationService.migrateLegacyIfNeeded(),
   ]);
 
-  runApp(const TenaBudgetApp());
+  // Linux et Windows : « Ouvrir avec KALIX » passe le fichier en argument.
+  launchFile = launchFileFrom(args);
+
+  runApp(const AgeGate(child: TenaBudgetApp()));
 }
 
 class TenaBudgetApp extends StatelessWidget {
@@ -186,8 +196,16 @@ class TenaBudgetApp extends StatelessWidget {
           builder: (context, child) {
             _syncBrightness(context);
             final media = MediaQuery.of(context);
+            // macOS : la vue occupe aussi la barre de titre. On réserve sa
+            // hauteur pour que les trois boutons de la fenêtre ne recouvrent
+            // ni le logo ni les boutons « retour ».
+            final titleBar =
+                !kIsWeb && defaultTargetPlatform == TargetPlatform.macOS
+                    ? 28.0
+                    : 0.0;
             return MediaQuery(
               data: media.copyWith(
+                padding: media.padding.copyWith(top: media.padding.top + titleBar),
                 textScaler: TextScaler.linear(a.textScale),
                 disableAnimations: a.reduceMotion
                     ? true
@@ -252,13 +270,37 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
     LinkedSync.instance.revision.addListener(_onSyncedData);
     _checkLock();
     _checkProfileStatus();
-    if (PlatformInfo.isMacOS) _setupMacOSChannel();
+    // macOS, Android et iOS reçoivent leurs fichiers par ce canal.
+    if (PlatformInfo.isMacOS || PlatformInfo.isAndroid || PlatformInfo.isIOS) {
+      _setupMacOSChannel();
+    }
+    _pendingFile = launchFile;
+    launchFile = null;
   }
 
   static const MethodChannel _channel = MethodChannel('tena/macos');
 
+  /// Fichier reçu avant que les données soient accessibles (démarrage ou
+  /// verrouillage) : ouvert seulement après le déverrouillage.
+  String? _pendingFile;
+
+  Future<void> _fetchLaunchFiles() async {
+    try {
+      final paths = await _channel.invokeListMethod<String>('ready');
+      if (paths != null && paths.isNotEmpty) await _handleOpenFile(paths.first);
+    } on MissingPluginException {
+      // Hors de l'app macOS (tests).
+    }
+  }
+
   void _setupMacOSChannel() {
     _channel.setMethodCallHandler((call) async {
+      // Verrouillé : aucun menu n'agit. Un fichier ou un verrouillage passent.
+      if ((_locked || _checkingLock) &&
+          call.method != 'open_file' &&
+          call.method != 'lock') {
+        return;
+      }
       switch (call.method) {
         case 'navigate':
           final index = call.arguments?['index'] as int?;
@@ -313,6 +355,7 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
           break;
       }
     });
+    _fetchLaunchFiles();
   }
 
   void _notifyModuleChanged(int index) {
@@ -351,7 +394,7 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Erreur sauvegarde: $e'),
+          content: Text('Erreur sauvegarde: ${userError(e)}'),
           backgroundColor: Colors.red,
         ),
       );
@@ -408,8 +451,22 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
   }
 
   Future<void> _handleOpenFile(String path) async {
-    // Gérer l'ouverture de fichier depuis le Finder
-    if (path.endsWith('.csv')) {
+    // Fichier ouvert depuis le Finder ou déposé dans la fenêtre.
+    // App verrouillée : rien ne doit s'ouvrir par-dessus l'écran de verrouillage.
+    if (!mounted) return;
+    if (_locked || _checkingLock || _checkingProfile || !_hasProfile) {
+      _pendingFile = path;
+      // Déjà prêt à afficher : build ne repassera peut-être pas tout seul.
+      setState(() {});
+      return;
+    }
+    // Widget du téléphone : « ajouter une dépense », après déverrouillage.
+    if (path == newExpenseAction) {
+      _openQuickAdd(prefillType: 'expense');
+      return;
+    }
+    final kind = droppedFileKind(path);
+    if (kind == DroppedFileKind.statement) {
       final result = await Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => ImportCsvPage(initialFilePath: path)),
@@ -417,8 +474,12 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
       if (result == true && mounted) {
         setState(() => _pageGeneration++);
       }
-    } else if (path.endsWith('.tenabackup')) {
+    } else if (kind == DroppedFileKind.backup) {
       _showRestoreDialog(filePath: path);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Format de fichier non pris en charge.')),
+      );
     }
   }
 
@@ -467,7 +528,7 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
       await _restoreBackupFile(file.path);
     } catch (error) {
       if (!mounted) return;
-      tenaShowSnack(context, 'Sélection impossible : $error', error: true);
+      tenaShowSnack(context, 'Sélection impossible : ${userError(error)}', error: true);
     }
   }
 
@@ -646,6 +707,15 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    // En quittant l'écran : signaler un budget dépassé depuis la saisie.
+    if (state == AppLifecycleState.paused &&
+        !_locked &&
+        !_checkingLock &&
+        _hasProfile) {
+      unawaited(SystemBridge.alertsEnabled().then((on) async {
+        if (on) await AlertService.evaluate(userId: AppScope.activeUserId);
+      }).catchError((_) {}));
+    }
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
       _lockIfEnabled();
@@ -696,6 +766,7 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
       await RecurringRuleService.instance.generateDue(
         userId: AppScope.activeUserId,
       );
+      await AutopilotService.runIfEnabled(userId: AppScope.activeUserId);
     } catch (_) {}
     unawaited(_announceAlerts());
     unawaited(_autoBackup());
@@ -827,7 +898,6 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
     const TenaNavItem(
       title: 'Autopilot',
       icon: Icons.bolt_rounded,
-      status: TenaModuleStatus.planned,
     ),
     const TenaNavItem(
       title: 'Compte KALIX',
@@ -1000,6 +1070,13 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
 
     _restartIdleTimer();
 
+    final waiting = _pendingFile;
+    if (waiting != null) {
+      _pendingFile = null;
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => _handleOpenFile(waiting));
+    }
+
     return Listener(
       behavior: HitTestBehavior.translucent,
       onPointerDown: (_) => _restartIdleTimer(),
@@ -1009,9 +1086,12 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
         final isWide = constraints.maxWidth >= _wideBreakpoint;
         final isMacOS = Theme.of(context).platform == TargetPlatform.macOS;
 
-        final page = KeyedSubtree(
-          key: ValueKey('page_$_pageGeneration'),
-          child: _buildPage(current),
+        final page = FileDropZone(
+          onFile: _handleOpenFile,
+          child: KeyedSubtree(
+            key: ValueKey('page_$_pageGeneration'),
+            child: _buildPage(current),
+          ),
         );
         final privacy = PrivacyService.instance;
         final content = !privacy.hideAmounts
@@ -1519,6 +1599,9 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
       return AiPage(period: _period, onNavigate: _goToPage);
     }
 
+    if (page.title == 'Autopilot') {
+      return AutopilotPage(onNavigate: _goToPage);
+    }
     if (page.title == 'Portefeuille') {
       return const WalletPage();
     }
@@ -1532,8 +1615,6 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
       'Documents' => 'Coffre documentaire/OCR local prévu. Non branché : aucun document fictif.',
       'Notifications' => 'Alertes locales calculées à partir de données réelles (budget/solde) visibles sur le Tableau de bord. Notifications système dédiées non branchées.',
       'Comparateur' => 'Module prévu, non branché sur des données réelles.',
-      'Autopilot' =>
-        'Automatisations locales prévues (règles explicites). Non actives.',
       _ => 'Module non branché sur des données réelles.',
     };
     return AppModulePage(
@@ -1842,7 +1923,7 @@ class _DashboardPageState extends State<DashboardPage> {
                       SizedBox(width: 6),
                       Flexible(
                         child: Text(
-                          'Demander à TENΛ IA',
+                          'Demander à KALIX IA',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -2167,38 +2248,34 @@ class _DashboardPageState extends State<DashboardPage> {
 
                   const SizedBox(height: TenaSpacing.xl),
 
-                  // Zone d'alertes calculée à partir des données réelles :
-                  // budget, solde et objectifs. Elle n'apparaît que si une
-                  // alerte est réellement déclenchée, et si l'utilisateur l'a
-                  // gardée au questionnaire de démarrage.
-                  if (_showCard('alerts')) ...[
-                    _alertsSection(summary),
-                    const SizedBox(height: TenaSpacing.xl),
-                  ],
-
-                  _statsGrid(context, summary),
-
-                  const SizedBox(height: TenaSpacing.xl),
-
-                  if (_showCard('spending')) ...[
-                    _chartSection(context, summary, chart),
-                    const SizedBox(height: TenaSpacing.xl),
-                  ],
-
-                  // KALIX : la carte « forecast » était proposée au
-                  // questionnaire de démarrage et enregistrée dans le profil
-                  // sans qu'aucune section du tableau de bord n'y corresponde
-                  // (constaté 2026-12-13, corrigé 2026-12-15).
-                  if (_showCard('forecast')) ...[
-                    _forecastSection(summary),
-                    const SizedBox(height: TenaSpacing.xl),
-                  ],
-
-                  _bottomColumns(context, summary),
-
-                  const SizedBox(height: TenaSpacing.xl),
-
-                  _aiCard(context),
+                  // Blocs dans l'ordre choisi (Préférences). Les alertes et la
+                  // prévision n'apparaissent que si elles ont été gardées au
+                  // questionnaire de démarrage.
+                  for (final block in AppearanceService.instance.homeOrder)
+                    ...switch (block) {
+                      'alerts' when _showCard('alerts') => [
+                          _alertsSection(summary),
+                          const SizedBox(height: TenaSpacing.xl),
+                        ],
+                      'stats' => [
+                          _statsGrid(context, summary),
+                          const SizedBox(height: TenaSpacing.xl),
+                        ],
+                      'spending' when _showCard('spending') => [
+                          _chartSection(context, summary, chart),
+                          const SizedBox(height: TenaSpacing.xl),
+                        ],
+                      'forecast' when _showCard('forecast') => [
+                          _forecastSection(summary),
+                          const SizedBox(height: TenaSpacing.xl),
+                        ],
+                      'activity' => [
+                          _bottomColumns(context, summary),
+                          const SizedBox(height: TenaSpacing.xl),
+                        ],
+                      'assistant' => [_aiCard(context)],
+                      _ => const <Widget>[],
+                    },
                 ],
               ),
             );
@@ -2213,7 +2290,7 @@ class _DashboardPageState extends State<DashboardPage> {
     const actions = [
       (label: 'Opérations', icon: Icons.swap_vert_rounded, page: 2),
       (label: 'Budget', icon: Icons.donut_large_rounded, page: 1),
-      (label: 'Comptes', icon: Icons.account_balance_outlined, page: 23),
+      (label: 'Comptes', icon: Icons.account_balance_outlined, page: 21),
       (label: 'Objectifs', icon: Icons.flag_outlined, page: 4),
     ];
     return Row(

@@ -3,7 +3,8 @@ import 'transaction.dart';
 
 enum BudgetPeriod {
   weekly('par semaine', 'cette semaine'),
-  yearly('par an', 'cette année');
+  yearly('par an', 'cette année'),
+  custom('sur une durée choisie', 'sur la période');
 
   const BudgetPeriod(this.label, this.currentLabel);
 
@@ -26,8 +27,43 @@ class PeriodBudget {
     required this.amountCents,
   });
 
-  /// Dépenses de la catégorie dans la semaine (lundi à dimanche) ou l'année
-  /// qui contient [now].
+  // La portée et les dates sont écrites dans [category] pour garder la même
+  // table, la même sauvegarde et la même synchronisation :
+  //   [@du:AAAA-MM-JJ:jours|](nom de catégorie | @compte:id:nom | @projet:nom)
+  static final RegExp _custom = RegExp(r'^@du:(\d{4}-\d{2}-\d{2}):(\d+)\|');
+
+  String get _scope => category.replaceFirst(_custom, '');
+
+  /// Début et durée d'une période choisie, sinon `null`.
+  (DateTime, int)? get customRange {
+    final m = _custom.firstMatch(category);
+    final start = m == null ? null : DateTime.tryParse(m.group(1)!);
+    return start == null ? null : (start, int.parse(m!.group(2)!));
+  }
+
+  /// Nom affiché : catégorie, compte ou projet.
+  String get title {
+    final scope = _scope;
+    if (scope.startsWith('@compte:')) {
+      final parts = scope.split(':');
+      return 'Compte ${parts.sublist(2).join(':')}';
+    }
+    if (scope.startsWith('@projet:')) return 'Projet ${scope.substring(8)}';
+    return scope;
+  }
+
+  bool _covers(Transaction t) {
+    final scope = _scope;
+    if (scope.startsWith('@compte:')) return t.accountId == scope.split(':')[1];
+    if (scope.startsWith('@projet:')) {
+      final tag = scope.substring(8).toLowerCase();
+      return t.tags.any((x) => x.toLowerCase() == tag);
+    }
+    return t.category == scope;
+  }
+
+  /// Dépenses couvertes dans la semaine (lundi à dimanche), l'année qui
+  /// contient [now], ou la période choisie.
   int spentCents(Iterable<Transaction> transactions, DateTime now) {
     final DateTime from;
     final DateTime until;
@@ -38,12 +74,17 @@ class PeriodBudget {
       case BudgetPeriod.yearly:
         from = DateTime(now.year);
         until = DateTime(now.year + 1);
+      case BudgetPeriod.custom:
+        final range = customRange;
+        if (range == null) return 0;
+        from = range.$1;
+        until = DateTime(from.year, from.month, from.day + range.$2);
     }
     var total = 0;
     for (final t in transactions) {
       if (t.isDeleted ||
           t.type != TransactionType.expense ||
-          t.category != category ||
+          !_covers(t) ||
           t.date.isBefore(from) ||
           !t.date.isBefore(until)) {
         continue;

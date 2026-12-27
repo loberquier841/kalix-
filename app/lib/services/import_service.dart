@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:csv/csv.dart';
 
+import '../models/csv_safe.dart';
 import '../models/transaction.dart';
 
 /// Exception métier d'import : code stable + message affichable.
@@ -1482,7 +1483,7 @@ class ImportService {
     String? cell(int idx) {
       if (idx < 0 || idx >= row.length) return null;
       final v = row[idx]?.toString();
-      return v;
+      return v == null ? null : csvUnsafe(v);
     }
 
     // Un export multi-sections contient des lignes budget/objectif : elles ne

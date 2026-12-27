@@ -61,6 +61,8 @@ class BackupData {
   final Map<String, dynamic> coverage;
   /// Justificatifs (métadonnées + contenu base64 quand présent), liés aux transactions.
   final List<Map<String, dynamic>> documents;
+  /// Cartes du portefeuille (jamais de numéro bancaire complet).
+  final List<Map<String, dynamic>> walletCards;
   /// Comptes financiers locaux (v3).
   final List<Map<String, dynamic>> accounts;
   /// Catégories enrichies complètes — couleur, icône, règles (v3).
@@ -82,6 +84,7 @@ class BackupData {
     this.metadata = const {},
     this.coverage = const {},
     this.documents = const [],
+    this.walletCards = const [],
     this.accounts = const [],
     this.categoryDetails = const [],
     this.recurringTransactions = const [],
@@ -95,6 +98,7 @@ class BackupData {
       categories.length +
       preferences.length +
       documents.length +
+      walletCards.length +
       accounts.length +
       categoryDetails.length +
       recurringTransactions.length +
@@ -114,6 +118,7 @@ class BackupData {
         'metadata': metadata,
         'coverage': coverage,
         'documents': documents,
+        if (walletCards.isNotEmpty) 'walletCards': walletCards,
         'accounts': accounts,
         'categoryDetails': categoryDetails,
         'recurringTransactions': recurringTransactions,
@@ -138,6 +143,9 @@ class BackupData {
       metadata: Map<String, dynamic>.from(json['metadata'] as Map? ?? {}),
       coverage: Map<String, dynamic>.from(json['coverage'] as Map? ?? {}),
       documents: (json['documents'] as List? ?? <dynamic>[]).map((e)=>Map<String,dynamic>.from(e as Map)).toList(),
+      walletCards: (json['walletCards'] as List? ?? <dynamic>[])
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList(),
       accounts: (json['accounts'] as List? ?? <dynamic>[])
           .map((e) => Map<String, dynamic>.from(e as Map))
           .toList(),

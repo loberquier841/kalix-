@@ -48,6 +48,7 @@ class TenaSidebar extends StatelessWidget {
 
   static bool _listed(TenaNavItem item) =>
       item.status != TenaModuleStatus.planned &&
+      !AppearanceService.instance.isHidden(item.title) &&
       !(AppearanceService.instance.simple &&
           advancedTitles.contains(item.title));
 

@@ -1,3 +1,4 @@
+import '../ui/user_error.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -65,7 +66,7 @@ class _BackupsPageState extends State<BackupsPage> {
       setState(() {
         _files = const [];
         _loading = false;
-        _error = '$e';
+        _error = '${userError(e)}';
       });
     }
   }
@@ -95,7 +96,7 @@ class _BackupsPageState extends State<BackupsPage> {
       _snack('Sauvegarde créée : ${file.path}');
       await _refresh();
     } catch (e) {
-      _snack('Échec création : $e', error: true);
+      _snack('Échec création : ${userError(e)}', error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -214,7 +215,7 @@ class _BackupsPageState extends State<BackupsPage> {
         userId: AppScope.activeUserId,
       );
     } catch (e) {
-      _snack('Aperçu de restauration impossible : $e', error: true);
+      _snack('Aperçu de restauration impossible : ${userError(e)}', error: true);
       return;
     }
     if (!mounted) return;
@@ -327,7 +328,7 @@ class _BackupsPageState extends State<BackupsPage> {
         ),
       );
     } catch (e) {
-      _snack('Restauration impossible : $e', error: true);
+      _snack('Restauration impossible : ${userError(e)}', error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -362,6 +363,7 @@ class _BackupsPageState extends State<BackupsPage> {
           IconButton(tooltip: 'Actualiser', onPressed: _busy ? null : _refresh, icon: const Icon(Icons.refresh)),
         ],
       ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _busy ? null : _createBackup,
         icon: _busy
@@ -380,9 +382,8 @@ class _BackupsPageState extends State<BackupsPage> {
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 6),
                 Text(
-                  '100% local/offline. Chiffrement local (keystore) ou export portable par phrase de passe '
-                  '(Argon2id/PBKDF2 + AES-GCM). Aucune clé/phrase stockée en clair. '
-                  'Validation + empreinte avant restauration, sauvegarde de secours automatique, aucun écrasement silencieux.',
+                  'Tes sauvegardes restent chez toi et sont chiffrées, avec la clé de cet appareil ou avec ta phrase de passe. '
+                  'Chaque fichier est vérifié avant restauration, et une copie de secours est faite avant de remplacer tes données.',
                   style: TextStyle(color: TenaColors.textSecondary, height: 1.35),
                 ),
                 const SizedBox(height: 12),

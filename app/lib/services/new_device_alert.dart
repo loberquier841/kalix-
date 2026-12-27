@@ -19,6 +19,8 @@ class NewDeviceAlert {
       final known = prefs.getStringList(_key);
       await prefs.setStringList(_key, [for (final d in devices) d.id]);
       if (known == null) return;
+      final muted = await NotificationService.mutedKinds();
+      if (muted.contains(NotificationKind.security)) return;
       final now = DateTime.now();
       await NotificationService.pushNew([
         for (final d in devices)

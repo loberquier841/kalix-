@@ -1,3 +1,4 @@
+import '../services/premium_gate.dart';
 import '../models/date_text.dart';
 import '../models/money.dart';
 import 'package:kalix/services/privacy_service.dart';
@@ -76,11 +77,6 @@ class _AccountsPageState extends State<AccountsPage> {
     await _loadData();
   }
 
-  String _formatCentsDisplay(int cents) {
-    final formatter = NumberFormat('#,##0', 'fr_FR');
-    final s = cents < 0 ? '-' : '';
-    return '$s${formatter.format(cents.abs())}';
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -137,7 +133,21 @@ class _AccountsPageState extends State<AccountsPage> {
               ),
             ),
           ),
-          // Résumé des soldes
+          // Résumé des soldes, tous établissements confondus.
+          if (_balances.isNotEmpty)
+            Padding(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: TenaSpacing.md),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Total des comptes : ${totalsByCurrency(_balances).entries.map((e) => AccountsPage.formatCents(e.value, e.key)).join(' + ')}',
+                  style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: TenaColors.textPrimary),
+                ),
+              ),
+            ),
           Expanded(
             child: accounts.isEmpty
                 ? Center(
@@ -203,7 +213,9 @@ class _AccountsPageState extends State<AccountsPage> {
                               ),
                               const SizedBox(height: TenaSpacing.xs),
                               Text(
-                                '${account.type.label} • ${account.currency}',
+                                account.coHolder.isEmpty
+                                    ? '${account.type.label} • ${account.currency}'
+                                    : '${account.type.label} avec ${account.coHolder} • ${account.currency}',
                                 style: TextStyle(
                                   fontSize: 13,
                                   color: TenaColors.textSecondary,
@@ -227,6 +239,14 @@ class _AccountsPageState extends State<AccountsPage> {
                                     : TenaColors.danger,
                               ),
                             ),
+                            if (reservedOn(account.id, _balances) != 0)
+                              Text(
+                                'Hors enveloppes : ${AccountsPage.formatCents(balance.balanceCents - reservedOn(account.id, _balances), account.currency)}',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: TenaColors.textSecondary,
+                                ),
+                              ),
                             const SizedBox(height: TenaSpacing.xs),
                             Text(
                               'Solde initial: ${AccountsPage.formatCents(balance.account.initialBalanceCents, account.currency)}',
@@ -284,6 +304,10 @@ class _AccountsPageState extends State<AccountsPage> {
         return Icons.remove_circle_outlined;
       case AccountType.termDeposit:
         return Icons.hourglass_bottom_outlined;
+      case AccountType.payment:
+        return Icons.contactless_outlined;
+      case AccountType.virtual:
+        return Icons.savings_outlined;
     }
   }
 
@@ -309,14 +333,83 @@ class _AccountsPageState extends State<AccountsPage> {
     );
   }
 
+  /// Aligne le solde sur celui de la banque sans créer de fausse dépense.
+  Future<void> _showAdjustDialog(Account account) async {
+    final current = await AccountService.getBalance(account.id,
+        userId: AppScope.activeUserId);
+    if (!mounted || current == null) return;
+    var typed = '';
+    final target = await showDialog<int>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Ajuster le solde'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Solde dans KALIX : '
+                  '${AccountsPage.formatCents(current.balanceCents, account.currency)}'),
+              TextField(
+                keyboardType: const TextInputType.numberWithOptions(
+                    signed: true, decimal: true),
+                decoration: const InputDecoration(labelText: 'Solde réel'),
+                onChanged: (v) => typed = v,
+              ),
+              for (final a in account.adjustments.reversed.take(5))
+                Text(
+                  'Ajustement du ${DateText.day(a.date)} : '
+                  '${AccountsPage.formatCents(a.cents, account.currency)}',
+                  style: TextStyle(
+                      fontSize: 12, color: TenaColors.textSecondary),
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, _parseCents(typed)),
+            child: const Text('Ajuster'),
+          ),
+        ],
+      ),
+    );
+    if (target == null || target == current.balanceCents) return;
+    await AccountService.update(
+      account.copyWith(
+        adjustments: [
+          ...account.adjustments,
+          BalanceAdjustment(DateTime.now(), target - current.balanceCents),
+        ],
+        updatedAt: DateTime.now(),
+      ),
+      userId: AppScope.activeUserId,
+    );
+    _refresh();
+  }
+
   /// Affiche la boîte de dialogue d'ajout/édition de compte
   Future<void> _showAddAccountDialog({Account? existing}) async {
+    if (existing == null && !PremiumGate.allows(PremiumFeature.unlimitedAccounts)) return;
     final nameController = TextEditingController(text: existing?.name ?? '');
     final notesController = TextEditingController(text: existing?.notes ?? '');
     String currency = existing?.currency ?? 'EUR';
     int initialBalance = existing?.initialBalanceCents ?? 0;
     AccountType type = existing?.type ?? AccountType.checking;
     DateTime? maturity = existing?.maturityDate;
+    bool locked = existing?.lockedUntilMaturity ?? false;
+    String parentId = existing?.parentId ?? '';
+    final coHolderController =
+        TextEditingController(text: existing?.coHolder ?? '');
+    final overdraftController = TextEditingController(
+      text: (existing?.overdraftCents ?? 0) == 0
+          ? ''
+          : (existing!.overdraftCents / 100).toStringAsFixed(2).replaceAll('.', ','),
+    );
     final rateController = TextEditingController(
       text: existing?.interestRateBps == null
           ? ''
@@ -379,7 +472,7 @@ class _AccountsPageState extends State<AccountsPage> {
                 }).toList(),
                 onChanged: (String? newValue) {
                   if (newValue != null) {
-                    setState(() => currency = newValue);
+                    setDialogState(() => currency = newValue);
                   }
                 },
               ),
@@ -387,9 +480,9 @@ class _AccountsPageState extends State<AccountsPage> {
 
               // Solde initial
               ListTile(
-                title: const Text('Solde initial (centimes)'),
+                title: const Text('Solde initial'),
                 trailing: Text(
-                  _formatCentsDisplay(initialBalance),
+                  AccountsPage.formatCents(initialBalance, currency),
                   style: const TextStyle(fontFamily: 'monospace'),
                 ),
                 onTap: () async {
@@ -398,13 +491,65 @@ class _AccountsPageState extends State<AccountsPage> {
                     builder: (context) => _InitialBalanceDialog(initialBalance),
                   );
                   if (result != null) {
-                    setState(() => initialBalance = result);
+                    setDialogState(() => initialBalance = result);
                   }
                 },
               ),
               const SizedBox(height: TenaSpacing.md),
 
+              if (type == AccountType.joint) ...[
+                TextField(
+                  controller: coHolderController,
+                  decoration: const InputDecoration(
+                    labelText: 'Co-titulaire (facultatif)',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: TenaSpacing.md),
+              ],
+              if (type == AccountType.virtual) ...[
+                DropdownButtonFormField<String>(
+                  initialValue: _accounts.any((a) =>
+                          a.id == parentId && a.type != AccountType.virtual)
+                      ? parentId
+                      : null,
+                  decoration: const InputDecoration(
+                    labelText: 'Sur quel compte est l’argent (facultatif)',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: [
+                    for (final a in _accounts)
+                      if (a.type != AccountType.virtual &&
+                          !a.isDebt &&
+                          a.id != existing?.id)
+                        DropdownMenuItem(value: a.id, child: Text(a.name)),
+                  ],
+                  onChanged: (v) => setDialogState(() => parentId = v ?? ''),
+                ),
+                const SizedBox(height: TenaSpacing.md),
+              ],
+              if (!type.isDebt &&
+                  type != AccountType.termDeposit &&
+                  type != AccountType.virtual) ...[
+                TextField(
+                  controller: overdraftController,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(
+                    labelText: 'Découvert autorisé (facultatif)',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: TenaSpacing.md),
+              ],
               if (type == AccountType.termDeposit) ...[
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Retraits bloqués avant l’échéance'),
+                  subtitle: const Text('KALIX avertit, sans rien bloquer.'),
+                  value: locked,
+                  onChanged: (v) => setDialogState(() => locked = v),
+                ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.event_outlined),
@@ -449,6 +594,14 @@ class _AccountsPageState extends State<AccountsPage> {
           ),
         ),
         actions: [
+          if (existing != null)
+            TextButton(
+              onPressed: () async {
+                Navigator.pop(context);
+                await _showAdjustDialog(existing);
+              },
+              child: const Text('Ajuster le solde'),
+            ),
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: const Text('Annuler'),
@@ -473,6 +626,23 @@ class _AccountsPageState extends State<AccountsPage> {
                 );
                 return;
               }
+              final overdraftText =
+                  overdraftController.text.trim().replaceAll(',', '.');
+              final overdraft =
+                  overdraftText.isEmpty ? 0.0 : double.tryParse(overdraftText);
+              if (overdraft == null || overdraft < 0 || overdraft > 1e9) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Découvert non valide.')),
+                );
+                return;
+              }
+              final overdraftCents =
+                  type.isDebt || isTerm || type == AccountType.virtual
+                  ? 0
+                  : (overdraft * 100).round();
+              final coHolder = type == AccountType.joint
+                  ? coHolderController.text.trim()
+                  : '';
               final maturityDate = isTerm ? maturity : null;
               final rateBps =
                   isTerm && rate != null ? (rate * 100).round() : null;
@@ -485,6 +655,10 @@ class _AccountsPageState extends State<AccountsPage> {
                     initialBalanceCents: initialBalance,
                     notes: notesController.text.trim(),
                     updatedAt: DateTime.now(),
+                    coHolder: coHolder,
+                    overdraftCents: overdraftCents,
+                    lockedUntilMaturity: isTerm && locked,
+                    parentId: type == AccountType.virtual ? parentId : '',
                   ),
                   userId: AppScope.activeUserId,
                 );
@@ -497,6 +671,10 @@ class _AccountsPageState extends State<AccountsPage> {
                   notes: notesController.text.trim(),
                   maturityDate: maturityDate,
                   interestRateBps: rateBps,
+                  coHolder: coHolder,
+                  overdraftCents: overdraftCents,
+                  lockedUntilMaturity: isTerm && locked,
+                  parentId: type == AccountType.virtual ? parentId : '',
                   userId: AppScope.activeUserId,
                 );
               }
@@ -511,6 +689,14 @@ class _AccountsPageState extends State<AccountsPage> {
       ),
     );
   }
+}
+
+/// Saisie en euros (« 1 250,50 ») vers des centimes, ou `null`.
+int? _parseCents(String text) {
+  final n = double.tryParse(text
+      .replaceAll(RegExp(r'[\s\u00a0\u202f€]'), '')
+      .replaceAll(',', '.'));
+  return n == null || !n.isFinite || n.abs() > 1e11 ? null : (n * 100).round();
 }
 
 /// Boîte de dialogue pour le solde initial
@@ -531,7 +717,9 @@ class _InitialBalanceDialogState extends State<_InitialBalanceDialog> {
   void initState() {
     super.initState();
     _balance = widget.initialBalance;
-    _controller.text = widget.initialBalance.toString();
+    _controller.text = widget.initialBalance == 0
+        ? ''
+        : (widget.initialBalance / 100).toStringAsFixed(2).replaceAll('.', ',');
   }
 
   @override
@@ -546,14 +734,15 @@ class _InitialBalanceDialogState extends State<_InitialBalanceDialog> {
       title: const Text('Solde initial'),
       content: TextField(
         controller: _controller,
-        keyboardType: TextInputType.number,
+        keyboardType: const TextInputType.numberWithOptions(
+            signed: true, decimal: true),
         decoration: const InputDecoration(
-          hintText:
-              'Entre le solde en centimes (ex: 1500 = 15.00€)',
+          hintText: 'Exemple : 1 250,50',
         ),
         onChanged: (value) {
           setState(() {
-            _balance = int.tryParse(value.replaceAll(' ', '')) ?? 0;
+            if (value.trim().isEmpty) _balance = 0;
+            _balance = _parseCents(value) ?? _balance;
           });
         },
       ),

@@ -1,3 +1,4 @@
+import '../ui/user_error.dart';
 import 'package:flutter/material.dart';
 
 import '../models/user_profile.dart';
@@ -46,8 +47,8 @@ class _ProfilePageState extends State<ProfilePage> {
     'import-csv': 'Import CSV',
     'import-excel': 'Import Excel',
     'export-reports': 'Exports et rapports',
-    'bank-sync': 'Banque (mock uniquement)',
-    'ai-assistant': 'TENΛ AI',
+    'bank-sync': 'Banque (essai seulement)',
+    'ai-assistant': 'KALIX AI',
     'family-space': 'Espace famille',
     'business-space': 'Entreprise future',
     'encrypted-backups': 'Sauvegardes chiffrées',
@@ -116,7 +117,7 @@ class _ProfilePageState extends State<ProfilePage> {
         _compact = profile.dashboard['compact'] as bool? ?? false;
       }
     } catch (error) {
-      _message = 'Profil local illisible : $error';
+      _message = 'Profil local illisible : ${userError(error)}';
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -159,7 +160,7 @@ class _ProfilePageState extends State<ProfilePage> {
         () => _message = 'Profil enregistré et chiffré sur cet appareil.',
       );
     } catch (error) {
-      setState(() => _message = 'Enregistrement impossible : $error');
+      setState(() => _message = 'Enregistrement impossible : ${userError(error)}');
     } finally {
       setState(() => _saving = false);
     }
@@ -321,7 +322,7 @@ class _ProfilePageState extends State<ProfilePage> {
           securityService: widget.securityService);
       _message = 'Profil « ${profile.name} » supprimé.';
     } catch (e) {
-      _message = 'Suppression impossible : $e';
+      _message = 'Suppression impossible : ${userError(e)}';
     }
     if (!mounted) return;
     setState(() => _loading = true);
@@ -419,7 +420,7 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
         const SizedBox(height: 6),
         const Text(
-          'Tes réponses restent locales et sont chiffrées dans SQLite. Aucun montant ni identifiant bancaire n’est demandé.',
+          'Tes réponses restent locales et sont chiffrées sur cet appareil. Aucun montant ni identifiant bancaire n’est demandé.',
         ),
         const SizedBox(height: 16),
         Card(

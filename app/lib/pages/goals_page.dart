@@ -329,6 +329,7 @@ class _GoalsPageState extends State<GoalsPage> {
         title: const Text("Objectifs d'épargne"),
         centerTitle: true,
       ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
       floatingActionButton: FloatingActionButton(
         onPressed: _addGoal,
         child: const Icon(Icons.add),

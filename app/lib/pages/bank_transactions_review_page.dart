@@ -1,3 +1,6 @@
+import '../services/banking/reconciliation.dart';
+import '../services/banking/bank_label.dart';
+import '../ui/user_error.dart';
 import 'package:flutter/material.dart';
 
 import '../models/banking/bank_transaction.dart';
@@ -42,6 +45,10 @@ class _BankTransactionsReviewPageState
     _load();
   }
 
+  /// Lignes affichées : un long historique se charge à la demande.
+  static const int _pageSize = 50;
+  int _shown = _pageSize;
+
   Future<void> _load() async {
     setState(() {
       _loading = true;
@@ -50,6 +57,18 @@ class _BankTransactionsReviewPageState
     try {
       final rows = await _db.getBankTransactions(accountId: widget.accountId);
       rows.sort((a, b) => b.transactionDate.compareTo(a.transactionDate));
+      final entries = await _db.getTransactions();
+      final linked = {
+        for (final r in rows)
+          if (r.linkedTransactionId != null) r.linkedTransactionId!,
+      };
+      _matches.clear();
+      for (final r in rows.where((r) => r.linkedTransactionId == null)) {
+        final m = matchingEntry(r, entries, alreadyLinked: linked);
+        if (m == null) continue;
+        _matches[r.id] = m;
+        linked.add(m.id);
+      }
       if (!mounted) return;
       setState(() {
         _transactions = rows;
@@ -58,10 +77,23 @@ class _BankTransactionsReviewPageState
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _error = 'Chargement impossible : $error';
+        _error = 'Chargement impossible : ${userError(error)}';
         _loading = false;
       });
     }
+  }
+
+  /// Saisies manuelles proposées au rapprochement, par ligne de banque.
+  final Map<String, model.Transaction> _matches = {};
+
+  Future<void> _link(BankTransaction tx, model.Transaction entry) async {
+    await _db.updateBankTransaction(tx.copyWith(
+      status: BankTransactionStatus.reconciled,
+      linkedTransactionId: entry.id,
+    ));
+    if (!mounted) return;
+    tenaShowSnack(context, 'Rapprochée avec ta saisie, sans doublon.');
+    await _load();
   }
 
   /// Crée la transaction TENΛ correspondante puis marque la ligne de relevé
@@ -94,7 +126,7 @@ class _BankTransactionsReviewPageState
       await _load();
     } catch (error) {
       if (!mounted) return;
-      tenaShowSnack(context, 'Impossible d’accepter cette opération : $error',
+      tenaShowSnack(context, 'Impossible d’accepter cette opération : ${userError(error)}',
           error: true);
     } finally {
       if (mounted) setState(() => _busyId = false);
@@ -153,7 +185,7 @@ class _BankTransactionsReviewPageState
       await _load();
     } catch (error) {
       if (!mounted) return;
-      tenaShowSnack(context, 'Impossible d’ignorer cette opération : $error',
+      tenaShowSnack(context, 'Impossible d’ignorer cette opération : ${userError(error)}',
           error: true);
     } finally {
       if (mounted) setState(() => _busyId = false);
@@ -166,6 +198,13 @@ class _BankTransactionsReviewPageState
         _transactions.where((t) => t.linkedTransactionId == null).toList();
     final accepted =
         _transactions.where((t) => t.linkedTransactionId != null).toList();
+
+    final visiblePending = pending.take(_shown).toList();
+    final visibleAccepted =
+        accepted.take(_shown - visiblePending.length).toList();
+    final hidden = _transactions.length -
+        visiblePending.length -
+        visibleAccepted.length;
 
     return Scaffold(
       appBar: AppBar(
@@ -195,32 +234,53 @@ class _BankTransactionsReviewPageState
                               title: 'À valider',
                             ),
                             const SizedBox(height: TenaSpacing.sm),
-                            for (final tx in pending)
+                            for (final tx in visiblePending)
                               Padding(
                                 padding:
                                     const EdgeInsets.only(bottom: TenaSpacing.sm),
-                                child: _BankTransactionTile(
-                                  tx: tx,
-                                  busy: _busyId,
-                                  onAccept: () => _accept(tx),
-                                  onIgnore: () => _ignore(tx),
-                                  onEditLabel: () => _editLabel(tx),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    _BankTransactionTile(
+                                      tx: tx,
+                                      busy: _busyId,
+                                      onAccept: () => _accept(tx),
+                                      onIgnore: () => _ignore(tx),
+                                      onEditLabel: () => _editLabel(tx),
+                                    ),
+                                    if (_matches[tx.id] != null &&
+                                        tx.status !=
+                                            BankTransactionStatus.cancelled)
+                                      TextButton.icon(
+                                        onPressed: () =>
+                                            _link(tx, _matches[tx.id]!),
+                                        icon: const Icon(Icons.link, size: 16),
+                                        label: Text(
+                                            'Déjà saisie (« ${_matches[tx.id]!.description} ») : rapprocher'),
+                                      ),
+                                  ],
                                 ),
                               ),
                             const SizedBox(height: TenaSpacing.lg),
                           ],
-                          if (accepted.isNotEmpty) ...[
+                          if (visibleAccepted.isNotEmpty) ...[
                             const TenaSectionTitle(
                               title: 'Déjà acceptées',
                             ),
                             const SizedBox(height: TenaSpacing.sm),
-                            for (final tx in accepted)
+                            for (final tx in visibleAccepted)
                               Padding(
                                 padding:
                                     const EdgeInsets.only(bottom: TenaSpacing.sm),
                                 child: _BankTransactionTile(tx: tx, busy: true),
                               ),
                           ],
+                          if (hidden > 0)
+                            TextButton(
+                              onPressed: () =>
+                                  setState(() => _shown += _pageSize),
+                              child: Text('Voir plus ($hidden restantes)'),
+                            ),
                         ],
                       ),
                     ),
@@ -258,7 +318,7 @@ class _BankTransactionTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  tx.label,
+                  merchantName(tx.label) ?? tx.label,
                   style: TenaLabels.body
                       .copyWith(fontWeight: FontWeight.w600, fontSize: 13.5),
                 ),
@@ -274,6 +334,18 @@ class _BankTransactionTile extends StatelessWidget {
                         : TenaColors.textTertiary,
                   ),
                 ),
+                if (merchantName(tx.label) != null) ...[
+                  const SizedBox(height: 2),
+                  Text(tx.label,
+                      style: TenaLabels.body.copyWith(
+                          fontSize: 11, color: TenaColors.textTertiary)),
+                ],
+                if (tx.category != 'Non classée') ...[
+                  const SizedBox(height: 2),
+                  Text('Catégorie proposée : ${tx.category}',
+                      style: TenaLabels.body.copyWith(
+                          fontSize: 11, color: TenaColors.textSecondary)),
+                ],
                 if (tx.originalLabel != null && tx.originalLabel != tx.label) ...[
                   const SizedBox(height: 2),
                   Text(
@@ -296,7 +368,8 @@ class _BankTransactionTile extends StatelessWidget {
               fontSize: 13.5,
             ),
           ),
-          if (!accepted) ...[
+          // Une opération annulée par la banque ne s'ajoute pas au budget.
+          if (!accepted && tx.status != BankTransactionStatus.cancelled) ...[
             const SizedBox(width: TenaSpacing.sm),
             IconButton(
               tooltip: 'Renommer',

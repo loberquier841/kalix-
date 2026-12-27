@@ -6,9 +6,14 @@ class AppDelegate: FlutterAppDelegate {
   private var flutterChannel: FlutterMethodChannel?
   private var statusItem: NSStatusItem?
   private var dockMenu: NSMenu?
+  /// Fichiers demandés avant que Flutter soit prêt (app lancée par un fichier).
+  private var pendingFiles: [String] = []
+  private var dartReady = false
 
   override func applicationDidFinishLaunching(_ notification: Notification) {
-    super.applicationDidFinishLaunching(notification)
+    // Pas d'appel à super : FlutterAppDelegate n'implémente pas cette méthode,
+    // l'appeler levait une exception et tout ce qui suit était sauté
+    // (menus, Dock, canal avec Flutter).
 
     // Configurer le menu natif macOS
     setupMacOSMenuBar()
@@ -23,6 +28,15 @@ class AppDelegate: FlutterAppDelegate {
     if let window = NSApplication.shared.windows.first,
        let controller = window.contentViewController as? FlutterViewController {
       flutterChannel = FlutterMethodChannel(name: "tena/macos", binaryMessenger: controller.engine.binaryMessenger)
+    }
+    flutterChannel?.setMethodCallHandler { [weak self] call, result in
+      guard call.method == "ready", let self = self else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      self.dartReady = true
+      result(self.pendingFiles)
+      self.pendingFiles = []
     }
 
     // Observer les notifications de changement de fenêtre
@@ -42,23 +56,16 @@ class AppDelegate: FlutterAppDelegate {
     return true
   }
 
-  /// Permet à l'application de recevoir des fichiers par glisser-déposer
-  /// ou par "Ouvrir avec" dans le Finder.
-  override func application(
-    _ application: NSApplication,
-    openFile filename: String
-  ) -> Bool {
-    flutterChannel?.invokeMethod("open_file", arguments: ["path": filename])
-    return true
-  }
-
-  /// Gère les fichiers ouverts au lancement (par exemple double-clic sur un .csv).
-  override func application(
-    _ application: NSApplication,
-    openFiles filenames: [String]
-  ) {
-    for filename in filenames {
-      flutterChannel?.invokeMethod("open_file", arguments: ["path": filename])
+  /// Fichiers ouverts depuis le Finder ou déposés sur l'icône. FlutterAppDelegate
+  /// implémente `open urls:`, qui prend le pas sur openFile/openFiles : c'est
+  /// donc elle qu'il faut redéfinir.
+  override func application(_ application: NSApplication, open urls: [URL]) {
+    for url in urls where url.isFileURL {
+      if dartReady {
+        flutterChannel?.invokeMethod("open_file", arguments: ["path": url.path])
+      } else {
+        pendingFiles.append(url.path)
+      }
     }
   }
 
@@ -97,7 +104,11 @@ class AppDelegate: FlutterAppDelegate {
       action: nil,
       keyEquivalent: ""
     )
-    servicesItem.submenu = NSApp.servicesMenu
+    // Un sous-menu neuf : celui du menu par défaut a déjà un parent, et le
+    // réutiliser levait une exception qui interrompait tout le lancement.
+    let servicesMenu = NSMenu(title: "Services")
+    servicesItem.submenu = servicesMenu
+    NSApp.servicesMenu = servicesMenu
     appMenu.addItem(servicesItem)
     appMenu.addItem(NSMenuItem.separator())
     appMenu.addItem(NSMenuItem(

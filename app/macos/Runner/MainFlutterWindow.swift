@@ -1,5 +1,6 @@
 import Cocoa
 import FlutterMacOS
+import UserNotifications
 
 class MainFlutterWindow: NSWindow {
   private var flutterChannel: FlutterMethodChannel?
@@ -21,6 +22,28 @@ class MainFlutterWindow: NSWindow {
 
     RegisterGeneratedPlugins(registry: flutterViewController)
 
+    // Notifications locales, à la demande de la personne.
+    let system = FlutterMethodChannel(
+      name: "kalix/systeme", binaryMessenger: flutterViewController.engine.binaryMessenger)
+    system.setMethodCallHandler { call, result in
+      switch call.method {
+      case "askNotifications":
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { ok, _ in
+          DispatchQueue.main.async { result(ok) }
+        }
+      case "notify":
+        let title = (call.arguments as? [String: Any])?["title"] as? String ?? ""
+        let content = UNMutableNotificationContent()
+        content.title = "KALIX"
+        content.body = title
+        UNUserNotificationCenter.current().add(
+          UNNotificationRequest(identifier: title, content: content, trigger: nil))
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+
     // Configuration macOS native pour une expérience premium
     self.titlebarAppearsTransparent = true
     self.titleVisibility = .hidden
@@ -37,19 +60,8 @@ class MainFlutterWindow: NSWindow {
       flutterChannel = FlutterMethodChannel(name: "tena/macos", binaryMessenger: controller.engine.binaryMessenger)
     }
 
-    // Restaurer la position/taille si disponible
-    if let frameData = UserDefaults.standard.data(forKey: "TenaWindowFrame"),
-       let frame = try? NSKeyedUnarchiver.unarchivedObject(ofClass: NSValue.self, from: frameData) {
-      self.setFrame(frame.rectValue, display: true)
-    }
-
-    // Sauvegarder la frame à la fermeture
-    NotificationCenter.default.addObserver(
-      self,
-      selector: #selector(saveWindowFrame),
-      name: NSWindow.willCloseNotification,
-      object: self
-    )
+    // Retient la taille et la position de la fenêtre d'un lancement à l'autre.
+    self.setFrameAutosaveName("KalixMainWindow")
 
     // Écouter les changements de module depuis Flutter
     NotificationCenter.default.addObserver(
@@ -73,12 +85,6 @@ class MainFlutterWindow: NSWindow {
   private func updateModuleSegmentedControl() {
     moduleSegmentedControl?.selectedSegment = currentModuleIndex
   }
-
-  @objc private func saveWindowFrame() {
-    let frameData = try? NSKeyedArchiver.archivedData(withRootObject: NSValue(rect: self.frame), requiringSecureCoding: false)
-    UserDefaults.standard.set(frameData, forKey: "TenaWindowFrame")
-  }
-
   // Permet le redimensionnement fluide
   override var canBecomeKey: Bool { true }
   override var canBecomeMain: Bool { true }

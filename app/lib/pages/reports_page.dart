@@ -1,3 +1,4 @@
+import '../services/category_learning.dart';
 import '../models/money.dart';
 import 'package:kalix/services/privacy_service.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -75,7 +76,11 @@ class _ReportsPageState extends State<ReportsPage> {
       }
     }
 
+    final parents = parentNames(await DatabaseService.instance
+        .getCategories(userId: AppScope.activeUserId));
+
     final report = ReportService.build(
+      parents: parents,
       month: _month,
       transactions: transactions,
       previousExpenses: previousExpenses,

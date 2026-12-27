@@ -12,6 +12,7 @@
 /// de la banque de l'utilisateur.
 library;
 
+import '../ui/user_error.dart';
 import 'package:flutter/material.dart';
 
 import '../services/banking/bank_provider.dart';
@@ -95,7 +96,7 @@ class _BankProviderPageState extends State<BankProviderPage> {
       setState(() => _error = e.toString());
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = 'Configuration impossible : $e');
+      setState(() => _error = 'Configuration impossible : ${userError(e)}');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -222,7 +223,7 @@ class _BankProviderPageState extends State<BankProviderPage> {
             'Code testé (bac à sable simulé), jamais essayé avec un vrai '
             'compte GoCardless.';
       case BankProviderId.powens:
-        return 'Fournisseur bancaire de référence pour KALIX (DEC-035). '
+        return 'Fournisseur bancaire de référence pour KALIX. '
             'Agrégateur français couvrant la France, l\'Allemagne, l\'Espagne '
             'et l\'Italie. Connecteur distant requis : héberge le connecteur '
             'Powens de KALIX (`connector/bin/server_powens.dart`), avec tes '

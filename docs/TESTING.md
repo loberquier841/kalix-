@@ -163,3 +163,30 @@ Deux clients `KalixCloudService` contre `deploy/web-worker/src/api.js` lancé en
 
 Constat : le serveur par défaut `kalix-app.loberquier.workers.dev` répond « comptes non installés » : la connexion au compte ne marche pas tant que la version « App + comptes » n'est pas déployée.
 Aucun appareil physique.
+
+## 2026-12-27 (suite)
+- APK release obfusqué (émulateur) : lancement, création du PIN, verrouillage, déverrouillage, capture d'écran noire (bloquée). Délai de reverrouillage, presse-papiers et biométrie Android non essayés.
+- Trouvé et corrigé : « Retirer le PIN » ne redemandait pas le code (correctif non rejoué sur appareil).
+- Ajouts : dépôt d'un relevé sur la zone centrale de la fenêtre (desktop, geste non essayé à la main) ; rien ne s'ouvre app verrouillée ; clic droit sur une opération (test widget).
+
+## 2026-12-27 — app Mac à l'écran (build release)
+- Trouvé et corrigé : une exception au lancement (`super.applicationDidFinishLaunching`) supprimait les menus français, le menu du Dock et le canal natif vers Flutter. Après correction : aucune exception, menu « Aller » présent avec ses 16 entrées.
+- Trouvé et corrigé : les boutons de fenêtre recouvraient le logo de la barre latérale (correctif non revu à l'écran).
+- Non vérifié : navigation par le menu, Dock, plein écran, raccourcis (app en attente d'une demande système).
+
+## 2026-12-27 — derniers correctifs
+- Mac (build release, à l'écran) : accueil, logo dégagé, menu « Aller » (Documents, Sécurité, Compte KALIX), « Fichier > Nouvelle transaction » : réussi. Dock, plein écran et dépôt à la souris non essayés.
+- Messages d'erreur rendus lisibles (43 endroits) et textes sans jargon.
+- Paquets reconstruits : DMG, APK, web, iOS simulateur, .deb et .rpm (arm64). Les paquets Linux reconstruits n'ont pas été relancés.
+- « Ouvrir avec KALIX » sur un CSV (Mac, app déjà ouverte) : l'aperçu d'import s'ouvre. Fichier ouvert alors que l'app est fermée : non traité.
+- Android (émulateur, APK release reconstruit) : lancement et accueil, aucune erreur fatale. Linux (.deb reconstruit) : lancement, écran verrouillé. Connecteur Bridge : 13 tests unitaires passent ; parcours avec le bac à sable non fait (identifiants requis).
+- Ouverture d'un CSV avec KALIX : Android (émulateur, app fermée) et Linux (argument au lancement, repris après le PIN) : aperçu d'import affiché. Suite : 640 réussis, 1 ignoré. Position de fenêtre Mac : non essayée.
+- Android (émulateur) : relevé reçu par « Partager » et demande du widget (nouvelle dépense) affichés ; la demande d'autorisation de notification apparaît. Partage d'un export, ouverture sur iPhone, widget posé sur l'écran d'accueil et notification reçue : non essayés.
+
+## 2026-12-27 — jours 3 à 6 (parties faisables sans matériel ni identifiants)
+- `flutter analyze` : 0 erreur, 55 remarques déjà présentes. `flutter test -j 1` : 674 réussis, 1 ignoré.
+- Migrations v24 → v25 → v26 testées sur des données existantes (tests automatiques).
+- Paquets construits : APK, iOS simulateur, web, macOS + DMG (non lancé), Linux .deb et .rpm (arm64, non relancés).
+- Émulateur Android : APK installé par-dessus l'ancienne version, lancement, page Comptes, total, fiche d'un compte (Ajuster le solde, découvert). Trouvé et corrigé : solde initial affiché en centimes bruts.
+- Simulateur iOS : nouvelle version installée par-dessus, lancement jusqu'à l'écran verrouillé ; rien d'essayé après.
+- Les nouveaux écrans (prêts, dettes, enveloppes, plafonds par compte ou projet, fusion, séparation, historiques) ne sont pas essayés à l'écran.

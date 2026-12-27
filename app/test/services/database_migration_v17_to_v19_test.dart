@@ -56,7 +56,7 @@ void main() {
 
     DatabaseService.testDatabasePath = oldPath;
     final migrated = await DatabaseService.instance.database;
-    expect(await migrated.getVersion(), 24);
+    expect(await migrated.getVersion(), 26);
 
     final tx = (await DatabaseService.instance.getTransactions()).single;
     expect(tx.description, 'avant migration');

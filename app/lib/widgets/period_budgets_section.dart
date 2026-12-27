@@ -1,6 +1,8 @@
 import 'package:kalix/services/privacy_service.dart';
 import 'package:flutter/material.dart';
 
+import '../models/account.dart';
+import '../models/date_text.dart';
 import '../models/money.dart';
 import '../models/period_budget.dart';
 import '../models/transaction.dart';
@@ -43,9 +45,17 @@ class _PeriodBudgetsSectionState extends State<PeriodBudgetsSection> {
       PrivacyService.mask('${(cents / 100).toStringAsFixed(2).replaceAll('.', ',')} ${Money.symbol}');
 
   Future<void> _add() async {
+    final accounts = await DatabaseService.instance
+        .getAccounts(userId: AppScope.activeUserId);
+    if (!mounted) return;
     final result = await showDialog<(String, BudgetPeriod, int)>(
       context: context,
-      builder: (_) => _PeriodBudgetDialog(categories: widget.categories),
+      builder: (_) => _PeriodBudgetDialog(
+        categories: widget.categories,
+        accounts: accounts,
+        projects: {for (final t in widget.transactions) ...t.tags}.toList()
+          ..sort(),
+      ),
     );
     if (result == null) return;
     await DatabaseService.instance.setPeriodBudget(
@@ -68,7 +78,8 @@ class _PeriodBudgetsSectionState extends State<PeriodBudgetsSection> {
       children: [
         const TenaSectionTitle(
           title: 'Semaine et année',
-          subtitle: 'Des plafonds en plus du budget mensuel, sur la période en cours.',
+          subtitle: 'Des plafonds en plus du budget mensuel : par catégorie, '
+              'compte ou projet, sur la semaine, l’année ou une durée choisie.',
           icon: Icons.date_range_outlined,
         ),
         const SizedBox(height: TenaSpacing.md),
@@ -80,7 +91,10 @@ class _PeriodBudgetsSectionState extends State<PeriodBudgetsSection> {
                 type: MaterialType.transparency,
                 child: ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: Text('${budget.category} ${budget.period.label}'),
+                  title: Text(budget.customRange == null
+                      ? '${budget.title} ${budget.period.label}'
+                      : '${budget.title}, du ${DateText.day(budget.customRange!.$1)} '
+                          '(${budget.customRange!.$2} jours)'),
                   subtitle: _progress(budget, now),
                   trailing: IconButton(
                     tooltip: 'Supprimer ce plafond',
@@ -123,8 +137,14 @@ class _PeriodBudgetsSectionState extends State<PeriodBudgetsSection> {
 
 class _PeriodBudgetDialog extends StatefulWidget {
   final List<String> categories;
+  final List<Account> accounts;
+  final List<String> projects;
 
-  const _PeriodBudgetDialog({required this.categories});
+  const _PeriodBudgetDialog({
+    required this.categories,
+    required this.accounts,
+    required this.projects,
+  });
 
   @override
   State<_PeriodBudgetDialog> createState() => _PeriodBudgetDialogState();
@@ -132,6 +152,8 @@ class _PeriodBudgetDialog extends StatefulWidget {
 
 class _PeriodBudgetDialogState extends State<_PeriodBudgetDialog> {
   late String _category = widget.categories.first;
+  DateTime _start = DateTime.now();
+  final _days = TextEditingController(text: '30');
   BudgetPeriod _period = BudgetPeriod.weekly;
   final _amount = TextEditingController();
   String? _error;
@@ -139,6 +161,7 @@ class _PeriodBudgetDialogState extends State<_PeriodBudgetDialog> {
   @override
   void dispose() {
     _amount.dispose();
+    _days.dispose();
     super.dispose();
   }
 
@@ -148,7 +171,18 @@ class _PeriodBudgetDialogState extends State<_PeriodBudgetDialog> {
       setState(() => _error = 'Entre un montant valide.');
       return;
     }
-    Navigator.pop(context, (_category, _period, cents));
+    var scope = _category;
+    if (_period == BudgetPeriod.custom) {
+      final days = int.tryParse(_days.text.trim());
+      if (days == null || days < 1 || days > 3660) {
+        setState(() => _error = 'Indique une durée en jours.');
+        return;
+      }
+      final d = '${_start.year}-${_start.month.toString().padLeft(2, '0')}-'
+          '${_start.day.toString().padLeft(2, '0')}';
+      scope = '@du:$d:$days|$scope';
+    }
+    Navigator.pop(context, (scope, _period, cents));
   }
 
   @override
@@ -162,12 +196,23 @@ class _PeriodBudgetDialogState extends State<_PeriodBudgetDialog> {
             DropdownButtonFormField<String>(
               isExpanded: true,
               initialValue: _category,
-              decoration: const InputDecoration(labelText: 'Catégorie'),
+              decoration: const InputDecoration(labelText: 'Porte sur'),
               items: [
                 for (final category in widget.categories)
                   DropdownMenuItem(
                     value: category,
                     child: Text(category, overflow: TextOverflow.ellipsis),
+                  ),
+                for (final a in widget.accounts)
+                  DropdownMenuItem(
+                    value: '@compte:${a.id}:${a.name}',
+                    child: Text('Compte ${a.name}',
+                        overflow: TextOverflow.ellipsis),
+                  ),
+                for (final tag in widget.projects)
+                  DropdownMenuItem(
+                    value: '@projet:$tag',
+                    child: Text('Projet $tag', overflow: TextOverflow.ellipsis),
                   ),
               ],
               onChanged: (value) => _category = value ?? _category,
@@ -180,8 +225,30 @@ class _PeriodBudgetDialogState extends State<_PeriodBudgetDialog> {
                 for (final period in BudgetPeriod.values)
                   DropdownMenuItem(value: period, child: Text(period.label)),
               ],
-              onChanged: (value) => _period = value ?? _period,
+              onChanged: (value) =>
+                  setState(() => _period = value ?? _period),
             ),
+            if (_period == BudgetPeriod.custom) ...[
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Début'),
+                subtitle: Text(DateText.day(_start)),
+                onTap: () async {
+                  final d = await showDatePicker(
+                    context: context,
+                    initialDate: _start,
+                    firstDate: DateTime(2000),
+                    lastDate: DateTime(2100),
+                  );
+                  if (d != null) setState(() => _start = d);
+                },
+              ),
+              TextField(
+                controller: _days,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Durée (jours)'),
+              ),
+            ],
             TextField(
               controller: _amount,
               keyboardType:

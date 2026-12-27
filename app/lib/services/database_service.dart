@@ -10,6 +10,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 // IMPORTANT : ne pas supprimer cet import (factory mobile). Voir HEAD.
 import 'package:sqflite_common_ffi/sqflite_ffi.dart' hide Transaction;
 
+import '../models/csv_safe.dart';
 import '../models/period_budget.dart';
 import '../models/account.dart';
 import '../models/banking/bank_card.dart';
@@ -18,7 +19,9 @@ import '../models/banking/bank_import.dart';
 import '../models/banking/bank_institution.dart';
 import '../models/banking/bank_transaction.dart';
 import '../models/transaction.dart' as model;
+import '../models/date_text.dart';
 import '../models/finance_entry.dart';
+import '../models/loan_terms.dart';
 import '../models/transaction_document.dart';
 import '../models/category.dart';
 import '../models/recurring_transaction.dart';
@@ -139,6 +142,14 @@ class DatabaseService {
     _database = null;
   }
 
+  /// Ferme la base sans la supprimer : la prochaine lecture la rouvre.
+  @visibleForTesting
+  static Future<void> closeForTest() async {
+    final db = _database;
+    _database = null;
+    if (db != null && db.isOpen) await db.close();
+  }
+
   /// Ferme et supprime la DB de test si [testDatabasePath] est défini.
   @visibleForTesting
   static Future<void> resetAndDeleteTestDatabase() async {
@@ -166,7 +177,7 @@ class DatabaseService {
   /// v13 catégories enrichies (couleur, icône, validation) + transactions récurrentes ;
   /// v14 module bancaire : opérations de relevé, imports multi-formats,
   /// cartes, établissements et connexions déclaratives (aucun secret stocké).
-  static const int _schemaVersion = 24;
+  static const int _schemaVersion = 26;
   static int _storedSchemaVersion = 0;
   static String? _migrationMessage;
 
@@ -213,6 +224,8 @@ class DatabaseService {
         if (oldVersion < 22) await _migrateToV22(db);
         if (oldVersion < 23) await _migrateToV23(db);
         if (oldVersion < 24) await _migrateToV24(db);
+        if (oldVersion < 25) await _migrateToV25(db);
+        if (oldVersion < 26) await _migrateToV26(db);
 
         _storedSchemaVersion = newVersion;
         _checkAndSetMigrationMessage(oldVersion, newVersion);
@@ -1317,9 +1330,41 @@ class DatabaseService {
         archived INTEGER NOT NULL DEFAULT 0,
         userId TEXT NOT NULL DEFAULT 'primary',
         created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL
+        updated_at TEXT NOT NULL,
+        loan_terms TEXT,
+        repayments TEXT
       )
     ''');
+    await _createHistorySchema(db);
+  }
+
+  Future<void> _createHistorySchema(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS transaction_history (
+        seq INTEGER PRIMARY KEY AUTOINCREMENT,
+        transaction_id TEXT NOT NULL,
+        userId TEXT NOT NULL DEFAULT 'primary',
+        changed_at TEXT NOT NULL,
+        changes TEXT NOT NULL
+      )
+    ''');
+  }
+
+  /// v26 — remboursements des dettes et créances, historique des opérations.
+  Future<void> _migrateToV26(Database db) async {
+    final columns = await db.rawQuery('PRAGMA table_info(finance_entries)');
+    if (!columns.any((c) => c['name'] == 'repayments')) {
+      await db.execute('ALTER TABLE finance_entries ADD COLUMN repayments TEXT');
+    }
+    await _createHistorySchema(db);
+  }
+
+  /// v25 — paramètres de prêt (chiffrés) sur les entrées de patrimoine.
+  Future<void> _migrateToV25(Database db) async {
+    final columns = await db.rawQuery('PRAGMA table_info(finance_entries)');
+    if (columns.isEmpty) return _createFinanceEntriesSchema(db);
+    if (columns.any((c) => c['name'] == 'loan_terms')) return;
+    await db.execute('ALTER TABLE finance_entries ADD COLUMN loan_terms TEXT');
   }
 
   Future<void> _createGoalsSchema(Database db) async {
@@ -1539,9 +1584,123 @@ if (await hasTable('finance_entries')) {
   /// Retourne true si une ligne du [userId] a été mise à jour.
   Future<bool> updateTransaction(model.Transaction transaction, {String userId = 'primary'}) async {
     final db = await database;
+    await _recordChanges(transaction, userId: userId);
     final n = await db.update('transactions', await _toRow(transaction, userId: userId),
         where: 'id = ? AND userId = ?', whereArgs: [transaction.id, userId]);
     return n > 0;
+  }
+
+  /// Note ce qui change avant d'écraser la ligne (avant / après, chiffré).
+  Future<void> _recordChanges(model.Transaction after,
+      {required String userId}) async {
+    final db = await database;
+    final rows = await db.query('transactions',
+        where: 'id = ? AND userId = ?', whereArgs: [after.id, userId]);
+    if (rows.isEmpty) return;
+    final before = await _toTransaction(rows.single);
+    String day(DateTime d) => DateText.day(d);
+    String money(int c) => Money.fromCents(c).format(group: true);
+    final changes = <String>[
+      if (before.amountCents != after.amountCents)
+        'Montant : ${money(before.amountCents)} → ${money(after.amountCents)}',
+      if (before.category != after.category)
+        'Catégorie : ${before.category} → ${after.category}',
+      if (before.description != after.description)
+        'Libellé : ${before.description} → ${after.description}',
+      if (day(before.date) != day(after.date))
+        'Date : ${day(before.date)} → ${day(after.date)}',
+      if (before.accountId != after.accountId) 'Compte modifié',
+    ];
+    if (changes.isEmpty) return;
+    await db.insert('transaction_history', {
+      'transaction_id': after.id,
+      'userId': userId,
+      'changed_at': _nowStamp(),
+      'changes': await CryptoService.encrypt(changes.join('\n')),
+    });
+  }
+
+  /// Le nom d'une catégorie est recopié dans les opérations, budgets,
+  /// plafonds, récurrences et règles : un renommage les suit tous.
+  Future<void> renameCategoryEverywhere(String from, String to,
+      {String userId = 'primary'}) async {
+    if (from == to || to.trim().isEmpty) return;
+    for (final t
+        in await getTransactions(includeDeleted: true, userId: userId)) {
+      if (t.category == from) {
+        await updateTransaction(t.copyWith(category: to), userId: userId);
+      }
+    }
+    final budget = await getCategoryBudget(from, userId: userId);
+    if (budget > 0) {
+      // Fusion : le plafond déjà fixé sur la catégorie d'arrivée est gardé.
+      if (await getCategoryBudget(to, userId: userId) <= 0) {
+        final carry =
+            await getCategoryBudgetCarryOverEnabled(from, userId: userId);
+        await setCategoryBudget(to, budget, userId: userId);
+        await setCategoryBudgetCarryOver(to, carry, userId: userId);
+      }
+      await deleteCategoryBudget(from, userId: userId);
+    }
+    final periods = await getPeriodBudgets(userId: userId);
+    for (final b in periods) {
+      final scope = b.category.split('|');
+      if (scope.last != from) continue;
+      scope[scope.length - 1] = to;
+      final target = scope.join('|');
+      if (!periods.any((o) => o.category == target && o.period == b.period)) {
+        await setPeriodBudget(target, b.period, b.amountCents, userId: userId);
+      }
+      await deletePeriodBudget(b.id, userId: userId);
+    }
+    for (final r
+        in await getRecurringTransactions(includeDeleted: true, userId: userId)) {
+      if (r.category == from) {
+        await updateRecurringTransaction(
+            r.copyWith(category: to, updatedAt: DateTime.now()),
+            userId: userId);
+      }
+    }
+    for (final rule in await getCategoryRules(userId: userId)) {
+      if (rule.category != from) continue;
+      await deleteCategoryRuleByContent(rule.keywords, from, userId: userId);
+      await insertCategoryRule(
+          TransactionRule(
+              keywords: rule.keywords,
+              category: to,
+              priority: rule.priority,
+              userDefined: true),
+          userId: userId);
+    }
+  }
+
+  /// Note un changement de catégorie (création, renommage, suppression).
+  Future<void> logCategoryChange(String text,
+      {String userId = 'primary'}) async {
+    final db = await database;
+    await db.insert('transaction_history', {
+      'transaction_id': '@categories',
+      'userId': userId,
+      'changed_at': _nowStamp(),
+      'changes': await CryptoService.encrypt(text),
+    });
+  }
+
+  /// Modifications d'une opération, la plus récente d'abord.
+  Future<List<({DateTime at, String changes})>> getTransactionHistory(String id,
+      {String userId = 'primary'}) async {
+    final db = await database;
+    final rows = await db.query('transaction_history',
+        where: 'transaction_id = ? AND userId = ?',
+        whereArgs: [id, userId],
+        orderBy: 'seq DESC');
+    return [
+      for (final r in rows)
+        (
+          at: DateTime.tryParse('${r['changed_at']}') ?? DateTime.now(),
+          changes: await CryptoService.decrypt('${r['changes']}'),
+        ),
+    ];
   }
 
   Future<void> deleteTransaction(String id, {String userId = 'primary'}) async {
@@ -1578,6 +1737,8 @@ if (await hasTable('finance_entries')) {
   Future<void> purgeTransaction(String id, {String userId = 'primary'}) async {
     final db = await database;
     await db.delete('transactions', where: 'id = ? AND userId = ?', whereArgs: [id, userId]);
+    await db.delete('transaction_history',
+        where: 'transaction_id = ? AND userId = ?', whereArgs: [id, userId]);
     await _rememberPurged({id}, userId);
   }
 
@@ -1648,11 +1809,22 @@ if (await hasTable('finance_entries')) {
       'is_primary': account.isPrimary ? 1 : 0,
       'notes': await CryptoService.encrypt(account.notes),
       'is_archived': account.isArchived ? 1 : 0,
-      'term_details': account.maturityDate == null && account.interestRateBps == null
+      'term_details': account.maturityDate == null &&
+              account.interestRateBps == null &&
+              account.coHolder.isEmpty &&
+              account.overdraftCents == 0 &&
+              !account.lockedUntilMaturity &&
+              account.adjustments.isEmpty &&
+              account.parentId.isEmpty
           ? null
           : await CryptoService.encrypt(jsonEncode({
               'maturityDate': account.maturityDate?.toIso8601String(),
               'interestRateBps': account.interestRateBps,
+              'coHolder': account.coHolder,
+              'overdraftCents': account.overdraftCents,
+              'lockedUntilMaturity': account.lockedUntilMaturity,
+              'adjustments': [for (final a in account.adjustments) a.toJson()],
+              'parentId': account.parentId,
             })),
       'userId': userId,
       'created_at': account.createdAt.toUtc().toIso8601String(),
@@ -1717,10 +1889,18 @@ if (await hasTable('finance_entries')) {
     if (termRaw == null) return account;
     try {
       final term = jsonDecode(termRaw) as Map<String, dynamic>;
-      return account.withTermDetails(
-        DateTime.tryParse('${term['maturityDate'] ?? ''}'),
-        (term['interestRateBps'] as num?)?.toInt(),
-      );
+      return account
+          .withTermDetails(
+            DateTime.tryParse('${term['maturityDate'] ?? ''}'),
+            (term['interestRateBps'] as num?)?.toInt(),
+          )
+          .copyWith(
+            coHolder: '${term['coHolder'] ?? ''}',
+            overdraftCents: (term['overdraftCents'] as num?)?.toInt() ?? 0,
+            lockedUntilMaturity: term['lockedUntilMaturity'] == true,
+            adjustments: BalanceAdjustment.listFrom(term['adjustments']),
+            parentId: '${term['parentId'] ?? ''}',
+          );
     } on FormatException {
       return account;
     }
@@ -1864,6 +2044,7 @@ if (await hasTable('finance_entries')) {
     return accounts.map((account) {
       final id = account.id;
       final balance = account.initialBalanceCents +
+          account.adjustmentCents +
           (income[id] ?? 0) -
           (expense[id] ?? 0) +
           (transferIn[id] ?? 0) -
@@ -1933,9 +2114,16 @@ if (await hasTable('finance_entries')) {
       }
     }
 
+    for (final a in account.adjustments) {
+      if (a.date.isBefore(firstMonth)) running += a.cents;
+    }
+
     for (var i = 0; i < months; i++) {
       final month = DateTime(current.year, current.month - (months - 1) + i);
       final next = DateTime(month.year, month.month + 1);
+      for (final a in account.adjustments) {
+        if (!a.date.isBefore(month) && a.date.isBefore(next)) running += a.cents;
+      }
       for (final tx in txs) {
         if (tx.date.isBefore(month) || !tx.date.isBefore(next)) continue;
         final amount = tx.amountCents.abs();
@@ -2846,18 +3034,29 @@ if (await hasTable('finance_entries')) {
     final carryOverEnabled = await getCategoryBudgetCarryOverEnabled(category, userId: userId);
     if (!carryOverEnabled) return base;
 
-    final previousMonth = DateTime(month.year, month.month - 1);
     final transactions = await getTransactions(userId: userId);
-    final spentPreviousMonth = transactions
-        .where((t) =>
-            t.type == model.TransactionType.expense &&
-            t.category == category &&
-            t.date.year == previousMonth.year &&
-            t.date.month == previousMonth.month)
-        .fold<double>(0, (sum, t) => sum + t.amount);
+    final spent = <int, double>{};
+    for (final t in transactions) {
+      if (t.type != model.TransactionType.expense || t.category != category) {
+        continue;
+      }
+      final m = t.date.year * 12 + t.date.month - 1;
+      spent[m] = (spent[m] ?? 0) + t.amount;
+    }
 
-    final unspent = base - spentPreviousMonth;
-    return base + (unspent > 0 ? unspent : 0);
+    // Report en chaîne : ce qui reste d'un mois passe au suivant, depuis la
+    // première dépense de la catégorie (douze mois au plus).
+    final target = month.year * 12 + month.month - 1;
+    var from = target - 1;
+    for (final m in spent.keys) {
+      if (m < from && m >= target - 12) from = m;
+    }
+    var carried = 0.0;
+    for (var m = from; m < target; m++) {
+      final left = base + carried - (spent[m] ?? 0);
+      carried = left > 0 ? left : 0;
+    }
+    return base + carried;
   }
 
   Future<void> deleteCategoryBudget(String category, {String userId = 'primary'}) async {
@@ -3304,19 +3503,21 @@ if (await hasTable('finance_entries')) {
   Future<String> exportTransactionsToCsv({bool includeDeleted = false, String userId = 'primary'}) async {
     final transactions = await getTransactions(includeDeleted: includeDeleted, userId: userId);
     final rows = <List<dynamic>>[
-      ['id', 'amount', 'category', 'description', 'date', 'type', 'isDeleted', 'notes', 'tags']
+      ['id', 'amount', 'category', 'description', 'date', 'type', 'isDeleted', 'notes', 'tags', 'account', 'transferAccount']
     ];
     for (final tx in transactions) {
       rows.add([
         tx.id,
         tx.amount.toStringAsFixed(2).replaceAll('.', ','),
-        tx.category,
-        tx.description,
+        csvSafe(tx.category),
+        csvSafe(tx.description),
         '${tx.date.year}-${tx.date.month.toString().padLeft(2, '0')}-${tx.date.day.toString().padLeft(2, '0')}',
         tx.type.name,
         tx.isDeleted ? '1' : '0',
-        tx.notes,
-        tx.tags.join(', '),
+        csvSafe(tx.notes),
+        csvSafe(tx.tags.join(', ')),
+        tx.accountId,
+        tx.transferAccountId ?? '',
       ]);
     }
     return const ListToCsvConverter(eol: '\n').convert(rows);
@@ -3336,6 +3537,9 @@ if (await hasTable('finance_entries')) {
     final iType = idx('type');
     final iDeleted = idx('isdeleted');
     final iNotes = idx('notes');
+    final iTags = idx('tags') >= 0 ? idx('tags') : idx('etiquettes');
+    final iAccount = idx('account');
+    final iTransfer = idx('transferaccount');
     final iId = idx('id');
     if (iDate < 0 || (iAmount < 0 && iAmountCents < 0)) return 0;
     int imported = 0;
@@ -3383,7 +3587,15 @@ if (await hasTable('finance_entries')) {
         }
         await insertTransaction(model.Transaction(
             id: id, amountCents: amountCents, category: category, description: description,
-            date: date, type: type, isDeleted: isDeleted, notes: notes), userId: userId);
+            date: date, type: type, isDeleted: isDeleted, notes: notes,
+            accountId: cell(iAccount).isEmpty ? 'default' : cell(iAccount),
+            transferAccountId:
+                cell(iTransfer).isEmpty ? null : cell(iTransfer),
+            tags: cell(iTags)
+                .split(',')
+                .map((t) => t.trim())
+                .where((t) => t.isNotEmpty)
+                .toList()), userId: userId);
         imported++;
       } catch (_) { continue; }
     }
@@ -3530,6 +3742,13 @@ if (await hasTable('finance_entries')) {
           ? null
           : await CryptoService.encrypt(entry.initialAmountCents!.toString()),
       'notes': entry.notes == null ? null : await CryptoService.encrypt(entry.notes!),
+      'loan_terms': entry.loan == null
+          ? null
+          : await CryptoService.encrypt(jsonEncode(entry.loan!.toJson())),
+      'repayments': entry.repayments.isEmpty
+          ? null
+          : await CryptoService.encrypt(jsonEncode(
+              [for (final r in entry.repayments) r.toJson()])),
       'archived': entry.archived ? 1 : 0,
       'userId': userId,
       'created_at': entry.createdAt.isEmpty ? now : entry.createdAt,
@@ -3560,7 +3779,27 @@ if (await hasTable('finance_entries')) {
     }
 
     final kindName = '${row['kind'] ?? 'account'}';
+    LoanTerms? loan;
+    final rawLoan = await decOpt(row['loan_terms']);
+    if (rawLoan != null) {
+      try {
+        loan = LoanTerms.fromJson(jsonDecode(rawLoan));
+      } on FormatException {
+        loan = null;
+      }
+    }
+    var repayments = const <Repayment>[];
+    final rawRepayments = await decOpt(row['repayments']);
+    if (rawRepayments != null) {
+      try {
+        repayments = Repayment.listFrom(jsonDecode(rawRepayments));
+      } on FormatException {
+        repayments = const [];
+      }
+    }
     return FinanceEntry(
+      repayments: repayments,
+      loan: loan,
       id: (row['id'] as String?) ?? '',
       kind: FinanceEntryKind.values.firstWhere(
         (k) => k.name == kindName,

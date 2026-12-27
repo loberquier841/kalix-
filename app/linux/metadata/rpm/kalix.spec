@@ -14,6 +14,7 @@ URL:            https://kalix.app
 Source0:        %{name}-%{version}.tar.gz
 
 Requires:       glib2, gtk3, libX11, libxcb, libglvnd-egl, libglvnd-glx, libstdc++, libsecret, xdg-utils, sqlite-libs, jsoncpp
+Recommends:     libnotify
 
 %description
 KALIX est une application de gestion financière personnelle conçue pour

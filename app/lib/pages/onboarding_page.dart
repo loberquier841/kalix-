@@ -1,3 +1,4 @@
+import '../ui/user_error.dart';
 import '../services/security_service.dart';
 import '../services/appearance_service.dart';
 import 'package:flutter/material.dart';
@@ -339,7 +340,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = 'Impossible d’enregistrer pour le moment. Réessaie. ($e)';
+        _error = 'Impossible d’enregistrer pour le moment. Réessaie. (${userError(e)})';
         _saving = false;
       });
     }

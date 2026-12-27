@@ -21,6 +21,61 @@ class AppearanceService extends ChangeNotifier {
   static const _kSimple = 'tena_appearance_simple';
   static const _kSunday = 'tena_appearance_week_sunday';
 
+  static const _kHidden = 'tena_appearance_hidden_modules';
+
+  /// Modules qu'on peut retirer du menu. Leurs données restent intactes.
+  static const optionalModules = [
+    'Objectifs',
+    'Prévisions',
+    'Patrimoine',
+    'IA KALIX (analyse locale)',
+    'Rapports',
+    'Statistiques',
+    'Autopilot',
+    'Portefeuille',
+    'Centre de Santé',
+  ];
+
+  Set<String> _hidden = {};
+  bool isHidden(String module) => _hidden.contains(module);
+
+  Future<void> setModuleShown(String module, bool shown) async {
+    shown ? _hidden.remove(module) : _hidden.add(module);
+    notifyListeners();
+    final p = await SharedPreferences.getInstance();
+    await p.setStringList(_kHidden, _hidden.toList());
+  }
+
+  static const _kBlocks = 'tena_appearance_home_order';
+
+  /// Blocs de l'accueil, dans l'ordre d'origine, avec leur nom affiché.
+  static const homeBlocks = <String, String>{
+    'alerts': 'Alertes',
+    'stats': 'Chiffres du mois',
+    'spending': 'Graphique des dépenses',
+    'forecast': 'Prévision',
+    'activity': 'Objectifs et derniers mouvements',
+    'assistant': 'Assistant',
+  };
+
+  List<String> _homeOrder = const [];
+
+  /// Choix enregistré, complété par les blocs apparus depuis.
+  List<String> get homeOrder => [
+        ..._homeOrder.where(homeBlocks.containsKey),
+        ...homeBlocks.keys.where((k) => !_homeOrder.contains(k)),
+      ];
+
+  /// Déplace le bloc de [from] vers sa position finale [to].
+  Future<void> moveHomeBlock(int from, int to) async {
+    final order = homeOrder;
+    order.insert(to, order.removeAt(from));
+    _homeOrder = order;
+    notifyListeners();
+    final p = await SharedPreferences.getInstance();
+    await p.setStringList(_kBlocks, order);
+  }
+
   int? _accent;
   bool _simple = false;
   bool _sundayFirst = false;
@@ -55,6 +110,8 @@ class AppearanceService extends ChangeNotifier {
     _currency = p.getString(_kCurrency) ?? 'EUR';
     _accent = p.getInt(_kAccent);
     _simple = p.getBool(_kSimple) ?? false;
+    _homeOrder = p.getStringList(_kBlocks) ?? const [];
+    _hidden = (p.getStringList(_kHidden) ?? const []).toSet();
     _sundayFirst = p.getBool(_kSunday) ?? false;
     _publish();
     _loaded = true;

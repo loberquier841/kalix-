@@ -1,3 +1,4 @@
+import '../ui/user_error.dart';
 import 'scam_help_page.dart';
 import 'trusted_devices_page.dart';
 import '../services/device_integrity_service.dart';
@@ -112,7 +113,7 @@ class _SecurityPageState extends State<SecurityPage> {
     try {
       await _security.setPin(result.pin);
     } catch (error) {
-      await _showMessage('Enregistrement du PIN impossible : $error');
+      await _showMessage('Enregistrement du PIN impossible : ${userError(error)}');
       return;
     }
 
@@ -135,7 +136,7 @@ class _SecurityPageState extends State<SecurityPage> {
     try {
       await _security.setPin(result.pin);
     } catch (error) {
-      await _showMessage('Modification du PIN impossible : $error');
+      await _showMessage('Modification du PIN impossible : ${userError(error)}');
       return;
     }
 
@@ -154,10 +155,13 @@ class _SecurityPageState extends State<SecurityPage> {
 
     if (!confirmed) return;
 
+    // Retirer la protection exige le code : une app laissée ouverte ne suffit pas.
+    if (!await _verifyCurrentPin()) return;
+
     try {
       await _security.removePin();
     } catch (error) {
-      await _showMessage('Suppression impossible : $error');
+      await _showMessage('Suppression impossible : ${userError(error)}');
       return;
     }
 
@@ -193,7 +197,7 @@ class _SecurityPageState extends State<SecurityPage> {
     try {
       await _security.setBiometricsEnabled(enabled);
     } catch (error) {
-      await _showMessage('Réglage impossible : $error');
+      await _showMessage('Réglage impossible : ${userError(error)}');
       return;
     }
 
@@ -218,7 +222,7 @@ class _SecurityPageState extends State<SecurityPage> {
     try {
       await _security.setBackupCode(result.code);
     } catch (error) {
-      await _showMessage('Enregistrement impossible : $error');
+      await _showMessage('Enregistrement impossible : ${userError(error)}');
       return;
     }
 
@@ -271,7 +275,7 @@ class _SecurityPageState extends State<SecurityPage> {
     try {
       await _security.setBackupCode('');
     } catch (error) {
-      await _showMessage('Suppression impossible : $error');
+      await _showMessage('Suppression impossible : ${userError(error)}');
       return;
     }
 

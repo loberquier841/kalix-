@@ -1,3 +1,4 @@
+import '../ui/user_error.dart';
 import 'package:flutter/material.dart';
 
 import '../services/wifi_transfer_service.dart';
@@ -59,7 +60,7 @@ class _WifiTransferPageState extends State<WifiTransferPage> {
         });
       });
     } catch (e) {
-      if (mounted) setState(() => _message = '$e');
+      if (mounted) setState(() => _message = '${userError(e)}');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -79,7 +80,7 @@ class _WifiTransferPageState extends State<WifiTransferPage> {
               'Ferme puis rouvre KALIX pour tout voir.'
           : result.errorMessage ?? 'La restauration a échoué.');
     } catch (e) {
-      if (mounted) setState(() => _message = '$e');
+      if (mounted) setState(() => _message = '${userError(e)}');
     } finally {
       if (mounted) setState(() => _busy = false);
     }

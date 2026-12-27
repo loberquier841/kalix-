@@ -89,6 +89,7 @@ class ReportService {  /// Calcule le bilan de [month] à partir des transaction
     required double previousExpenses,
     required double previousIncome,
     required int comparedMonths,
+    Map<String, String> parents = const {},
   }) {
     final monthTransactions = transactions.where((t) {
       return t.date.year == month.year && t.date.month == month.month;
@@ -106,7 +107,7 @@ class ReportService {  /// Calcule le bilan de [month] à partir des transaction
         expensesCents += transaction.amountCents;
 
         byCategory.update(
-          transaction.category,
+          parents[transaction.category] ?? transaction.category,
           (value) => value + transaction.amountCents,
           ifAbsent: () => transaction.amountCents,
         );

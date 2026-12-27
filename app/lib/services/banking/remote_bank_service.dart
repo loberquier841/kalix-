@@ -7,6 +7,7 @@
 /// les opérations que la personne choisit explicitement d'importer.
 library;
 
+import 'bank_label.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -244,8 +245,16 @@ class RemoteBankService {
     final updated = connection.copyWith(
       status: _mapStatus(session.status),
       settings: {
+        // Garde le compte lié et l'historique : la session ne les connaît pas.
+        ...connection.settings,
         ..._sessionSettings(session),
         'accountIds': accounts,
+        // Date de l'accord : posée au premier retour « connecté » et à chaque
+        // renouvellement.
+        if (_mapStatus(session.status) == BankConnectionStatus.connected &&
+            (connection.status != BankConnectionStatus.connected ||
+                connection.settings['consentedAt'] == null))
+          'consentedAt': now.toIso8601String(),
       },
       externalAccountId: connection.externalAccountId.isEmpty && accounts.isNotEmpty
           ? accounts.first
@@ -280,6 +289,27 @@ class RemoteBankService {
     final details = await connector.getAccountDetails(accountId);
     final balances = await connector.getAccountBalances(accountId);
     return BankAccountOverview(details: details, balances: balances);
+  }
+
+  /// Délai laissé à la banque avant de conclure à une annulation.
+  static const Duration cancelDelay = Duration(days: 10);
+
+  Future<void> _cancelVanished(String accountId, Set<String> seen,
+      DateTime? from, DateTime? to, DateTime now) async {
+    final pending = await _db.getBankTransactions(
+        accountId: accountId, status: BankTransactionStatus.pending);
+    for (final t in pending) {
+      if (t.source != BankTransactionSource.provider ||
+          t.linkedTransactionId != null ||
+          seen.contains(t.fingerprint) ||
+          now.difference(t.transactionDate) < cancelDelay ||
+          (from != null && t.transactionDate.isBefore(from)) ||
+          (to != null && t.transactionDate.isAfter(to))) {
+        continue;
+      }
+      await _db.updateBankTransaction(
+          t.copyWith(status: BankTransactionStatus.cancelled));
+    }
   }
 
   /// Importe les opérations dans le relevé bancaire local (jamais dans les
@@ -357,6 +387,8 @@ class RemoteBankService {
         currency: snapshot.currency,
         label: snapshot.label,
         originalLabel: snapshot.remittance,
+        category: suggestBankCategory(snapshot.label, snapshot.amountCents) ??
+            'Non classée',
         type: type,
         status: status,
         source: BankTransactionSource.provider,
@@ -374,7 +406,27 @@ class RemoteBankService {
       }
     }
 
+    // Une opération « en attente » que la banque ne renvoie plus a été
+    // annulée. Une réponse vide ne prouve rien.
+    if (snapshots.isNotEmpty) {
+      await _cancelVanished(localAccountId, seen, dateFrom, dateTo, now);
+    }
+
+    final history = [
+      ...connection.syncHistory,
+      {
+        'at': DateTime.now().toUtc().toIso8601String(),
+        'imported': imported,
+        'errors': errors.length,
+      },
+    ];
     final updated = connection.copyWith(
+      settings: {
+        ...connection.settings,
+        'history': history.length > 20
+            ? history.sublist(history.length - 20)
+            : history,
+      },
       lastSyncAt: DateTime.now().toUtc(),
       updatedAt: DateTime.now().toUtc(),
     );

@@ -84,6 +84,42 @@ class _PreferencesPageState extends State<PreferencesPage> {
             title: const Text('Couleur'),
             subtitle: AccentPicker(onChanged: () => setState(() {})),
           ),
+          ExpansionTile(
+            title: const Text('Ordre de l’accueil'),
+            subtitle: const Text('Fais glisser les blocs.'),
+            children: [
+              ReorderableListView(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                onReorderItem: (from, to) async {
+                  await _appearance.moveHomeBlock(from, to);
+                  if (mounted) setState(() {});
+                },
+                children: [
+                  for (final block in _appearance.homeOrder)
+                    ListTile(
+                      key: ValueKey(block),
+                      title: Text(AppearanceService.homeBlocks[block]!),
+                    ),
+                ],
+              ),
+            ],
+          ),
+          ExpansionTile(
+            title: const Text('Modules du menu'),
+            subtitle: const Text('Désactiver ne supprime aucune donnée.'),
+            children: [
+              for (final module in AppearanceService.optionalModules)
+                SwitchListTile.adaptive(
+                  title: Text(module),
+                  value: !_appearance.isHidden(module),
+                  onChanged: (shown) async {
+                    await _appearance.setModuleShown(module, shown);
+                    if (mounted) setState(() {});
+                  },
+                ),
+            ],
+          ),
           TenaCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

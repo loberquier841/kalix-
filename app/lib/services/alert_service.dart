@@ -1,3 +1,4 @@
+import 'budget_service.dart';
 import '../models/transaction.dart';
 import 'database_service.dart';
 import 'notification_service.dart';
@@ -33,6 +34,9 @@ class AlertService {
       final alerts = NotificationRules.checkBudgets(
         spentByCategory: spent, budgetByCategory: budgetMap, now: now);
 
+      final forecasts = NotificationRules.checkForecast(
+          spentByCategory: spent, budgetByCategory: budgetMap, now: now);
+
       // Solde négatif (KALIX-F04251–04300) et objectifs (jamais appelées
       // avant le 2026-12-14 : la règle existait mais rien ne la déclenchait).
       final monthTxs = txs.where(
@@ -49,6 +53,11 @@ class AlertService {
       final negativeBalanceAlerts = NotificationRules.checkNegativeBalance(
         income: income, expenses: expenses, now: now);
 
+      final surplus = NotificationRules.checkSurplus(
+          globalBudget: await BudgetService.getGlobalBudget(userId: userId),
+          expenses: expenses,
+          now: now);
+
       final goals = await DatabaseService.instance.getGoals(userId: userId);
       final goalAlerts = NotificationRules.checkGoals(
         goals: goals
@@ -61,10 +70,61 @@ class AlertService {
         now: now,
       );
 
+      final balances = await DatabaseService.instance
+          .getAccountBalances(userId: userId);
+      // Sans compte renseigné, le solde est inconnu : aucune alerte inventée.
+      final lowBalance = balances.isEmpty
+          ? null
+          : NotificationRules.checkLowBalance(
+              availableCents: balances
+                  .where((b) => !b.account.isDebt)
+                  .fold(0, (sum, b) => sum + b.balanceCents),
+              rules: await DatabaseService.instance
+                  .getRecurringTransactions(userId: userId),
+              now: now);
+
+      final overdrafts = NotificationRules.checkOverdrafts(
+        accounts: [
+          for (final b in balances)
+            if (!b.account.isDebt)
+              (
+                id: b.account.id,
+                name: b.account.name,
+                balanceCents: b.balanceCents,
+                overdraftCents: b.account.overdraftCents,
+              ),
+        ],
+        now: now,
+      );
+
+      final unusual = NotificationRules.checkUnusualAmounts(
+          transactions: await DatabaseService.instance
+              .getTransactions(userId: userId),
+          now: now);
+
+      final consents = NotificationRules.checkBankConsents(
+          connections:
+              await DatabaseService.instance.getBankConnections(userId: userId),
+          now: now);
+
+      final upcoming = NotificationRules.checkUpcoming(
+          rules: await DatabaseService.instance
+              .getRecurringTransactions(userId: userId),
+          now: now);
+
+      final subscriptions =
+          NotificationRules.checkSubscriptions(transactions: txs, now: now);
+
+      final weekly =
+          NotificationRules.checkWeekly(transactions: txs, now: now);
+
       final muted = await NotificationService.mutedKinds(userId: userId);
+      final profile = await NotificationService.profile(userId: userId);
       final current = <BudgetNotification>[
           if (!muted.contains(NotificationKind.budgets)) ...[
             ...alerts,
+            ...forecasts,
+            ...surplus,
             ...NotificationRules.checkPeriodBudgets(
               budgets: await DatabaseService.instance
                   .getPeriodBudgets(userId: userId),
@@ -72,10 +132,19 @@ class AlertService {
               now: now,
             ),
           ],
-          if (!muted.contains(NotificationKind.balance))
+          if (!muted.contains(NotificationKind.balance)) ...[
             ...negativeBalanceAlerts,
+            ...overdrafts,
+            ?lowBalance,
+          ],
           if (!muted.contains(NotificationKind.goals)) ...goalAlerts,
-        ];
+          if (!muted.contains(NotificationKind.bank)) ...consents,
+          if (!muted.contains(NotificationKind.unusual)) ...unusual,
+          if (!muted.contains(NotificationKind.reminders)) ...subscriptions,
+          if (weekly != null && !muted.contains(NotificationKind.reminders))
+            weekly,
+          if (!muted.contains(NotificationKind.reminders)) ...upcoming,
+        ]..removeWhere((a) => !profile.shows(a.severity));
       await NotificationService.pushNew(current, userId: userId);
       final dismissed = await NotificationService.dismissedIds(userId: userId);
       return current.where((a) => !dismissed.contains(a.id)).toList();

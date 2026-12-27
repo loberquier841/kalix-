@@ -1,3 +1,7 @@
+import '../services/premium_gate.dart';
+import '../services/app_scope.dart';
+import '../models/date_text.dart';
+import '../ui/user_error.dart';
 import '../ui/confirm_identity.dart';
 import 'package:kalix/services/privacy_service.dart';
 import 'package:flutter/material.dart';
@@ -87,7 +91,7 @@ class _BankingPageState extends State<BankingPage> {
     } catch (error) {
       if (!mounted || !context.mounted) return;
       setState(() {
-        _error = 'Lecture des comptes impossible : $error';
+        _error = 'Lecture des comptes impossible : ${userError(error)}';
         _loading = false;
       });
     }
@@ -128,7 +132,7 @@ class _BankingPageState extends State<BankingPage> {
     } catch (error) {
       next?.dispose();
       if (!mounted || !context.mounted) return;
-      _bankError = 'État bancaire indisponible : $error';
+      _bankError = 'État bancaire indisponible : ${userError(error)}';
     } finally {
       if (mounted && context.mounted) setState(() => _bankBusy = false);
     }
@@ -167,7 +171,7 @@ class _BankingPageState extends State<BankingPage> {
       tenaShowSnack(context, error.message, error: true);
     } catch (error) {
       if (!mounted || !context.mounted) return;
-      _bankError = 'Configuration impossible : $error';
+      _bankError = 'Configuration impossible : ${userError(error)}';
       tenaShowSnack(context, _bankError!, error: true);
     } finally {
       if (mounted && context.mounted) setState(() => _bankBusy = false);
@@ -195,7 +199,7 @@ class _BankingPageState extends State<BankingPage> {
       tenaShowSnack(context, error.message, error: true);
     } catch (error) {
       if (!mounted || !context.mounted) return;
-      setState(() => _bankError = 'Liste indisponible : $error');
+      setState(() => _bankError = 'Liste indisponible : ${userError(error)}');
       tenaShowSnack(context, _bankError!, error: true);
     } finally {
       if (mounted && context.mounted) setState(() => _bankBusy = false);
@@ -233,7 +237,7 @@ class _BankingPageState extends State<BankingPage> {
       return;
     } catch (error) {
       if (!mounted || !context.mounted) return;
-      _bankError = 'Connexion impossible : $error';
+      _bankError = 'Connexion impossible : ${userError(error)}';
       tenaShowSnack(context, _bankError!, error: true);
       return;
     } finally {
@@ -281,7 +285,7 @@ class _BankingPageState extends State<BankingPage> {
         tenaShowSnack(context, error.message, error: true);
       } catch (error) {
         if (!mounted || !context.mounted) return;
-        _bankError = 'Vérification impossible : $error';
+        _bankError = 'Vérification impossible : ${userError(error)}';
         tenaShowSnack(context, _bankError!, error: true);
       }
     }
@@ -307,7 +311,7 @@ class _BankingPageState extends State<BankingPage> {
       }
     } catch (error) {
       if (!mounted || !context.mounted) return;
-      tenaShowSnack(context, 'Ouverture impossible : $error', error: true);
+      tenaShowSnack(context, 'Ouverture impossible : ${userError(error)}', error: true);
     }
   }
 
@@ -330,7 +334,7 @@ class _BankingPageState extends State<BankingPage> {
       tenaShowSnack(context, error.message, error: true);
     } catch (error) {
       if (!mounted || !context.mounted) return;
-      tenaShowSnack(context, 'Actualisation impossible : $error', error: true);
+      tenaShowSnack(context, 'Actualisation impossible : ${userError(error)}', error: true);
     } finally {
       if (mounted && context.mounted) setState(() => _bankBusy = false);
     }
@@ -386,7 +390,11 @@ class _BankingPageState extends State<BankingPage> {
       tenaShowSnack(context, error.message, error: true);
     } catch (error) {
       if (!mounted || !context.mounted) return;
-      tenaShowSnack(context, 'Synchronisation impossible : $error', error: true);
+      tenaShowSnack(
+          context,
+          'Impossible de joindre la banque pour le moment : ${userError(error)} '
+          'Les soldes affichés peuvent être anciens ; réessaie plus tard.',
+          error: true);
     } finally {
       if (mounted && context.mounted) setState(() => _bankBusy = false);
     }
@@ -408,17 +416,23 @@ class _BankingPageState extends State<BankingPage> {
     setState(() => _bankBusy = true);
     try {
       final overview = await service.getOverview(remoteId);
+      final linked = connection.linkedAccountId;
+      final local = linked == null
+          ? null
+          : await AccountService.getBalance(linked,
+              userId: AppScope.activeUserId);
       if (!mounted || !context.mounted) return;
       await showDialog<void>(
         context: context,
-        builder: (_) => _BankOverviewDialog(overview: overview),
+        builder: (_) => _BankOverviewDialog(
+            overview: overview, localCents: local?.balanceCents),
       );
     } on BankConnectorException catch (error) {
       if (!mounted || !context.mounted) return;
       tenaShowSnack(context, error.message, error: true);
     } catch (error) {
       if (!mounted || !context.mounted) return;
-      tenaShowSnack(context, 'Détails indisponibles : $error', error: true);
+      tenaShowSnack(context, 'Détails indisponibles : ${userError(error)}', error: true);
     } finally {
       if (mounted && context.mounted) setState(() => _bankBusy = false);
     }
@@ -475,13 +489,14 @@ class _BankingPageState extends State<BankingPage> {
       tenaShowSnack(context, error.message, error: true);
     } catch (error) {
       if (!mounted || !context.mounted) return;
-      tenaShowSnack(context, 'Révocation impossible : $error', error: true);
+      tenaShowSnack(context, 'Révocation impossible : ${userError(error)}', error: true);
     } finally {
       if (mounted && context.mounted) setState(() => _bankBusy = false);
     }
   }
 
   Future<void> _addAccount() async {
+    if (!PremiumGate.allows(PremiumFeature.multiBank)) return;
     final draft = await showDialog<_AccountDraft>(
       context: context,
       builder: (_) => const _AccountEditorDialog(),
@@ -504,7 +519,7 @@ class _BankingPageState extends State<BankingPage> {
       tenaShowSnack(context, error.message, error: true);
     } catch (error) {
       if (!mounted || !context.mounted) return;
-      tenaShowSnack(context, 'Création impossible : $error', error: true);
+      tenaShowSnack(context, 'Création impossible : ${userError(error)}', error: true);
     }
   }
 
@@ -572,6 +587,7 @@ class _BankingPageState extends State<BankingPage> {
           ),
         ],
       ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _addAccount,
         icon: const Icon(Icons.add_rounded),
@@ -866,9 +882,22 @@ class _BankingPageState extends State<BankingPage> {
           Text(
             connection.lastSyncAt == null
                 ? 'Aucune synchronisation'
-                : 'Dernière synchronisation : ${connection.lastSyncAt!.toLocal()}',
+                : 'Dernière synchronisation : ${DateText.day(connection.lastSyncAt!.toLocal())}'
+                    '${connection.syncHistory.isEmpty ? '' : ', ${connection.syncHistory.last['imported']} nouvelle(s) opération(s)'}',
             style: TenaLabels.body.copyWith(fontSize: 10.5),
           ),
+          if (connection.consentRenewalDate != null)
+            Text(
+              connection.renewalDueAt(DateTime.now())
+                  ? 'Accord bancaire à renouveler : ferme la connexion puis reconnecte la banque.'
+                  : 'Accord à renouveler vers le ${DateText.day(connection.consentRenewalDate!.toLocal())}.',
+              style: TenaLabels.body.copyWith(
+                fontSize: 10.5,
+                color: connection.renewalDueAt(DateTime.now())
+                    ? TenaColors.danger
+                    : TenaColors.textSecondary,
+              ),
+            ),
           const SizedBox(height: 2),
           Text(
             linkedAccountName == null
@@ -1340,7 +1369,11 @@ class _BankAuthorizationDialogState extends State<_BankAuthorizationDialog> {
             const SizedBox(height: TenaSpacing.sm),
             Text(
               'Tu saisiras tes identifiants bancaires uniquement sur le site '
-              'de ta banque. KALIX ne les reçoit jamais.',
+              'de ta banque. KALIX ne les reçoit jamais.\n\n'
+              'Ce qui est lu : tes comptes, leurs soldes et leurs opérations. '
+              'Aucun paiement ni virement n’est possible.\n'
+              'Durée : ta banque redemande ton accord régulièrement, au plus '
+              'tard tous les 180 jours ; la durée exacte dépend d’elle.',
               style: TextStyle(
                 fontSize: 11,
                 color: TenaColors.textSecondary,
@@ -1480,7 +1513,17 @@ class _AccountPickerDialog extends StatelessWidget {
 class _BankOverviewDialog extends StatelessWidget {
   final BankAccountOverview overview;
 
-  const _BankOverviewDialog({required this.overview});
+  final int? localCents;
+
+  const _BankOverviewDialog({required this.overview, this.localCents});
+
+  static String _balanceName(String type) => switch (type) {
+        'closingBooked' => 'Comptabilisé',
+        'interimBooked' => 'Comptabilisé (en cours)',
+        'expected' => 'Prévu',
+        'closingAvailable' || 'interimAvailable' => 'Disponible',
+        _ => type,
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -1503,6 +1546,18 @@ class _BankOverviewDialog extends StatelessWidget {
                   color: TenaColors.goldLight,
                 ),
               ),
+            if (primary != null && localCents != null) ...[
+              const SizedBox(height: TenaSpacing.sm),
+              Text(
+                localCents == primary.amountCents
+                    ? 'Même solde dans KALIX.'
+                    : 'Dans KALIX : ${_formatCents(localCents!, primary.currency)}, '
+                        'écart de ${_formatCents(primary.amountCents - localCents!, primary.currency)}. '
+                        'Des opérations restent peut-être à accepter ; sinon, '
+                        '« Ajuster le solde » dans la fiche du compte.',
+                style: TenaLabels.body.copyWith(fontSize: 12),
+              ),
+            ],
             const SizedBox(height: TenaSpacing.md),
             _detailRow('Devise', details.currency ?? '—'),
             _detailRow('IBAN', details.iban ?? '—'),
@@ -1513,7 +1568,7 @@ class _BankOverviewDialog extends StatelessWidget {
             Text('Soldes (${overview.balances.length})', style: TenaLabels.title),
             for (final balance in overview.balances)
               _detailRow(
-                balance.balanceType,
+                _balanceName(balance.balanceType),
                 _formatCents(balance.amountCents, balance.currency),
               ),
           ],

@@ -1,3 +1,6 @@
+import '../models/date_text.dart';
+import '../models/loan_terms.dart';
+import '../widgets/loan_dialog.dart';
 import 'package:kalix/services/privacy_service.dart';
 import 'package:flutter/material.dart';
 
@@ -107,6 +110,7 @@ class _PatrimoinePageState extends State<PatrimoinePage> {
           ),
         ],
       ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
       floatingActionButton: FloatingActionButton(
         onPressed: _addEntry,
         tooltip: 'Ajouter une entrée',
@@ -197,6 +201,11 @@ class _PatrimoinePageState extends State<PatrimoinePage> {
                     child: _EntryTile(
                       entry: entry,
                       onTap: () => _editEntry(entry),
+                      onSave: (changed) async {
+                        await Finance360Service.save(changed,
+                            userId: AppScope.activeUserId);
+                        await _load();
+                      },
                       onArchive: entry.archived ? null : () => _archive(entry),
                       onRestore: entry.archived ? () => _restore(entry) : null,
                     ),
@@ -227,13 +236,80 @@ class _EntryTile extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback? onArchive;
   final VoidCallback? onRestore;
+  final Future<void> Function(FinanceEntry)? onSave;
 
   const _EntryTile({
+    this.onSave,
     required this.entry,
     required this.onTap,
     this.onArchive,
     this.onRestore,
   });
+
+  Future<void> _addRepayment(BuildContext context) async {
+    var typed = '';
+    final cents = await showDialog<int>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Remboursement'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Restant dû : ${Money.fromCents(entry.outstandingCents).format(symbol: true, group: true)}'),
+              for (final r in entry.repayments.reversed.take(6))
+                Text(
+                  '${DateText.day(r.date)} : ${Money.fromCents(r.cents).format(symbol: true, group: true)}',
+                  style: TextStyle(
+                      fontSize: 12, color: TenaColors.textSecondary),
+                ),
+              TextField(
+                autofocus: true,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration:
+                    const InputDecoration(labelText: 'Montant remboursé'),
+                onChanged: (v) => typed = v,
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.pop(context, Money.tryParseToCents(typed)),
+            child: const Text('Enregistrer'),
+          ),
+        ],
+      ),
+    );
+    if (cents == null || cents <= 0 || cents > entry.outstandingCents) return;
+    final updated = entry.copyWith(
+      repayments: [...entry.repayments, Repayment(DateTime.now(), cents)],
+      updatedAt: DateTime.now().toUtc().toIso8601String(),
+    );
+    await onSave?.call(
+        updated.copyWith(amountCents: updated.outstandingCents));
+  }
+
+  Future<void> _editLoan(BuildContext context) async {
+    final terms = await showDialog<LoanTerms>(
+      context: context,
+      builder: (_) => LoanDialog(initial: entry.loan),
+    );
+    if (terms == null) return;
+    // Le restant dû affiché suit le tableau.
+    await onSave?.call(entry.copyWith(
+      loan: terms,
+      amountCents: terms.remainingAt(DateTime.now()),
+      updatedAt: DateTime.now().toUtc().toIso8601String(),
+    ));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -301,6 +377,20 @@ class _EntryTile extends StatelessWidget {
               color: amountColor,
             ),
           ),
+          if (entry.tracksRepayments && !entry.archived)
+            IconButton(
+              tooltip: 'Noter un remboursement',
+              icon: const Icon(Icons.payments_outlined, size: 19),
+              onPressed: () => _addRepayment(context),
+            ),
+          if (isLiability &&
+              !entry.archived &&
+              (entry.subtype == 'loan' || entry.subtype == 'credit'))
+            IconButton(
+              tooltip: 'Échéancier',
+              icon: const Icon(Icons.calendar_month_outlined, size: 19),
+              onPressed: () => _editLoan(context),
+            ),
           if (onArchive != null)
             IconButton(
               tooltip: 'Archiver',
@@ -327,6 +417,8 @@ class _EntryTile extends StatelessWidget {
         'vehicle' => 'Véhicule',
         'loan' => 'Prêt',
         'credit' => 'Crédit',
+        'debt' => 'Dette personnelle',
+        'receivable' => 'Argent prêté',
         _ => 'Autre',
       };
 }
@@ -385,11 +477,13 @@ class _FinanceEntryDialogState extends State<_FinanceEntryDialog> {
             ('real_estate', 'Immobilier'),
             ('investment', 'Placement'),
             ('vehicle', 'Véhicule'),
+            ('receivable', 'Argent prêté à quelqu’un'),
             ('other', 'Autre actif'),
           ],
         FinanceEntryKind.liability => const [
             ('loan', 'Prêt'),
             ('credit', 'Crédit'),
+            ('debt', 'Dette envers quelqu’un'),
             ('other', 'Autre dette'),
           ],
       };
@@ -425,9 +519,15 @@ class _FinanceEntryDialogState extends State<_FinanceEntryDialog> {
         name: name,
         institution: _institution.text.trim().isEmpty ? null : _institution.text.trim(),
         amountCents: cents,
-        initialAmountCents: existing?.initialAmountCents ?? cents,
+        // Dette ou créance : le montant saisi à la main redevient le départ
+        // tant qu'aucun remboursement n'est noté.
+        initialAmountCents: (existing?.repayments.isEmpty ?? true)
+            ? cents
+            : existing!.initialAmountCents,
+        repayments: existing?.repayments ?? const [],
         notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
         archived: existing?.archived ?? false,
+        loan: existing?.loan,
         createdAt: existing?.createdAt ?? now,
         updatedAt: now,
       ),

@@ -129,6 +129,7 @@ Priorité confirmée par ce document et déjà suivie sans qu'il soit nécessair
 | DEC-042 | Pas de phrase ni de clé de récupération supplémentaire : sauvegarde portable et compte chiffré. |
 | DEC-043 | Argon2id pour le condensat du PIN, mot de passe long en option. La clé de la base reste indépendante du code. |
 | DEC-044 | Pas de réinitialisation du code par email ni de clé séquestrée. |
+| DEC-044 bis (2026-12-27, à trancher par Loïs) | Le cahier du Jour 8 (lot 4) demande au contraire l'oubli du mot de passe du compte par email. Le code existe mais reste éteint : sans le secret `ESCROW_KEY` sur le serveur, rien n'est proposé et DEC-044 s'applique. Le code PIN de l'application n'est pas concerné. |
 
 
 ## 2026-12-26 — Synchronisation (plan « Jour 2 ») : choix pris en autonomie, à confirmer par Loïs

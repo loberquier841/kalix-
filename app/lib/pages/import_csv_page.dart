@@ -1,3 +1,4 @@
+import '../ui/user_error.dart';
 import '../models/money.dart';
 import 'package:kalix/services/privacy_service.dart';
 import 'dart:convert';
@@ -51,9 +52,9 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
     'debit': 'Débit',
     'credit': 'Crédit',
     'category': 'Catégorie',
-    'id': 'ID (canonique)',
-    'type': 'Type (canonique)',
-    'isdeleted': 'Supprimé (canonique)',
+    'id': 'Identifiant',
+    'type': 'Type',
+    'isdeleted': 'Supprimé',
     'notes': 'Notes',
   };
 
@@ -127,7 +128,7 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
-        _errorMessage = 'Impossible de lire le fichier : $e';
+        _errorMessage = 'Impossible de lire le fichier : ${userError(e)}';
       });
     }
   }
@@ -176,7 +177,7 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
-        _errorMessage = 'Impossible de lire le fichier : $e';
+        _errorMessage = 'Impossible de lire le fichier : ${userError(e)}';
       });
     }
   }
@@ -241,7 +242,7 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
       setState(() {
         _isLoading = false;
         _analysis = null;
-        _errorMessage = 'Erreur lors de l\'analyse CSV : $e';
+        _errorMessage = 'Erreur lors de l\'analyse CSV : ${userError(e)}';
       });
     }
   }
@@ -470,7 +471,7 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
       if (!mounted) return;
       setState(() {
         _isCommitting = false;
-        _errorMessage = 'Erreur d\'importation : $e';
+        _errorMessage = 'Erreur d\'importation : ${userError(e)}';
       });
     }
   }
@@ -480,7 +481,7 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
     return Scaffold(
       backgroundColor: TenaColors.background,
       appBar: AppBar(
-        title: const Text('Importer un fichier CSV'),
+        title: const Text('Importer un relevé'),
         backgroundColor: Colors.transparent,
         elevation: 0,
         actions: [
@@ -537,7 +538,7 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Import CSV / XLSX (pipeline unique, chiffré)',
+                      'Ton relevé bancaire',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
@@ -545,7 +546,7 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
                       ),
                     ),
                     Text(
-                      'CSV, relevé bancaire ou classeur XLSX : aperçu, mapping et confirmation avant écriture.',
+                      'CSV, Excel ou fichier de ta banque : tu vérifies l’aperçu avant d’enregistrer.',
                       style: TextStyle(
                         fontSize: 12,
                         color: TenaColors.textSecondary,
@@ -718,7 +719,7 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Mapping des colonnes (vérifier/corriger)',
+            'Vérifie les colonnes',
             style: TextStyle(
               fontWeight: FontWeight.bold,
               color: TenaColors.textPrimary,
@@ -726,7 +727,7 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
           ),
           const SizedBox(height: 4),
           Text(
-            'Si débit/crédit sont mappés et tous deux non nuls sur une ligne, la ligne est signalée en erreur (aucun calcul net automatique).',
+            'Si une ligne a à la fois un débit et un crédit, elle est signalée en erreur.',
             style: TextStyle(fontSize: 11, color: TenaColors.textSecondary),
           ),
           const SizedBox(height: TenaSpacing.sm),
@@ -760,7 +761,7 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
                       items: [
                         const DropdownMenuItem(
                           value: -1,
-                          child: Text('(non mappé)'),
+                          child: Text('(aucune)'),
                         ),
                         for (var i = 0; i < maxCols; i++)
                           DropdownMenuItem(value: i, child: Text(colLabels[i])),
@@ -796,7 +797,7 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
             spacing: 12,
             runSpacing: 6,
             children: [
-              _chip('Prêtes / traitables', '${r.ready}', TenaColors.success),
+              _chip('Prêtes', '${r.ready}', TenaColors.success),
               _chip('Erreurs', '${r.errors}', TenaColors.danger),
               _chip(
                 'Doublons probables',
@@ -804,12 +805,12 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
                 TenaColors.gold,
               ),
               _chip(
-                'Mises à jour par ID',
+                'Mises à jour',
                 '${r.updatesById}',
                 TenaColors.textSecondary,
               ),
               _chip(
-                'Seront commitées',
+                'Seront enregistrées',
                 '${committable.length}',
                 TenaColors.textPrimary,
               ),
@@ -864,7 +865,7 @@ class _ImportCsvPageState extends State<ImportCsvPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Aperçu fidèle (données réellement préparées)',
+            'Aperçu',
             style: TextStyle(
               fontWeight: FontWeight.bold,
               color: TenaColors.textPrimary,

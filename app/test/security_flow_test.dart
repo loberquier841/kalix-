@@ -149,6 +149,33 @@ void main() {
       expect(find.text('Changer le PIN'), findsOneWidget);
     });
 
+    testWidgets('retirer le PIN exige le code actuel', (tester) async {
+      tester.view.physicalSize = const Size(1200, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final security = _FakeSecurity(pin: '2468');
+      await tester.pumpWidget(
+        MaterialApp(home: SecurityPage(securityService: security, onLockRequested: () {})),
+      );
+      await tester.pumpAndSettle();
+
+      Future<void> askRemoval(String code) async {
+        await tester.tap(find.text('Retirer le PIN').first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Retirer le PIN').last);
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField).last, code);
+        await tester.tap(find.text('Vérifier'));
+        await tester.pumpAndSettle();
+      }
+
+      await askRemoval('0000');
+      expect(security.removeCalled, isFalse);
+
+      await askRemoval('2468');
+      expect(security.removeCalled, isTrue);
+    });
+
     testWidgets('refuse deux PIN différents', (tester) async {
       _configureView(tester);
       final security = _FakeSecurity();

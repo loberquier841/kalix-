@@ -80,6 +80,13 @@ class _HealthCenterPageState extends State<HealthCenterPage> {
                                   _report!.databaseMessage,
                                   style: TextStyle(color: TenaColors.textSecondary, fontSize: 13),
                                 ),
+                                for (final issue in _report!.issues) ...[
+                                  const SizedBox(height: 4),
+                                  Text(issue,
+                                      style: const TextStyle(
+                                          color: TenaColors.danger,
+                                          fontSize: 13)),
+                                ],
                               ],
                             ),
                           ),

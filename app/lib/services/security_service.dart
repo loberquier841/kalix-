@@ -377,7 +377,15 @@ class SecurityService {
     await _storage.write(_failedAttemptsKey, '$attempts');
     DateTime? lockoutUntil;
     if (attempts >= 5) {
-      final delaySeconds = attempts >= 8 ? 60 : (attempts >= 6 ? 15 : 5);
+      // Au-delà de dix essais, l'attente devient longue : deviner un code à
+      // quatre chiffres prendrait des mois.
+      final delaySeconds = attempts >= 15
+          ? 3600
+          : attempts >= 10
+              ? 300
+              : attempts >= 8
+                  ? 60
+                  : (attempts >= 6 ? 15 : 5);
       lockoutUntil = DateTime.now().add(Duration(seconds: delaySeconds));
       await _storage.write(_lockoutUntilKey, lockoutUntil.toIso8601String());
     }

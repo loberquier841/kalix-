@@ -90,6 +90,6 @@ void main() {
     for (final label in ['Opérations', 'Comptes']) {
       await tester.tap(find.text(label).first);
     }
-    expect(opened, [2, 23]);
+    expect(opened, [2, 21]);
   });
 }

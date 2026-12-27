@@ -32,4 +32,15 @@ void main() {
       expect(titles[int.parse(m.group(2)!)], m.group(1));
     }
   });
+
+  test('le lancement macOS ne saute pas les menus sur une exception', () {
+    final swift = File('macos/Runner/AppDelegate.swift').readAsStringSync();
+    // Ces deux lignes levaient une exception au démarrage : ni menus, ni
+    // Dock, ni canal avec Flutter.
+    expect(
+        swift.contains('super.applicationDidFinishLaunching('), isFalse);
+    expect(swift.contains('submenu = NSApp.servicesMenu'), isFalse);
+    // `open urls:` prend le pas sur openFile : sans elle, « Ouvrir avec » ne fait rien.
+    expect(swift.contains('open urls: [URL]'), isTrue);
+  });
 }

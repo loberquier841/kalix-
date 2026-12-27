@@ -1,26 +1,24 @@
-// Essais de l'API de comptes sur une vraie base SQLite (shim D1 minimal). Lancer : node test/api.test.mjs  (npm i better-sqlite3 dans un dossier voisin, voir README)
-import { createRequire } from 'node:module'; import fs from 'node:fs'; import assert from 'node:assert/strict';
-const require = createRequire(process.env.SQLITE_FROM || import.meta.url); const Database = require('better-sqlite3');
+// Essais de l'API de comptes sur une vraie base SQLite. Lancer : node test/api.test.mjs
+import assert from 'node:assert/strict';
 import { handleApi } from '../src/api.js';
-const db = new Database(':memory:'); db.exec(fs.readFileSync(new URL('../migrations/0001_comptes.sql', import.meta.url), 'utf8')); db.pragma('foreign_keys = ON');
-const stmt = (sql, args = []) => ({ bind: (...a) => stmt(sql, a),
-  first: async () => db.prepare(sql).get(...args) ?? null, all: async () => ({ results: db.prepare(sql).all(...args) }),
-  run: async () => ({ meta: { changes: db.prepare(sql).run(...args).changes } }), _run: () => db.prepare(sql).run(...args) });
-const env = { DB: { prepare: (s) => stmt(s), batch: async (l) => { db.transaction(() => l.forEach((x) => x._run()))(); return []; } } };
+import { makeD1 } from './d1.mjs';
+const d1 = await makeD1();
+const env = { DB: d1.DB };
 let n = 0; const call = async (method, path, body, token, ip = '1.1.1.1') => {
   const r = await handleApi(new Request('https://x.test' + path, { method, headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip, ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: body ? JSON.stringify(body) : undefined }), env);
   return { s: r.status, j: await r.json() };
 };
 const ok = (name) => console.log('✔', ++n, name);
 const B = (c) => Buffer.from(c.repeat(32)).toString('base64');
-const reg = { email: 'Loic@Exemple.fr', salt: B('s').slice(0, 22), iter: 600000, authKey: B('a'), wrappedKey: B('w'), recoveryAuth: B('r'), wrappedKeyRecovery: B('x') };
+const reg = { age16: true, email: 'Loic@Exemple.fr', salt: B('s').slice(0, 22), iter: 600000, authKey: B('a'), wrappedKey: B('w'), recoveryAuth: B('r'), wrappedKeyRecovery: B('x') };
 
 let r = await call('POST', '/api/kdf', { email: 'inconnu@x.fr' }); assert.equal(r.s, 200); const f1 = r.j.salt; r = await call('POST', '/api/kdf', { email: 'inconnu@x.fr' }); assert.equal(r.j.salt, f1); ok('sel factice stable pour un e-mail inconnu');
+for (const age16 of [undefined, false, 'oui']) { r = await call('POST', '/api/register', { ...reg, age16 }); assert.equal(r.j.error, 'age_requis'); } ok('inscription refusée sans confirmation des 16 ans');
 r = await call('POST', '/api/register', { ...reg, iter: 10 }); assert.equal(r.s, 400); ok('itérations trop faibles refusées');
 r = await call('POST', '/api/register', { ...reg, authKey: 'pas base64 !' }); assert.equal(r.s, 400); ok('champs invalides refusés');
 r = await call('POST', '/api/register', reg); assert.equal(r.s, 201); let tok = r.j.token; ok('inscription');
 r = await call('POST', '/api/register', reg, null, '2.2.2.2'); assert.equal(r.s, 409); ok('compte déjà existant refusé');
-const row = db.prepare('select * from users').get(); assert.notEqual(row.auth_hash, reg.authKey); assert.ok(!JSON.stringify(row).includes(reg.authKey)); assert.equal(row.email, 'loic@exemple.fr'); ok('authKey jamais stockée en clair, e-mail normalisé');
+const [row] = await d1.query('select * from users'); assert.notEqual(row.auth_hash, reg.authKey); assert.ok(!JSON.stringify(row).includes(reg.authKey)); assert.equal(row.email, 'loic@exemple.fr'); ok('authKey jamais stockée en clair, e-mail normalisé');
 r = await call('POST', '/api/kdf', { email: 'loic@exemple.fr' }); assert.equal(r.j.salt, reg.salt); ok('sel réel renvoyé');
 r = await call('POST', '/api/login', { email: 'loic@exemple.fr', authKey: B('z') }); assert.equal(r.s, 401); ok('mauvais mot de passe refusé');
 r = await call('POST', '/api/login', { email: 'loic@exemple.fr', authKey: reg.authKey, label: 'PC' }); assert.equal(r.s, 200); assert.equal(r.j.wrappedKey, reg.wrappedKey); const tok2 = r.j.token; ok('connexion + clé enveloppée');
@@ -40,7 +38,72 @@ r = await call('GET', '/api/sync', null, tok); assert.equal(r.s, 401); ok('toute
 r = await call('POST', '/api/login', { email: 'loic@exemple.fr', authKey: reg.authKey }, null, '4.4.4.4'); assert.equal(r.s, 401); r = await call('POST', '/api/login', { email: 'loic@exemple.fr', authKey: B('N') }, null, '4.4.4.4'); assert.equal(r.s, 200); const tok3 = r.j.token; ok('ancien mot de passe invalide, nouveau valide');
 r = await call('GET', '/api/sync', null, tok3); assert.equal(r.j.blob, B('2')); ok('données conservées après réinitialisation');
 r = await call('DELETE', '/api/account', { authKey: B('z') }, tok3); assert.equal(r.s, 401); ok('suppression refusée avec un mauvais mot de passe');
-r = await call('DELETE', '/api/account', { authKey: B('N') }, tok3); assert.equal(r.j.ok, true); assert.equal(db.prepare('select count(*) c from users').get().c + db.prepare('select count(*) c from vault').get().c + db.prepare('select count(*) c from sessions').get().c, 0); ok('suppression définitive du compte et des données');
+r = await call('DELETE', '/api/account', { authKey: B('N') }, tok3); assert.equal(r.j.ok, true); for (const t of ['users', 'vault', 'sessions']) assert.equal((await d1.query('select count(*) c from ' + t))[0].c, 0); ok('suppression définitive du compte et des données');
 r = await call('POST', '/api/login', { email: 'loic@exemple.fr', authKey: B('N') }, null, '5.5.5.5'); assert.equal(r.s, 401); ok('compte supprimé : connexion impossible');
 r = await handleApi(new Request('https://x.test/api/sync', { method: 'GET' }), {}); assert.equal(r.status, 503); ok('sans base D1 : 503 propre');
+
+// ---- e-mails, rôle créateur, avis
+const mails = [];
+const menv = { DB: d1.DB, RESEND_API_KEY: 'cle-essai', MAIL_FROM: 'KALIX <no-reply@exemple.fr>', ADMIN_EMAIL: 'chef@exemple.fr', MAIL_FETCH: async (u, o) => { mails.push(JSON.parse(o.body)); return { ok: true }; } };
+const mc = async (method, path, body, token, ip = '6.6.6.6', e = menv) => {
+  const res = await handleApi(new Request('https://x.test' + path, { method, headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip, ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: body ? JSON.stringify(body) : undefined }), e);
+  return { s: res.status, j: await res.json() };
+};
+r = await mc('POST', '/api/register', { ...reg, email: 'chef@exemple.fr' }); const chef = r.j.token;
+r = await mc('GET', '/api/me', null, chef); assert.equal(r.j.role, 'user'); assert.equal(r.j.verified, 0); ok('adresse du créateur non prouvée : aucun droit');
+r = await mc('POST', '/api/email/send-code', {}, chef, '6.6.6.6', env); assert.equal(r.s, 503); ok('sans clé d’envoi : aucun e-mail, message clair');
+r = await mc('POST', '/api/email/send-code', {}, chef); assert.equal(r.s, 200); assert.equal(mails.length, 1); assert.ok(!mails[0].attachments); ok('code envoyé, sans pièce jointe');
+r = await mc('POST', '/api/email/send-code', {}, chef); assert.equal(r.s, 429); assert.equal(mails.length, 1); ok('second code demandé trop vite : refusé');
+const code = mails[0].text.match(/\d{6}/)[0];
+r = await mc('POST', '/api/email/verify', { code: code === '000000' ? '000001' : '000000' }, chef); assert.equal(r.s, 401); ok('mauvais code refusé');
+r = await mc('POST', '/api/email/verify', { code }, chef); assert.equal(r.j.role, 'admin'); ok('bon code : adresse vérifiée, rôle créateur');
+r = await mc('POST', '/api/feedback', { tag: 'idee', text: 'Un mode sombre !' }, null, '7.7.7.7'); assert.equal(r.s, 201);
+r = await mc('POST', '/api/feedback', { tag: 'idee', text: 'un mode  sombre' }, null, '8.8.8.8'); assert.equal(r.s, 201);
+r = await mc('POST', '/api/feedback', { tag: 'autre', text: 'x' }); assert.equal(r.s, 400); ok('avis anonyme accepté, étiquette inconnue refusée');
+r = await mc('GET', '/api/admin/feedback', null, chef); assert.equal(r.j.items.length, 1); assert.equal(r.j.items[0].count, 2); ok('avis identiques regroupés');
+assert.deepEqual(Object.keys((await d1.query('select * from feedback'))[0]).sort(), ['created_at', 'tag', 'text']); ok('aucun identifiant attaché aux avis');
+r = await mc('GET', '/api/admin/stats', null, chef); assert.equal(r.j.comptes, 1); assert.ok(!JSON.stringify(r.j).includes('@')); ok('statistiques sans adresse');
+r = await mc('POST', '/api/register', { ...reg, email: 'autre@exemple.fr' }, null, '11.0.0.1'); const autre = r.j.token;
+r = await mc('GET', '/api/admin/stats', null, autre); assert.equal(r.s, 403); ok('compte normal : espace créateur interdit');
+r = await mc('PUT', '/api/admin/premium', { email: 'autre@exemple.fr', premium: true }, chef); assert.equal(r.s, 200); r = await mc('GET', '/api/me', null, autre); assert.equal(r.j.premium, 1); ok('drapeau premium modifiable par le créateur seulement');
+// ---- attaques contre notre propre serveur
+for (const raw of ['null', '[]', '12', '"x"', '{', '']) {
+  for (const path of ['/api/login', '/api/register', '/api/kdf', '/api/feedback', '/api/recover/start', '/api/recover/finish']) {
+    const res = await handleApi(new Request('https://x.test' + path, { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '12.' + raw.length + '.0.1' }, body: raw }), menv);
+    assert.ok(res.status >= 400 && res.status < 500, path + ' ' + raw + ' ' + res.status);
+  }
+}
+ok('corps de requête absurdes : refus propre, jamais d’erreur 500');
+r = await mc('POST', '/api/login', { email: "' OR 1=1 --@x.fr", authKey: B('a') }, null, '12.0.0.2'); assert.ok(r.s === 400 || r.s === 401); assert.equal((await d1.query('select count(*) c from users'))[0].c, 2); ok('injection SQL sans effet');
+r = await mc('GET', '/api/me', null, 'x'.repeat(500)); assert.equal(r.s, 401); ok('jeton démesuré refusé');
+const before = mails.length;
+r = await mc('POST', '/api/logout', {}, autre); assert.equal(mails.length, before); ok('adresse non prouvée : aucun e-mail au dernier appareil déconnecté');
+await d1.query("delete from mail_log");
+r = await mc('POST', '/api/logout', {}, chef); assert.equal(mails.length, before + 1); assert.match(mails.at(-1).text, /https:\/\/x\.test\/recuperer\.html/); ok('dernier appareil déconnecté : lien de récupération envoyé');
+r = await mc('POST', '/api/login', { email: 'chef@exemple.fr', authKey: reg.authKey }, null, '12.0.0.3'); const again = r.j.token;
+for (let i = 0; i < 6; i++) await mc('DELETE', '/api/account', { authKey: B('z') }, again);
+r = await mc('DELETE', '/api/account', { authKey: reg.authKey }, again); assert.equal(r.s, 429); ok('suppression de compte : essais limités');
+// ---- adresses à part et réinitialisation par e-mail
+await d1.query('delete from attempts'); await d1.query('delete from mail_log');
+const kenv = { ...menv, DATA_KEY: 'secret-data', ESCROW_KEY: 'secret-escrow' };
+const k = (method, path, body, token, ip = '13.0.0.1') => mc(method, path, body, token, ip, kenv);
+r = await k('POST', '/api/register', { ...reg, email: 'zoe@exemple.fr' }); assert.equal(r.s, 201); const zoe = r.j.token;
+const dump = async () => JSON.stringify([await d1.query('select * from users'), await d1.query('select * from vault'), await d1.query('select * from contacts'), await d1.query('select * from escrow')]);
+assert.ok(!(await dump()).includes('zoe@')); ok('adresse absente en clair de toute la base');
+r = await k('POST', '/api/register', { ...reg, email: 'ZOE@exemple.fr' }, null, '13.0.0.2'); assert.equal(r.s, 409); ok('compte en double refusé même avec adresse chiffrée');
+r = await k('GET', '/api/me', null, zoe); assert.equal(r.j.email, 'zoe@exemple.fr'); assert.equal(r.j.escrow, false); ok('adresse relue par son propriétaire');
+r = await k('PUT', '/api/escrow', { dataKey: B('k') }, zoe); assert.equal(r.s, 403); ok('clé séquestrée refusée tant que l’adresse n’est pas prouvée');
+const n0 = mails.length;
+r = await k('POST', '/api/reset/start', { email: 'zoe@exemple.fr' }); assert.equal(r.s, 200); assert.equal(mails.length, n0); ok('sans activation : aucun e-mail de réinitialisation');
+await k('POST', '/api/email/send-code', {}, zoe); r = await k('POST', '/api/email/verify', { code: mails.at(-1).text.match(/\d{6}/)[0] }, zoe); assert.equal(r.s, 200);
+r = await k('PUT', '/api/escrow', { dataKey: B('k') }, zoe); assert.equal(r.s, 200); assert.ok(!(await dump()).includes(B('k'))); ok('clé séquestrée chiffrée par le secret du serveur');
+await d1.query('delete from mail_log');
+r = await k('POST', '/api/reset/start', { email: 'inconnu@exemple.fr' }); assert.equal(r.s, 200); ok('adresse inconnue : même réponse');
+r = await k('POST', '/api/reset/start', { email: 'zoe@exemple.fr' }); const rc = mails.at(-1).text.match(/\d{6}/)[0];
+r = await k('POST', '/api/reset/open', { email: 'zoe@exemple.fr', code: rc === '000000' ? '000001' : '000000' }); assert.equal(r.s, 401); ok('mauvais code : aucune clé');
+r = await k('POST', '/api/reset/open', { email: 'zoe@exemple.fr', code: rc }); assert.equal(r.j.dataKey, B('k')); ok('bon code : la clé est rendue');
+r = await k('POST', '/api/reset/finish', { email: 'zoe@exemple.fr', code: rc, newAuthKey: B('Z'), newWrappedKey: B('Y'), newSalt: B('t').slice(0, 22), newIter: 600000 }); assert.equal(r.s, 200); assert.equal((await k('GET', '/api/me', null, zoe)).s, 401); ok('nouveau mot de passe, anciens appareils déconnectés');
+r = await k('POST', '/api/reset/open', { email: 'zoe@exemple.fr', code: rc }); assert.equal(r.s, 401); ok('code à usage unique');
+r = await k('POST', '/api/login', { email: 'zoe@exemple.fr', authKey: B('Z') }); const z2 = r.j.token; await k('DELETE', '/api/escrow', {}, z2); await d1.query('delete from mail_log'); const n1 = mails.length; await k('POST', '/api/reset/start', { email: 'zoe@exemple.fr' }); assert.equal(mails.length, n1); ok('désactivation : plus de réinitialisation par e-mail');
+d1.close();
 console.log('\nTOUS LES ESSAIS RÉUSSIS :', n);

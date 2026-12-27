@@ -123,7 +123,7 @@ class _PaywallPageState extends State<PaywallPage> {
                       const SizedBox(height: TenaSpacing.sm),
                       Text(
                         'Le lien de paiement sécurisé sera activé par le '
-                        'serveur TENΛ.',
+                        'serveur KALIX.',
                         style: TextStyle(
                           fontSize: 12,
                           color: TenaColors.textTertiary,
@@ -209,7 +209,7 @@ class _PaywallHeader extends StatelessWidget {
         const SizedBox(height: TenaSpacing.lg),
         const Text(
           'Ton espace est verrouillé : le paiement doit être confirmé par '
-          'le serveur TENΛ avant l’accès aux modules.',
+          'le serveur KALIX avant l’accès aux modules.',
           style: TextStyle(fontSize: 13, height: 1.5),
         ),
       ],

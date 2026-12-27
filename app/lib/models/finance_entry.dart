@@ -1,6 +1,8 @@
 /// Entrées déclaratives Finance 360 (LOT 12) — comptes/actifs/passifs manuels.
 /// Montants en centimes entiers (int) pour éviter les flottants monétaires.
 /// Données locales ; libellés/notes sensibles chiffrés en base via service.
+import 'loan_terms.dart';
+
 enum FinanceEntryKind { account, asset, liability }
 
 class FinanceEntry {
@@ -17,6 +19,21 @@ class FinanceEntry {
   final String createdAt; // ISO8601 UTC
   final String updatedAt;
 
+  /// Paramètres du prêt, pour un passif de type prêt ou crédit.
+  final LoanTerms? loan;
+
+  /// Remboursements d'une dette ou d'une créance personnelle.
+  final List<Repayment> repayments;
+
+  /// Restant dû : montant de départ moins les remboursements.
+  int get outstandingCents {
+    final left = (initialAmountCents ?? amountCents) -
+        repayments.fold(0, (sum, r) => sum + r.cents);
+    return left < 0 ? 0 : left.toInt();
+  }
+
+  bool get tracksRepayments => subtype == 'debt' || subtype == 'receivable';
+
   const FinanceEntry({
     required this.id,
     required this.kind,
@@ -30,6 +47,8 @@ class FinanceEntry {
     this.archived = false,
     required this.createdAt,
     required this.updatedAt,
+    this.loan,
+    this.repayments = const [],
   });
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -45,6 +64,9 @@ class FinanceEntry {
         'archived': archived,
         'createdAt': createdAt,
         'updatedAt': updatedAt,
+        if (loan != null) 'loan': loan!.toJson(),
+        if (repayments.isNotEmpty)
+          'repayments': [for (final r in repayments) r.toJson()],
       };
 
   factory FinanceEntry.fromJson(Map<String, dynamic> json) => FinanceEntry(
@@ -63,6 +85,8 @@ class FinanceEntry {
         archived: (json['archived'] as bool?) ?? false,
         createdAt: (json['createdAt'] as String?) ?? '',
         updatedAt: (json['updatedAt'] as String?) ?? '',
+        loan: LoanTerms.fromJson(json['loan']),
+        repayments: Repayment.listFrom(json['repayments']),
       );
 
   FinanceEntry copyWith({
@@ -75,6 +99,8 @@ class FinanceEntry {
     String? notes,
     bool? archived,
     String? updatedAt,
+    LoanTerms? loan,
+    List<Repayment>? repayments,
   }) => FinanceEntry(
         id: id,
         kind: kind,
@@ -88,5 +114,24 @@ class FinanceEntry {
         archived: archived ?? this.archived,
         createdAt: createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
+        loan: loan ?? this.loan,
+        repayments: repayments ?? this.repayments,
       );
+}
+
+class Repayment {
+  final DateTime date;
+  final int cents;
+
+  const Repayment(this.date, this.cents);
+
+  Map<String, dynamic> toJson() =>
+      {'date': date.toIso8601String(), 'cents': cents};
+
+  static List<Repayment> listFrom(Object? json) => [
+        for (final e in json is List ? json : const [])
+          if (e is Map && DateTime.tryParse('${e['date']}') != null)
+            Repayment(DateTime.parse('${e['date']}'),
+                (e['cents'] as num?)?.toInt() ?? 0),
+      ];
 }

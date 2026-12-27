@@ -830,7 +830,7 @@ class _AiPageState extends State<AiPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'TENΛ IA',
+                'KALIX IA',
                 style: TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.w800,

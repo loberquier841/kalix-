@@ -1,3 +1,9 @@
+import '../widgets/install_guide.dart';
+import '../models/nav_index.dart';
+import 'package:flutter/foundation.dart';
+import '../services/system_bridge.dart';
+import '../services/update_check.dart';
+import '../ui/user_error.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -56,6 +62,7 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _loading = true;
   bool _hasLock = false;
   Set<NotificationKind> _mutedKinds = {};
+  AlertProfile _profile = AlertProfile.all;
   bool _blockingCaps = false;
   bool _autoBackup = true;
   String? _dataPath;
@@ -87,6 +94,11 @@ class _SettingsPageState extends State<SettingsPage> {
     } catch (_) {
       mutedKinds = {};
     }
+
+    var profile = AlertProfile.all;
+    try {
+      profile = await NotificationService.profile();
+    } catch (_) {}
 
     var autoBackup = true;
     try {
@@ -124,6 +136,7 @@ class _SettingsPageState extends State<SettingsPage> {
     setState(() {
       _hasLock = hasLock;
       _mutedKinds = mutedKinds;
+      _profile = profile;
       _blockingCaps = blockingCaps;
       _autoBackup = autoBackup;
       _dataPath = dataPath;
@@ -151,7 +164,7 @@ class _SettingsPageState extends State<SettingsPage> {
       if (!mounted) return;
       tenaShowSnack(
         context,
-        'Impossible d’ouvrir le dossier : $error',
+        'Impossible d’ouvrir le dossier : ${userError(error)}',
         error: true,
       );
     }
@@ -485,7 +498,7 @@ class _SettingsPageState extends State<SettingsPage> {
             runSpacing: TenaSpacing.sm,
             children: [
               OutlinedButton.icon(
-                onPressed: () => _open(20),
+                onPressed: () => _open(navIndex('Sécurité')),
                 icon: const Icon(Icons.shield_outlined, size: 17),
                 label: Text(_hasLock ? 'Gérer la sécurité' : 'Configurer'),
               ),
@@ -508,6 +521,19 @@ class _SettingsPageState extends State<SettingsPage> {
         type: MaterialType.transparency,
         child: Column(
           children: [
+            SegmentedButton<AlertProfile>(
+              showSelectedIcon: false,
+              segments: [
+                for (final p in AlertProfile.values)
+                  ButtonSegment(value: p, label: Text(p.label)),
+              ],
+              selected: {_profile},
+              onSelectionChanged: (s) async {
+                await NotificationService.setProfile(s.first);
+                if (mounted) setState(() => _profile = s.first);
+              },
+            ),
+            Text(_profile.detail),
             for (final kind in NotificationKind.values)
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -519,6 +545,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   if (mounted) setState(() => _mutedKinds = muted);
                 },
               ),
+            if (SystemBridge.canNotify) const _DeviceAlertsSwitch(),
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.auto_fix_high_rounded),
@@ -601,7 +628,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           const SizedBox(height: TenaSpacing.md),
           _pathBlock(
-            label: 'Base de données SQLite',
+            label: 'Base de données',
             path: _databasePath,
             icon: Icons.storage_outlined,
           ),
@@ -630,7 +657,7 @@ class _SettingsPageState extends State<SettingsPage> {
           Align(
             alignment: Alignment.centerLeft,
             child: FilledButton.icon(
-              onPressed: () => _open(16),
+              onPressed: () => _open(navIndex('Sauvegardes')),
               icon: const Icon(Icons.backup_outlined, size: 17),
               label: const Text('Gérer les sauvegardes'),
             ),
@@ -645,7 +672,8 @@ class _SettingsPageState extends State<SettingsPage> {
             spacing: TenaSpacing.sm,
             runSpacing: TenaSpacing.sm,
             children: [
-              _moduleChip('Mon profil', Icons.person_outline_rounded, 19),
+              _moduleChip('Mon profil', Icons.person_outline_rounded,
+                  navIndex('Mon profil')),
               _moduleChip('Catégories', Icons.category_outlined, 3),
               _moduleChip('Transactions', Icons.swap_vert_rounded, 2),
               _moduleChip('Patrimoine', Icons.account_balance_outlined, 6),
@@ -896,6 +924,21 @@ class _SettingsPageState extends State<SettingsPage> {
             runSpacing: TenaSpacing.sm,
             children: [
               OutlinedButton.icon(
+                onPressed: () => showInstallGuide(context),
+                icon: const Icon(Icons.install_desktop_rounded, size: 17),
+                label: const Text('Installer sur un autre appareil'),
+              ),
+              if (!kIsWeb)
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    final answer = await UpdateCheck.run(tenaAppVersion);
+                    messenger.showSnackBar(SnackBar(content: Text(answer)));
+                  },
+                  icon: const Icon(Icons.system_update_alt, size: 17),
+                  label: const Text('Vérifier les mises à jour (GitHub)'),
+                ),
+              OutlinedButton.icon(
                 onPressed: () => showLicensePage(
                   context: context,
                   applicationName: tenaAppName,
@@ -921,4 +964,42 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
     );
   }
+}
+
+/// Notifications du système : coupées tant que la personne ne les demande pas.
+class _DeviceAlertsSwitch extends StatefulWidget {
+  const _DeviceAlertsSwitch();
+
+  @override
+  State<_DeviceAlertsSwitch> createState() => _DeviceAlertsSwitchState();
+}
+
+class _DeviceAlertsSwitchState extends State<_DeviceAlertsSwitch> {
+  bool _on = false;
+
+  @override
+  void initState() {
+    super.initState();
+    SystemBridge.alertsEnabled().then((v) {
+      if (mounted) setState(() => _on = v);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: const Text('Notifications sur cet appareil'),
+        subtitle: const Text(
+            'Sans montant. Calculées quand KALIX est ouvert ou mis de côté.'),
+        value: _on,
+        onChanged: (wanted) async {
+          final messenger = ScaffoldMessenger.of(context);
+          final got = await SystemBridge.setAlertsEnabled(wanted);
+          if (mounted) setState(() => _on = got);
+          if (wanted && !got) {
+            messenger.showSnackBar(const SnackBar(
+                content: Text('Notifications refusées par le système.')));
+          }
+        },
+      );
 }

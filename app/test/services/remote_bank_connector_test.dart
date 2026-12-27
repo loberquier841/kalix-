@@ -271,4 +271,72 @@ void main() {
     final clearedList = await DatabaseService.instance.getBankTransactions();
     expect(clearedList.single.status, BankTransactionStatus.cleared);
   });
+
+  test('une opération en attente que la banque ne renvoie plus est annulée',
+      () async {
+    var gone = false;
+    final client = MockClient((request) async {
+      switch (request.method) {
+        case 'POST':
+          return http.Response(
+            '{"sessionId":"req_1","requisitionId":"req_1",'
+            '"link":"https://bank.example.com/auth/req_1","status":"CR"}',
+            201,
+            headers: {'content-type': 'application/json'},
+          );
+        default:
+          break;
+      }
+      if (request.url.path == '/sessions/req_1') {
+        return http.Response(
+          '{"status":"ln","rawStatus":"LN","accounts":["ACC1"]}',
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      if (request.url.path == '/accounts/ACC1/details') {
+        return http.Response(
+          '{"id":"ACC1","name":"Compte test","iban":"FR76XXXX",'
+          '"currency":"EUR","ownerName":"Titulaire","status":"READY"}',
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      if (request.url.path == '/accounts/ACC1/transactions') {
+        return http.Response(
+          '{"transactions":['
+          '{"id":"${gone ? 'tx2' : 'tx1'}","label":"${gone ? 'Autre' : 'Virement'}",'
+          '"bookingDate":"2026-01-02","amount":-450,"currency":"EUR",'
+          '"bookingStatus":"${gone ? 'booked' : 'pending'}","fingerprint":"a"}'
+          '],"bookedCount":0,"pendingCount":0,"duplicateCount":0}',
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      return http.Response('{"error":{"detail":"Inconnu"}}', 404,
+          headers: {'content-type': 'application/json'});
+    });
+
+    final service = await RemoteBankService.configureAndCreate(
+      url: 'https://bank.example.com',
+      client: client,
+    );
+    final connection = await service.beginSession(
+      institutionId: 'SANDBOXFINANCE_SFIN0000',
+      reference: 'TEST-REF',
+    );
+    await service.refreshSession(connection.id);
+
+    Future<void> sync() => service.importTransactions(
+        connectionId: connection.id, localAccountId: 'default');
+    await sync();
+    gone = true;
+    await sync();
+
+    final all = await DatabaseService.instance.getBankTransactions();
+    expect(all.firstWhere((t) => t.label == 'Virement').status,
+        BankTransactionStatus.cancelled);
+    expect(all.firstWhere((t) => t.label == 'Autre').status,
+        BankTransactionStatus.cleared);
+  });
 }

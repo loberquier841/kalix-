@@ -1,3 +1,4 @@
+import '../ui/user_error.dart';
 import '../ui/sensitive_clipboard.dart';
 import '../ui/confirm_identity.dart';
 import 'package:flutter/material.dart';
@@ -7,6 +8,10 @@ import '../core/platform_info.dart';
 import '../models/backup_models.dart';
 import '../services/backup_service.dart';
 import '../services/cloud_server_settings.dart';
+import '../widgets/cloud_account_extras.dart';
+import '../widgets/feedback_dialog.dart';
+import '../widgets/email_reset_dialog.dart';
+import '../services/premium_gate.dart';
 import '../services/cloud_sync_state.dart';
 import '../services/new_device_alert.dart';
 import '../services/kalix_cloud_service.dart';
@@ -45,7 +50,7 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
   final _pass = TextEditingController();
   final _key = TextEditingController();
   _Mode _mode = _Mode.login;
-  bool _busy = false, _showPass = false;
+  bool _busy = false, _showPass = false, _adult = false;
   String? _msg;
   bool _msgError = false;
   List<CloudDevice> _devices = const [];
@@ -113,7 +118,7 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
     } on CloudException catch (e) {
       _say(e.message, error: true);
     } catch (e) {
-      _say('Échec : $e', error: true);
+      _say('Échec : ${userError(e)}', error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -196,6 +201,10 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
       false;
 
   Future<void> _push() => _run(() async {
+        if (!PremiumGate.allows(PremiumFeature.cloudSync)) {
+          _say('Réservé à la version complète.', error: true);
+          return;
+        }
         var base = CloudAccountPage._knownVersion;
         if (base == null) {
           base = await _svc.remoteVersion();
@@ -267,19 +276,17 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
       appBar: AppBar(
         title: const Text('Compte KALIX'),
         actions: [
-          if (!PlatformInfo.isWeb)
-            IconButton(
-              tooltip: 'Adresse du serveur',
-              icon: const Icon(Icons.dns_outlined),
-              onPressed: _busy ? null : _editServerUrl,
-            ),
+          IconButton(
+            tooltip: 'Donner un avis',
+            icon: const Icon(Icons.feedback_outlined),
+            onPressed: () => showFeedbackDialog(context, _svc),
+          ),
         ],
       ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(TenaSpacing.lg),
           children: [
-            if (!PlatformInfo.isWeb) _serverBanner(),
             if (_in) ..._account() else ..._form(),
             if (_msg != null)
               Padding(
@@ -297,63 +304,6 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
         ),
       ),
     );
-  }
-
-  Widget _serverBanner() => Padding(
-        padding: const EdgeInsets.only(bottom: TenaSpacing.md),
-        child: TenaCard(
-          padding: const EdgeInsets.symmetric(horizontal: TenaSpacing.md, vertical: TenaSpacing.sm),
-          child: Row(children: [
-            Icon(Icons.dns_outlined, size: 18, color: TenaColors.textSecondary),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                CloudServerSettings.resolvedUrl(''),
-                style: TextStyle(fontSize: 11, color: TenaColors.textSecondary),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ]),
-        ),
-      );
-
-  Future<void> _editServerUrl() async {
-    final controller = TextEditingController(text: CloudServerSettings.customUrl ?? '');
-    final result = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Adresse du serveur KALIX'),
-        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Laisse vide pour utiliser l’adresse par défaut (${CloudServerSettings.defaultUrl}).',
-              style: TextStyle(fontSize: 12, color: TenaColors.textSecondary)),
-          const SizedBox(height: 12),
-          TextField(
-            controller: controller,
-            keyboardType: TextInputType.url,
-            decoration: const InputDecoration(labelText: 'https://…', prefixIcon: Icon(Icons.link_rounded)),
-          ),
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, controller.text), child: const Text('Enregistrer')),
-        ],
-      ),
-    );
-    if (result == null) return;
-    final error = CloudServerSettings.validate(result);
-    if (error != null) {
-      _say(error, error: true);
-      return;
-    }
-    await CloudServerSettings.setCustomUrl(result);
-    CloudAccountPage.resetService();
-    CloudAccountPage._knownVersion = null;
-    setState(() {
-      _status = null;
-      _devices = const [];
-    });
-    _checkStatus();
-    _say('Serveur mis à jour.');
   }
 
   Widget _statusBanner() {
@@ -392,22 +342,22 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
       const SizedBox(height: 16),
       TextField(
         controller: _email,
-        style: const TextStyle(color: Colors.white),
+       
         keyboardType: TextInputType.emailAddress,
         autofillHints: const [AutofillHints.email],
         decoration: const InputDecoration(labelText: 'E-mail', prefixIcon: Icon(Icons.mail_outline_rounded)),
       ),
       if (isRec) ...[
         const SizedBox(height: 12),
-        TextField(controller: _key, style: const TextStyle(color: Colors.white), autocorrect: false, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: 'Clé de secours', prefixIcon: Icon(Icons.key_rounded))),
+        TextField(controller: _key, autocorrect: false, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: 'Clé de secours', prefixIcon: Icon(Icons.key_rounded))),
       ],
       const SizedBox(height: 12),
       TextField(
         controller: _pass,
-        style: const TextStyle(color: Colors.white),
+       
         obscureText: !_showPass,
         autofillHints: [_mode == _Mode.login ? AutofillHints.password : AutofillHints.newPassword],
-        onSubmitted: (_) => _busy ? null : _submit(),
+        onSubmitted: (_) => _busy || (_mode == _Mode.register && !_adult) ? null : _submit(),
         decoration: InputDecoration(
           labelText: isRec ? 'Nouveau mot de passe' : 'Mot de passe',
           helperText: _mode == _Mode.login ? null : '10 caractères minimum',
@@ -420,15 +370,28 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
         ),
       ),
       const SizedBox(height: 20),
+      if (_mode == _Mode.register)
+        CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          value: _adult,
+          onChanged: (v) => setState(() => _adult = v ?? false),
+          title: const Text('J’ai 16 ans ou plus'),
+        ),
       SizedBox(
         height: 52,
         child: FilledButton(
-          onPressed: _busy ? null : _submit,
+          onPressed: _busy || (_mode == _Mode.register && !_adult) ? null : _submit,
           child: _busy
               ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
               : Text(switch (_mode) { _Mode.login => 'Se connecter', _Mode.register => 'Créer mon compte', _Mode.recover => 'Changer le mot de passe' }),
         ),
       ),
+      if (isRec && _svc.emailResetOffered)
+        TextButton(
+          onPressed: _busy ? null : () => showEmailResetDialog(context, _svc, _email.text),
+          child: const Text('Pas de clé de secours ? Recevoir un code par e-mail'),
+        ),
       const SizedBox(height: 16),
       Row(children: [
         Icon(Icons.lock_rounded, size: 18),
@@ -474,6 +437,7 @@ class _CloudAccountPageState extends State<CloudAccountPage> {
         Expanded(child: SizedBox(height: 56, child: OutlinedButton.icon(onPressed: _busy ? null : _pull, icon: const Icon(Icons.cloud_download_rounded), label: const Text('Récupérer')))),
       ]),
       if (_busy) const Padding(padding: EdgeInsets.only(top: 12), child: LinearProgressIndicator()),
+      CloudAccountExtras(key: ValueKey(s.sessionId), service: _svc),
       const SizedBox(height: 20),
       const Text('Appareils', style: TextStyle(fontWeight: FontWeight.w700)),
       for (final d in _devices)

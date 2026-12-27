@@ -1,3 +1,4 @@
+import '../ui/user_error.dart';
 import 'dart:io';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
@@ -73,7 +74,7 @@ class _TransactionDocumentsPageState extends State<TransactionDocumentsPage> {
       await _load();
       if (mounted) tenaShowSnack(context, 'Justificatif ajouté localement.');
     } catch (e) {
-      if (mounted) tenaShowSnack(context, 'Import impossible : $e', error: true);
+      if (mounted) tenaShowSnack(context, 'Import impossible : ${userError(e)}', error: true);
     }
   }
 
@@ -178,7 +179,7 @@ class _TransactionDocumentsPageState extends State<TransactionDocumentsPage> {
         TenaCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Transaction: ${widget.transaction.description.isEmpty ? widget.transaction.category : widget.transaction.description}', style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
-          Text('Local/offline. Chemins relatifs en base, fichiers copiés sous l’espace app. Sauvegarde/restauration réelles.', style: TextStyle(color: TenaColors.textSecondary, fontSize: 12)),
+          Text('Le fichier est copié dans KALIX, reste sur cet appareil et suit tes sauvegardes.', style: TextStyle(color: TenaColors.textSecondary, fontSize: 12)),
           const SizedBox(height: 10),
           Row(children: [
             Expanded(child: TextField(onChanged: (v)=>setState(()=>_query=v), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Rechercher / filtrer (nom, note, catégorie)', isDense: true, border: OutlineInputBorder()))),
@@ -198,7 +199,7 @@ class _TransactionDocumentsPageState extends State<TransactionDocumentsPage> {
                 subtitle: Text('${d.category ?? 'Sans catégorie'} • ${d.createdAt.length>=10?d.createdAt.substring(0,10):''} • ${d.sizeBytes} o${exists ? '' : ' • FICHIER MANQUANT'}${d.note!=null && d.note!.isNotEmpty ? ' • ${d.note}' : ''}', maxLines: 2),
                 onTap: ()=>_preview(d),
                 trailing: Wrap(spacing: 0, children: [
-                  IconButton(tooltip: 'Modifier métadonnées', icon: const Icon(Icons.edit_outlined), onPressed: ()=>_edit(d)),
+                  IconButton(tooltip: 'Modifier les informations', icon: const Icon(Icons.edit_outlined), onPressed: ()=>_edit(d)),
                   IconButton(tooltip: 'Supprimer (contrôlé)', icon: const Icon(Icons.delete_outline), onPressed: ()=>_delete(d)),
                 ]),
               ));

@@ -66,10 +66,10 @@ void main() {
     });
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('Solde initial (centimes)'), findsOneWidget);
+    expect(find.text('Solde initial'), findsOneWidget);
 
     await tester.runAsync(() async {
-      await tester.tap(find.text('Solde initial (centimes)'));
+      await tester.tap(find.text('Solde initial'));
       await tester.pump();
       await Future.delayed(const Duration(milliseconds: 300));
       await tester.pump();
@@ -77,7 +77,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     await tester.runAsync(() async {
-      await tester.enterText(find.byType(TextField).last, '25000');
+      await tester.enterText(find.byType(TextField).last, '250');
       await tester.pump();
       await tester.tap(find.text('OK'));
       await tester.pump();

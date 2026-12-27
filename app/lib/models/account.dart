@@ -15,7 +15,9 @@ enum AccountType {
   creditCard('Carte de crédit'),
   investment('Investissement'),
   loan('Prêt / crédit'),
-  termDeposit('Compte à terme');
+  termDeposit('Compte à terme'),
+  payment('Compte de paiement'),
+  virtual('Enveloppe (compte virtuel)');
 
   const AccountType(this.label);
 
@@ -70,6 +72,30 @@ class Account {
   final DateTime? maturityDate;
   final int? interestRateBps;
 
+  /// Compte joint : nom du second titulaire (simple mention).
+  final String coHolder;
+
+  /// Découvert autorisé, en centimes positifs.
+  final int overdraftCents;
+
+  /// Compte à terme : retraits bloqués avant l'échéance (avertissement seul).
+  final bool lockedUntilMaturity;
+
+  /// Corrections de solde saisies à la main. Elles comptent dans le solde du
+  /// compte mais ne sont ni des dépenses ni des revenus.
+  final List<BalanceAdjustment> adjustments;
+
+  /// Enveloppe : compte réel dont elle réserve une partie, ou vide.
+  final String parentId;
+
+  int get adjustmentCents => adjustments.fold(0, (sum, a) => sum + a.cents);
+
+  bool isLockedAt(DateTime now) =>
+      type == AccountType.termDeposit &&
+      lockedUntilMaturity &&
+      maturityDate != null &&
+      now.isBefore(maturityDate!);
+
   const Account({
     required this.id,
     required this.name,
@@ -87,6 +113,11 @@ class Account {
     required this.updatedAt,
     this.maturityDate,
     this.interestRateBps,
+    this.coHolder = '',
+    this.overdraftCents = 0,
+    this.lockedUntilMaturity = false,
+    this.adjustments = const [],
+    this.parentId = '',
   });
 
   Account withTermDetails(DateTime? maturityDate, int? interestRateBps) =>
@@ -107,6 +138,11 @@ class Account {
         updatedAt: updatedAt,
         maturityDate: maturityDate,
         interestRateBps: interestRateBps,
+        coHolder: coHolder,
+        overdraftCents: overdraftCents,
+        lockedUntilMaturity: lockedUntilMaturity,
+        adjustments: adjustments,
+        parentId: parentId,
       );
 
   bool get isDebt => type.isDebt;
@@ -124,6 +160,11 @@ class Account {
     String? notes,
     bool? isArchived,
     DateTime? updatedAt,
+    String? coHolder,
+    int? overdraftCents,
+    bool? lockedUntilMaturity,
+    List<BalanceAdjustment>? adjustments,
+    String? parentId,
   }) {
     return Account(
       id: id,
@@ -142,6 +183,11 @@ class Account {
       updatedAt: updatedAt ?? this.updatedAt,
       maturityDate: maturityDate,
       interestRateBps: interestRateBps,
+      coHolder: coHolder ?? this.coHolder,
+      overdraftCents: overdraftCents ?? this.overdraftCents,
+      lockedUntilMaturity: lockedUntilMaturity ?? this.lockedUntilMaturity,
+      adjustments: adjustments ?? this.adjustments,
+      parentId: parentId ?? this.parentId,
     );
   }
 
@@ -163,6 +209,12 @@ class Account {
         if (maturityDate != null)
           'maturityDate': maturityDate!.toIso8601String(),
         if (interestRateBps != null) 'interestRateBps': interestRateBps,
+        if (coHolder.isNotEmpty) 'coHolder': coHolder,
+        if (overdraftCents != 0) 'overdraftCents': overdraftCents,
+        if (lockedUntilMaturity) 'lockedUntilMaturity': true,
+        if (parentId.isNotEmpty) 'parentId': parentId,
+        if (adjustments.isNotEmpty)
+          'adjustments': [for (final a in adjustments) a.toJson()],
       };
 
   factory Account.fromJson(Map<String, dynamic> json) {
@@ -187,9 +239,52 @@ class Account {
       updatedAt: DateTime.tryParse('${json['updatedAt'] ?? ''}') ?? created,
       maturityDate: DateTime.tryParse('${json['maturityDate'] ?? ''}'),
       interestRateBps: (json['interestRateBps'] as num?)?.toInt(),
+      coHolder: '${json['coHolder'] ?? ''}',
+      overdraftCents: (json['overdraftCents'] as num?)?.toInt() ?? 0,
+      lockedUntilMaturity: json['lockedUntilMaturity'] == true,
+      adjustments: BalanceAdjustment.listFrom(json['adjustments']),
+      parentId: '${json['parentId'] ?? ''}',
     );
   }
 }
+
+/// Correction de solde datée.
+class BalanceAdjustment {
+  final DateTime date;
+  final int cents;
+
+  const BalanceAdjustment(this.date, this.cents);
+
+  Map<String, dynamic> toJson() =>
+      {'date': date.toIso8601String(), 'cents': cents};
+
+  static List<BalanceAdjustment> listFrom(Object? json) => [
+        for (final e in json is List ? json : const [])
+          if (e is Map && DateTime.tryParse('${e['date']}') != null)
+            BalanceAdjustment(DateTime.parse('${e['date']}'),
+                (e['cents'] as num?)?.toInt() ?? 0),
+      ];
+}
+
+/// Total par devise des comptes actifs. Les enveloppes ne sont pas ajoutées :
+/// leur argent est déjà dans le compte réel.
+Map<String, int> totalsByCurrency(Iterable<AccountBalance> balances) {
+  final totals = <String, int>{};
+  for (final b in balances) {
+    if (b.account.isArchived || b.account.type == AccountType.virtual) continue;
+    totals[b.account.currency] =
+        (totals[b.account.currency] ?? 0) + b.balanceCents;
+  }
+  return totals;
+}
+
+/// Somme réservée par les enveloppes rattachées à [accountId].
+int reservedOn(String accountId, Iterable<AccountBalance> balances) => balances
+    .where((b) =>
+        !b.account.isArchived &&
+        b.account.type == AccountType.virtual &&
+        b.account.parentId == accountId)
+    .fold(0, (sum, b) => sum + b.balanceCents);
 
 /// Solde calculé d'un compte, avec les flux qui l'ont produit.
 class AccountBalance {

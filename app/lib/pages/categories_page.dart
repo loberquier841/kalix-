@@ -1,3 +1,5 @@
+import '../models/date_text.dart';
+import '../services/database_service.dart';
 import '../models/money.dart';
 import 'package:kalix/services/privacy_service.dart';
 import 'package:flutter/material.dart';
@@ -412,6 +414,12 @@ class _CategoriesPageState extends State<CategoriesPage> {
         .update(updated, userId: AppScope.activeUserId);
 
     if (draft.name != category.name) {
+      await DatabaseService.instance.logCategoryChange(
+          '« ${category.name} » renommée en « ${draft.name} »',
+          userId: AppScope.activeUserId);
+      await DatabaseService.instance.renameCategoryEverywhere(
+          category.name, draft.name,
+          userId: AppScope.activeUserId);
       await CategoryService.renameCategory(
         category.name,
         draft.name,
@@ -419,6 +427,52 @@ class _CategoriesPageState extends State<CategoriesPage> {
       );
     }
 
+    await _loadCategories();
+  }
+
+  Future<void> _showHistory() async {
+    final lines = await DatabaseService.instance
+        .getTransactionHistory('@categories', userId: AppScope.activeUserId);
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Historique des catégories'),
+        contentPadding: const EdgeInsets.all(20),
+        children: [
+          if (lines.isEmpty) const Text('Aucun changement.'),
+          for (final line in lines)
+            Text('${DateText.day(line.at.toLocal())} : ${line.changes}'),
+        ],
+      ),
+    );
+  }
+
+  /// Tout ce qui portait [category] passe dans une autre catégorie.
+  Future<void> _mergeCategory(Category category) async {
+    final target = await showDialog<Category>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text('Fusionner « ${category.name} » dans…'),
+        children: [
+          for (final other in _categories)
+            if (other.id != category.id)
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(context, other),
+                child: Text(other.name),
+              ),
+        ],
+      ),
+    );
+    if (target == null) return;
+    final user = AppScope.activeUserId;
+    await DatabaseService.instance
+        .renameCategoryEverywhere(category.name, target.name, userId: user);
+    await CategoryRepository.instance.delete(category.id, userId: user);
+    await CategoryService.deleteCategory(category.name, userId: user);
+    await DatabaseService.instance.logCategoryChange(
+        '« ${category.name} » fusionnée dans « ${target.name} »',
+        userId: user);
     await _loadCategories();
   }
 
@@ -452,6 +506,9 @@ class _CategoriesPageState extends State<CategoriesPage> {
         .delete(category.id, userId: AppScope.activeUserId);
     await CategoryService.deleteCategory(category.name,
         userId: AppScope.activeUserId);
+    await DatabaseService.instance.logCategoryChange(
+        '« ${category.name} » supprimée',
+        userId: AppScope.activeUserId);
 
     await _loadCategories();
   }
@@ -464,6 +521,14 @@ class _CategoriesPageState extends State<CategoriesPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: _showHistory,
+                icon: const Icon(Icons.history, size: 18),
+                label: const Text('Historique'),
+              ),
+            ),
             Row(
               children: [
                 const Expanded(
@@ -523,6 +588,8 @@ class _CategoriesPageState extends State<CategoriesPage> {
                                   onSelected: (value) {
                                     if (value == 'edit') {
                                       _editCategory(category);
+                                    } else if (value == 'merge') {
+                                      _mergeCategory(category);
                                     } else if (value == 'delete') {
                                       _deleteCategory(category);
                                     }
@@ -533,6 +600,13 @@ class _CategoriesPageState extends State<CategoriesPage> {
                                       child: ListTile(
                                         leading: Icon(Icons.edit),
                                         title: Text('Modifier'),
+                                      ),
+                                    ),
+                                    PopupMenuItem(
+                                      value: 'merge',
+                                      child: ListTile(
+                                        leading: Icon(Icons.merge_rounded),
+                                        title: Text('Fusionner'),
                                       ),
                                     ),
                                     PopupMenuItem(

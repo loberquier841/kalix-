@@ -58,7 +58,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
         TenaCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${_docs.length} justificatif(s) (profil actif)', style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
-          Text('Stockage local/offline. Chemins relatifs, métadonnées persistantes, sauvegarde/restauration réelles. Aucun envoi réseau.', style: TextStyle(color: TenaColors.textSecondary, fontSize: 12)),
+          Text('Tes justificatifs restent sur cet appareil et sont inclus dans les sauvegardes. Rien n’est envoyé sur Internet.', style: TextStyle(color: TenaColors.textSecondary, fontSize: 12)),
           const SizedBox(height: 10),
           Row(children: [
             Expanded(child: TextField(onChanged: (v)=>setState(()=>_query=v), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Rechercher (nom, note, transaction)', isDense: true, border: OutlineInputBorder()))),

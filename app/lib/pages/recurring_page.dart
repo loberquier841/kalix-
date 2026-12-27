@@ -1,4 +1,7 @@
+import '../services/budget_insights.dart';
+import '../theme/tena_theme.dart';
 import '../models/money.dart';
+import '../theme/tena_theme.dart';
 import 'package:kalix/services/privacy_service.dart';
 import 'package:flutter/material.dart';
 
@@ -25,6 +28,7 @@ class _RuleDraft {
   final int? dayOfWeek;
   final bool isActive;
   final String accountId;
+  final String? toAccountId;
 
   const _RuleDraft({
     required this.name,
@@ -38,6 +42,7 @@ class _RuleDraft {
     this.dayOfWeek,
     this.isActive = true,
     this.accountId = 'default',
+    this.toAccountId,
   });
 }
 
@@ -188,6 +193,7 @@ class _RecurringPageState extends State<RecurringPage> {
         (_categories.isNotEmpty ? _categories.first.name : 'Autres');
     var startDate = existing?.startDate ?? DateTime.now();
     var isActive = existing?.isActive ?? true;
+    var toAccountId = existing?.transferAccountId;
     var accountId = _accounts.any((a) => a.id == existing?.accountId)
         ? existing!.accountId
         : (_accounts.isNotEmpty ? _accounts.first.id : 'default');
@@ -245,6 +251,10 @@ class _RecurringPageState extends State<RecurringPage> {
                             value: TransactionType.income,
                             child: Text('Revenu'),
                           ),
+                          DropdownMenuItem(
+                            value: TransactionType.transfer,
+                            child: Text('Transfert'),
+                          ),
                         ],
                         onChanged: (value) {
                           if (value != null) {
@@ -295,6 +305,40 @@ class _RecurringPageState extends State<RecurringPage> {
                           }
                         },
                       ),
+                      if (type == TransactionType.transfer) ...[
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<String>(
+                          key: ValueKey('vers-$accountId'),
+                          initialValue: _accounts.any((a) =>
+                                  a.id == toAccountId && a.id != accountId)
+                              ? toAccountId
+                              : null,
+                          decoration: const InputDecoration(
+                            labelText: 'Vers le compte',
+                            border: OutlineInputBorder(),
+                          ),
+                          items: _accounts
+                              .where((a) => a.id != accountId)
+                              .map((a) => DropdownMenuItem(
+                                    value: a.id,
+                                    child: Text(a.name),
+                                  ))
+                              .toList(),
+                          onChanged: (value) =>
+                              setDialogState(() => toAccountId = value),
+                        ),
+                      ],
+                      if (_accounts.any((a) =>
+                          a.id == accountId && a.isLockedAt(DateTime.now())))
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                            'Compte à terme avant son échéance : un retrait '
+                            'peut être refusé ou pénalisé par ta banque.',
+                            style: TextStyle(
+                                color: TenaColors.warning, fontSize: 12),
+                          ),
+                        ),
                       const SizedBox(height: 12),
                       DropdownButtonFormField<RecurrenceFrequency>(
                         initialValue: frequency,
@@ -387,6 +431,10 @@ class _RecurringPageState extends State<RecurringPage> {
                         amountController.text.replaceAll(',', '.').trim();
                     final euros = double.tryParse(normalized);
                     if (euros == null || euros <= 0) return;
+                    if (type == TransactionType.transfer &&
+                        (toAccountId == null || toAccountId == accountId)) {
+                      return;
+                    }
                     final day = int.tryParse(dayController.text.trim());
                     Navigator.pop(
                       context,
@@ -408,6 +456,9 @@ class _RecurringPageState extends State<RecurringPage> {
                             : null,
                         isActive: isActive,
                         accountId: accountId,
+                        toAccountId: type == TransactionType.transfer
+                            ? toAccountId
+                            : null,
                       ),
                     );
                   },
@@ -436,6 +487,7 @@ class _RecurringPageState extends State<RecurringPage> {
       dayOfWeek: draft.dayOfWeek,
       isActive: draft.isActive,
       accountId: draft.accountId,
+      transferAccountId: draft.toAccountId,
       userId: AppScope.activeUserId,
     );
     await _load();
@@ -456,6 +508,7 @@ class _RecurringPageState extends State<RecurringPage> {
         dayOfWeek: draft.dayOfWeek,
         isActive: draft.isActive,
         accountId: draft.accountId,
+        transferAccountId: draft.toAccountId,
       ),
       userId: AppScope.activeUserId,
     );
@@ -549,6 +602,14 @@ class _RecurringPageState extends State<RecurringPage> {
               icon: const Icon(Icons.auto_awesome_outlined, size: 18),
               label: const Text('Repérer mes abonnements'),
             ),
+            if (yearlyRecurringCents(_rules) > 0) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Tes dépenses régulières coûtent '
+                '${Money.fromCents(yearlyRecurringCents(_rules)).format(symbol: true, group: true)} par an.',
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ],
             const SizedBox(height: 16),
             Expanded(
               child: _loading

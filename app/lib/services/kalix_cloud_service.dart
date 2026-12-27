@@ -35,7 +35,7 @@ enum CloudStatus { ready, notInstalled, noDatabase, noTables, offline }
 
 String cloudStatusHelp(CloudStatus s) => switch (s) {
       CloudStatus.ready => '',
-      CloudStatus.notInstalled => 'Comptes non installés sur ce serveur. Déploie la version « App + comptes » (fichier _worker.js).',
+      CloudStatus.notInstalled => 'Les comptes KALIX ne sont pas encore disponibles.',
       CloudStatus.noDatabase => 'Base des comptes non liée. Dans Cloudflare : Paramètres › Fonctions › Liaisons D1 › variable DB.',
       CloudStatus.noTables => 'Base vide. Dans Cloudflare › D1 › Console : colle SCHEMA_A_COLLER.sql.',
       CloudStatus.offline => 'Serveur injoignable. Vérifie la connexion.',
@@ -57,6 +57,32 @@ class CloudDevice {
   const CloudDevice(this.id, this.label, this.lastSeen, this.current);
 }
 
+class CloudProfile {
+  final bool verified;
+  final bool admin;
+  final bool premium;
+
+  /// Le serveur sait-il envoyer des e-mails ?
+  final bool mail;
+  /// Réinitialisation du mot de passe par e-mail : proposée et activée ?
+  final bool escrowAvailable;
+  final bool escrow;
+  const CloudProfile(
+      {this.escrowAvailable = false,
+      this.escrow = false,
+      this.verified = false,
+      this.admin = false,
+      this.premium = false,
+      this.mail = false});
+}
+
+class CloudFeedback {
+  final String tag;
+  final String text;
+  final int count;
+  const CloudFeedback(this.tag, this.text, this.count);
+}
+
 class KalixCloudService {
   KalixCloudService({required this.baseUrl, http.Client? client, this.iterations = 600000})
       : _http = client ?? http.Client();
@@ -65,6 +91,9 @@ class KalixCloudService {
   final int iterations;
   final http.Client _http;
   CloudSession? session;
+
+  /// Le serveur propose-t-il l'oubli par e-mail ? Connu après [status].
+  bool emailResetOffered = false;
 
   static final _aes = AesGcm.with256bits();
   static final _hkdf = Hkdf(hmac: Hmac.sha256(), outputLength: 32);
@@ -183,10 +212,10 @@ class KalixCloudService {
       j = jsonDecode(res.body) as Map<String, dynamic>;
     } catch (_) {
       throw CloudException(res.statusCode == 404 ? 'NOT_INSTALLED' : 'BAD_RESPONSE',
-          res.statusCode == 404 ? 'Comptes non installés sur ce serveur.' : 'Réponse inattendue du serveur (${res.statusCode}).');
+          res.statusCode == 404 ? 'Les comptes KALIX ne sont pas encore disponibles.' : 'Réponse inattendue du serveur (${res.statusCode}).');
     }
     if (res.statusCode == 409 && j['error'] == 'conflit') throw CloudConflict((j['version'] as num?)?.toInt() ?? 0);
-    if (res.statusCode == 404) throw const CloudException('NOT_INSTALLED', 'Comptes non installés sur ce serveur.');
+    if (res.statusCode == 404) throw const CloudException('NOT_INSTALLED', 'Les comptes KALIX ne sont pas encore disponibles.');
     if (res.statusCode >= 400) throw CloudException(j['error']?.toString() ?? 'ERROR', _explain(res.statusCode, j['error']?.toString()));
     return j;
   }
@@ -195,11 +224,19 @@ class KalixCloudService {
     switch (code) {
       case 'identifiants_invalides': return 'E-mail ou mot de passe (ou clé de secours) incorrect.';
       case 'trop_de_tentatives': return 'Trop de tentatives. Réessaie dans 15 minutes.';
+      case 'age_requis': return 'Il faut avoir 16 ans ou plus.';
       case 'compte_existant': return 'Un compte existe déjà avec cet e-mail.';
       case 'compte_indisponible': return 'Le service de comptes n’est pas activé sur ce serveur.';
       case 'email_invalide': return 'Adresse e-mail invalide.';
       case 'trop_gros': return 'Données trop volumineuses (limite ≈ 1,5 Mo chiffrés).';
       case 'non_connecte': return 'Session expirée : reconnecte-toi.';
+      case 'mail_indisponible': return 'L’envoi d’e-mails n’est pas activé sur ce serveur.';
+      case 'mail_echec': return 'L’e-mail n’est pas parti. Réessaie plus tard.';
+      case 'code_invalide': return 'Code incorrect.';
+      case 'code_expire': return 'Code expiré : demande-en un nouveau.';
+      case 'interdit': return 'Réservé au compte créateur.';
+      case 'reinit_indisponible': return 'La réinitialisation par e-mail n’est pas activée sur ce serveur.';
+      case 'adresse_non_verifiee': return 'Vérifie d’abord ton adresse e-mail.';
     }
     return 'Erreur du serveur ($status${code == null ? '' : ' : $code'}).';
   }
@@ -214,6 +251,7 @@ class KalixCloudService {
       if (res.statusCode != 200 || j is! Map || j['comptes'] != true) return CloudStatus.notInstalled;
       if (j['base'] != true) return CloudStatus.noDatabase;
       if (j['tables'] != true) return CloudStatus.noTables;
+      emailResetOffered = j['reinit'] == true;
       return CloudStatus.ready;
     } on FormatException {
       return CloudStatus.notInstalled; // page HTML (404 d'un hébergement statique) : pas d'API
@@ -236,6 +274,8 @@ class KalixCloudService {
       'email': email.trim(), 'salt': base64.encode(salt), 'iter': iterations, 'authKey': authKey,
       'wrappedKey': await seal(encKey, dataBytes), 'recoveryAuth': recAuth,
       'wrappedKeyRecovery': await seal(recEnc, dataBytes), 'label': _label(),
+      // L'écran de création exige la case « 16 ans ou plus ».
+      'age16': true,
     });
     session = CloudSession(email.trim().toLowerCase(), r['token'] as String, r['sessionId'] as String, dataKey);
     return formatRecoveryKey(recovery);
@@ -281,6 +321,86 @@ class KalixCloudService {
     await _call('DELETE', '/api/account', body: {'authKey': authKey}, authed: true);
     session = null;
   }
+
+  Future<CloudProfile> me() async {
+    final j = await _call('GET', '/api/me', authed: true);
+    return CloudProfile(
+      verified: j['verified'] == 1,
+      admin: j['role'] == 'admin',
+      premium: j['premium'] == 1,
+      mail: j['mail'] == true,
+      escrowAvailable: j['escrowAvailable'] == true,
+      escrow: j['escrow'] == true,
+    );
+  }
+
+  /// Confie au serveur une copie protégée de la clé de données. C'est un
+  /// affaiblissement choisi : qui contrôle la boîte mail peut alors entrer.
+  Future<void> setEmailReset(bool enabled) async {
+    final s = session;
+    if (s == null) throw const CloudException('NOT_LOGGED_IN', 'Non connecté.');
+    if (!enabled) {
+      await _call('DELETE', '/api/escrow', body: {}, authed: true);
+      return;
+    }
+    await _call('PUT', '/api/escrow',
+        body: {'dataKey': base64.encode(await s.dataKey.extractBytes())},
+        authed: true);
+  }
+
+  Future<void> requestEmailReset(String email) => _call(
+      'POST', '/api/reset/start',
+      body: {'email': email.trim().toLowerCase()});
+
+  Future<void> finishEmailReset(
+      String email, String code, String newPassword) async {
+    if (newPassword.length < 10) {
+      throw const CloudException(
+          'WEAK', 'Mot de passe trop court (10 caractères minimum).');
+    }
+    final e = email.trim().toLowerCase();
+    final opened = await _call('POST', '/api/reset/open',
+        body: {'email': e, 'code': code.trim()});
+    final dataBytes = base64.decode(opened['dataKey'] as String);
+    final salt = randomBytes(16);
+    final (newAuth, newEnc) =
+        await deriveFromPassword(newPassword, salt, iterations);
+    await _call('POST', '/api/reset/finish', body: {
+      'email': e,
+      'code': code.trim(),
+      'newAuthKey': newAuth,
+      'newWrappedKey': await seal(newEnc, dataBytes),
+      'newSalt': base64.encode(salt),
+      'newIter': iterations,
+    });
+  }
+
+  Future<void> sendVerificationCode() =>
+      _call('POST', '/api/email/send-code', body: {}, authed: true);
+
+  Future<void> verifyEmail(String code) =>
+      _call('POST', '/api/email/verify', body: {'code': code.trim()}, authed: true);
+
+  /// Avis anonyme : ni session ni adresse, seulement l'étiquette et le texte.
+  Future<void> sendFeedback(String tag, String text) =>
+      _call('POST', '/api/feedback', body: {'tag': tag, 'text': text.trim()});
+
+  Future<Map<String, int>> adminStats() async {
+    final j = await _call('GET', '/api/admin/stats', authed: true);
+    return {for (final e in j.entries) e.key: (e.value as num).toInt()};
+  }
+
+  Future<List<CloudFeedback>> adminFeedback() async {
+    final j = await _call('GET', '/api/admin/feedback', authed: true);
+    return [
+      for (final x in (j['items'] as List).cast<Map<String, dynamic>>())
+        CloudFeedback(x['tag'] as String, x['text'] as String, (x['count'] as num).toInt())
+    ];
+  }
+
+  Future<void> setPremium(String email, bool premium) => _call(
+      'PUT', '/api/admin/premium',
+      body: {'email': email.trim(), 'premium': premium}, authed: true);
 
   Future<List<CloudDevice>> devices() async {
     final j = await _call('GET', '/api/sessions', authed: true);

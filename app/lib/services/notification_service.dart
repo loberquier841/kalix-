@@ -1,3 +1,7 @@
+import 'transaction_rule_service.dart';
+import '../models/recurring_transaction.dart';
+import 'budget_insights.dart';
+import '../models/banking/bank_connection.dart';
 import '../models/money.dart';
 import '../models/period_budget.dart';
 import '../models/transaction.dart';
@@ -7,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_scope.dart';
 import 'crypto_service.dart';
+import 'system_bridge.dart';
 
 enum NotificationSeverity {
   info,
@@ -29,11 +34,30 @@ enum NotificationSeverity {
 enum NotificationKind {
   budgets('Budgets dépassés ou presque'),
   balance('Solde négatif du mois'),
-  goals('Objectifs d’épargne');
+  goals('Objectifs d’épargne'),
+  reminders('Prélèvements à venir'),
+  unusual('Montants inhabituels'),
+  bank('Connexion bancaire'),
+  security('Appareils et sécurité');
 
   const NotificationKind(this.label);
 
   final String label;
+}
+
+/// Trois réglages prêts à l'emploi : quel niveau d'alerte laisser passer.
+enum AlertProfile {
+  calm('Calme', 'Seulement l’urgent', NotificationSeverity.critical),
+  normal('Normal', 'Urgent et vigilance', NotificationSeverity.warning),
+  all('Tout voir', 'Y compris les informations', NotificationSeverity.info);
+
+  const AlertProfile(this.label, this.detail, this.minimum);
+
+  final String label;
+  final String detail;
+  final NotificationSeverity minimum;
+
+  bool shows(NotificationSeverity s) => s.index >= minimum.index;
 }
 
 /// Alerte produite par les règles de gestion.
@@ -114,6 +138,20 @@ class NotificationService {
     final prefs = await _prefs();
     await prefs.setStringList(
         _mutedKey(userId), muted.map((k) => k.name).toList());
+  }
+
+  static String _profileKey(String userId) => '${_baseKey}_profile_$userId';
+
+  static Future<AlertProfile> profile({String? userId}) async {
+    userId ??= AppScope.activeUserId;
+    final name = (await _prefs()).getString(_profileKey(userId));
+    return AlertProfile.values
+        .firstWhere((p) => p.name == name, orElse: () => AlertProfile.all);
+  }
+
+  static Future<void> setProfile(AlertProfile profile, {String? userId}) async {
+    userId ??= AppScope.activeUserId;
+    await (await _prefs()).setString(_profileKey(userId), profile.name);
   }
 
   static String _dismissedKey(String userId) =>
@@ -226,6 +264,7 @@ class NotificationService {
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
     await _save(merged.take(_maxStored).toList(), userId: userId);
+    await SystemBridge.notify(fresh.map((n) => n.title));
   }
 
   /// Vide la liste des notifications.
@@ -329,17 +368,24 @@ class NotificationRules {
       final ratio = spent / budget.amountCents;
       if (ratio < 0.9) continue;
       final weekly = budget.period == BudgetPeriod.weekly;
+      final range = budget.customRange;
       final monday = DateTime(now.year, now.month, now.day - now.weekday + 1);
-      final key = weekly
-          ? 'semaine_${monday.year}-${monday.month}-${monday.day}'
-          : 'annee_${now.year}';
-      final span = weekly ? 'de la semaine' : 'de l’année';
+      final key = range != null
+          ? 'periode'
+          : weekly
+              ? 'semaine_${monday.year}-${monday.month}-${monday.day}'
+              : 'annee_${now.year}';
+      final span = range != null
+          ? 'de la période'
+          : weekly
+              ? 'de la semaine'
+              : 'de l’année';
       final over = ratio >= 1;
       notifications.add(BudgetNotification(
         id: 'plafond_${over ? 'depasse' : 'proche'}_${budget.category}_$key',
         title: over
-            ? 'Plafond $span atteint : ${budget.category}'
-            : 'Plafond $span bientôt atteint : ${budget.category}',
+            ? 'Plafond $span atteint : ${budget.title}'
+            : 'Plafond $span bientôt atteint : ${budget.title}',
         message: 'Tu as dépensé ${NotificationService.money(spent / 100)} '
             'pour un plafond de '
             '${NotificationService.money(budget.amountCents / 100)}.',
@@ -375,6 +421,280 @@ class NotificationRules {
         createdAt: now,
         pageIndex: NotificationService.pageAssistant,
       ),
+    ];
+  }
+
+  /// Dépense des deux derniers jours bien au-dessus des habitudes de sa
+  /// catégorie (au moins cinq dépenses antérieures pour comparer).
+  static List<BudgetNotification> checkUnusualAmounts({
+    required List<Transaction> transactions,
+    required DateTime now,
+    double factor = 3,
+  }) {
+    final since = now.subtract(const Duration(days: 2));
+    final result = <BudgetNotification>[];
+    final expenses = [
+      for (final t in transactions)
+        if (!t.isDeleted && t.type == TransactionType.expense) t
+    ];
+    for (final t in expenses) {
+      if (t.date.isBefore(since) || t.date.isAfter(now)) continue;
+      final usual = [
+        for (final o in expenses)
+          if (o.id != t.id &&
+              o.category == t.category &&
+              o.date.isBefore(since))
+            o.amountCents.abs()
+      ]..sort();
+      if (usual.length < 5) continue;
+      final median = usual[usual.length ~/ 2];
+      if (t.amountCents.abs() < median * factor) continue;
+      result.add(BudgetNotification(
+        id: 'inhabituel_${t.id}',
+        title: 'Montant inhabituel : ${t.category}',
+        message: '${NotificationService.money(t.amountCents.abs() / 100)} '
+            'alors que tu y dépenses souvent autour de '
+            '${NotificationService.money(median / 100)}. Est-ce bien toi ?',
+        severity: NotificationSeverity.warning,
+        createdAt: now,
+        pageIndex: NotificationService.pageNotifications,
+      ));
+    }
+    return result;
+  }
+
+  /// Prévient avant le dépassement, au rythme actuel.
+  static List<BudgetNotification> checkForecast({
+    required Map<String, double> spentByCategory,
+    required Map<String, double> budgetByCategory,
+    required DateTime now,
+  }) {
+    return [
+      for (final e in budgetByCategory.entries)
+        if (daysBeforeOverrun(spentByCategory[e.key] ?? 0, e.value, now)
+            case final days?)
+          BudgetNotification(
+            id: 'prevision_${e.key}_${now.year}-${now.month}',
+            title: 'Au rythme actuel : ${e.key}',
+            message: 'Tu dépasserais ce budget dans $days jour(s).',
+            severity: NotificationSeverity.warning,
+            createdAt: now,
+            pageIndex: NotificationService.pageBudget,
+          ),
+    ];
+  }
+
+  /// Propose de mettre le reste de côté dans les trois derniers jours du
+  /// mois. Rien n'est déplacé automatiquement.
+  static List<BudgetNotification> checkSurplus({
+    required double globalBudget,
+    required double expenses,
+    required DateTime now,
+  }) {
+    final last = DateTime(now.year, now.month + 1, 0).day;
+    final left = globalBudget - expenses;
+    if (globalBudget <= 0 || left < 1 || now.day < last - 2) return const [];
+    return [
+      BudgetNotification(
+        id: 'reste_${now.year}-${now.month}',
+        title: 'Il te reste ${NotificationService.money(left)}',
+        message: 'Tu peux les mettre de côté : fais un transfert vers ton '
+            'épargne si tu le souhaites.',
+        severity: NotificationSeverity.info,
+        createdAt: now,
+        pageIndex: NotificationService.pageBudget,
+      ),
+    ];
+  }
+
+  /// Prélèvements et dépenses récurrentes attendus dans les trois jours.
+  static List<BudgetNotification> checkUpcoming({
+    required List<RecurringTransaction> rules,
+    required DateTime now,
+  }) {
+    final today = DateTime(now.year, now.month, now.day);
+    final out = <BudgetNotification>[];
+    for (final r in rules) {
+      if (!r.isActive || r.isDeleted || r.type != TransactionType.expense) {
+        continue;
+      }
+      final next = r.nextGenerationDate.toLocal();
+      final due = DateTime(next.year, next.month, next.day);
+      final days = due.difference(today).inHours ~/ 24;
+      if (days < 0 || days > 3) continue;
+      final when = switch (days) {
+        0 => 'aujourd’hui',
+        1 => 'demain',
+        _ => 'dans $days jours',
+      };
+      out.add(BudgetNotification(
+        id: 'echeance_${r.id}_${due.toIso8601String().substring(0, 10)}',
+        title: 'À venir $when : ${r.name}',
+        message: '${NotificationService.money(r.amountCents.abs() / 100)} prévus.',
+        severity: NotificationSeverity.info,
+        createdAt: now,
+        pageIndex: NotificationService.pageTransactions,
+      ));
+    }
+    return out;
+  }
+
+  /// Abonnement qui augmente ou qui est prélevé deux fois : on compare le mois
+  /// en cours aux mois précédents, pour le même libellé.
+  static List<BudgetNotification> checkSubscriptions({
+    required List<Transaction> transactions,
+    required DateTime now,
+  }) {
+    final byMerchant = <String, List<Transaction>>{};
+    for (final t in transactions) {
+      if (t.type != TransactionType.expense || t.isDeleted) continue;
+      final key = TransactionRuleService.normalizeMerchant(t.description);
+      if (key.isEmpty) continue;
+      byMerchant.putIfAbsent(key, () => []).add(t);
+    }
+    final month = now.year * 12 + now.month;
+    int monthOf(Transaction t) => t.date.year * 12 + t.date.month;
+    final out = <BudgetNotification>[];
+    for (final entry in byMerchant.entries) {
+      final current =
+          entry.value.where((t) => monthOf(t) == month).toList();
+      // Un abonnement : exactement un prélèvement pour chacun des trois mois
+      // précédents, à montant stable.
+      final before = <int>[];
+      for (var m = month - 3; m < month; m++) {
+        final inMonth = entry.value.where((t) => monthOf(t) == m).toList();
+        if (inMonth.length == 1) before.add(inMonth.first.amountCents.abs());
+      }
+      if (current.isEmpty || before.length < 3) continue;
+      before.sort();
+      if (before.last - before.first > before.last * 0.05) continue;
+      final usual = before[1];
+      final latest = current.last.amountCents.abs();
+      final name = current.last.description;
+      final suffix = '${entry.key}_${now.year}-${now.month}';
+      if (current.length > 1) {
+        out.add(BudgetNotification(
+          id: 'abonnement_double_$suffix',
+          title: 'Prélevé ${current.length} fois ce mois-ci : $name',
+          message: 'D’habitude une seule fois par mois.',
+          severity: NotificationSeverity.warning,
+          createdAt: now,
+          pageIndex: NotificationService.pageTransactions,
+        ));
+      } else if (latest > usual * 1.05) {
+        out.add(BudgetNotification(
+          id: 'abonnement_hausse_$suffix',
+          title: 'Prélèvement en hausse : $name',
+          message: '${NotificationService.money(latest / 100)} au lieu de '
+              '${NotificationService.money(usual / 100)}.',
+          severity: NotificationSeverity.warning,
+          createdAt: now,
+          pageIndex: NotificationService.pageTransactions,
+        ));
+      }
+    }
+    return out;
+  }
+
+  /// Les prélèvements prévus sous sept jours dépassent l'argent disponible.
+  static BudgetNotification? checkLowBalance({
+    required int availableCents,
+    required List<RecurringTransaction> rules,
+    required DateTime now,
+  }) {
+    final today = DateTime(now.year, now.month, now.day);
+    final end = DateTime(now.year, now.month, now.day + 7);
+    var due = 0;
+    for (final r in rules) {
+      if (!r.isActive || r.isDeleted || r.type != TransactionType.expense) {
+        continue;
+      }
+      final next = r.nextGenerationDate.toLocal();
+      if (next.isBefore(today) || next.isAfter(end)) continue;
+      due += r.amountCents.abs();
+    }
+    if (due == 0 || due <= availableCents) return null;
+    return BudgetNotification(
+      id: 'solde_bas_${end.toIso8601String().substring(0, 10)}',
+      title: 'Solde trop bas pour les prochains prélèvements',
+      message: '${NotificationService.money(due / 100)} prévus sous 7 jours, '
+          '${NotificationService.money(availableCents / 100)} disponibles.',
+      severity: NotificationSeverity.warning,
+      createdAt: now,
+      pageIndex: NotificationService.pageTransactions,
+    );
+  }
+
+  /// Résumé des sept derniers jours complets, renouvelé chaque lundi.
+  static BudgetNotification? checkWeekly({
+    required List<Transaction> transactions,
+    required DateTime now,
+  }) {
+    final monday = DateTime(now.year, now.month, now.day - (now.weekday - 1));
+    int spent(DateTime from, DateTime to) => transactions
+        .where((t) =>
+            t.type == TransactionType.expense &&
+            !t.isDeleted &&
+            !t.date.isBefore(from) &&
+            t.date.isBefore(to))
+        .fold(0, (sum, t) => sum + t.amountCents.abs());
+    DateTime back(int days) =>
+        DateTime(monday.year, monday.month, monday.day - days);
+    final last = spent(back(7), monday);
+    if (last == 0) return null;
+    final earlier = spent(back(14), back(7));
+    return BudgetNotification(
+      id: 'semaine_${monday.year}-${monday.month}-${monday.day}',
+      title: 'Ta semaine : ${NotificationService.money(last / 100)} dépensés',
+      message: earlier == 0
+          ? 'Aucune dépense la semaine d’avant pour comparer.'
+          : 'Semaine d’avant : ${NotificationService.money(earlier / 100)}.',
+      severity: NotificationSeverity.info,
+      createdAt: now,
+      pageIndex: NotificationService.pageTransactions,
+    );
+  }
+
+  /// Accords bancaires qui arrivent à échéance.
+  static List<BudgetNotification> checkBankConsents({
+    required List<BankConnection> connections,
+    required DateTime now,
+  }) {
+    return [
+      for (final c in connections)
+        if (c.isConnected && c.renewalDueAt(now))
+          BudgetNotification(
+            id: 'accord_banque_${c.id}_${c.consentRenewalDate!.toIso8601String().substring(0, 10)}',
+            title: 'Accord bancaire à renouveler',
+            message: 'Ta banque va redemander ton accord : reconnecte-la '
+                'depuis la page Banque.',
+            severity: NotificationSeverity.warning,
+            createdAt: now,
+            pageIndex: NotificationService.pageNotifications,
+          ),
+    ];
+  }
+
+  /// Comptes à découvert au-delà de ce qui est autorisé (une alerte par mois).
+  static List<BudgetNotification> checkOverdrafts({
+    required List<({String id, String name, int balanceCents, int overdraftCents})>
+        accounts,
+    required DateTime now,
+  }) {
+    return [
+      for (final a in accounts)
+        if (a.balanceCents < -a.overdraftCents)
+          BudgetNotification(
+            id: 'decouvert_${a.id}_${now.year}-${now.month}',
+            title: 'Découvert dépassé : ${a.name}',
+            message: 'Solde de '
+                '${NotificationService.money(a.balanceCents / 100)} pour un '
+                'découvert autorisé de '
+                '${NotificationService.money(a.overdraftCents / 100)}.',
+            severity: NotificationSeverity.critical,
+            createdAt: now,
+            pageIndex: NotificationService.pageAssistant,
+          ),
     ];
   }
 

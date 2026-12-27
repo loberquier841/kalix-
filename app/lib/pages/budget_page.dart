@@ -1,3 +1,5 @@
+import '../services/budget_insights.dart';
+import '../services/category_learning.dart';
 import '../models/money.dart';
 import 'package:kalix/services/privacy_service.dart';
 import 'package:flutter/material.dart';
@@ -70,9 +72,13 @@ class _BudgetPageState extends State<BudgetPage> {
           category, userId: AppScope.activeUserId);
     }
 
+    final parents = parentNames(await DatabaseService.instance
+        .getCategories(userId: AppScope.activeUserId));
+
     if (!mounted) return;
 
     setState(() {
+      _parents = parents;
       _categories = categories;
       _transactions = transactions;
       _globalBudget = globalBudget;
@@ -97,9 +103,14 @@ class _BudgetPageState extends State<BudgetPage> {
     );
   }
 
+  /// Sous-catégorie vers catégorie parente : la dépense compte dans les deux.
+  Map<String, String> _parents = const {};
+
   double _categorySpent(String category) {
     return _monthExpenses
-        .where((transaction) => transaction.category == category)
+        .where((transaction) =>
+            transaction.category == category ||
+            _parents[transaction.category] == category)
         .fold(0, (sum, transaction) => sum + transaction.amount);
   }
 
@@ -359,6 +370,17 @@ class _BudgetPageState extends State<BudgetPage> {
         child: ListView(
           padding: const EdgeInsets.all(TenaSpacing.lg),
           children: [
+            // La situation en une phrase.
+            if (budgetSentence({
+              for (final c in _categories) c: _categorySpent(c)
+            }, _categoryBudgets)
+                case final sentence?) ...[
+              TenaCard(
+                child: Text(PrivacyService.mask(sentence),
+                    style: const TextStyle(fontWeight: FontWeight.w600)),
+              ),
+              const SizedBox(height: TenaSpacing.md),
+            ],
             // En-tête repliable sur téléphone : le titre et le bouton côte à
             // côte débordaient sous 420 px de large.
             LayoutBuilder(

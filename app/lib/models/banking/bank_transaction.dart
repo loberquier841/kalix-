@@ -50,7 +50,8 @@ enum BankTransactionType {
 enum BankTransactionStatus {
   pending('En attente'),
   cleared('Pointée'),
-  reconciled('Rapprochée');
+  reconciled('Rapprochée'),
+  cancelled('Annulée');
 
   const BankTransactionStatus(this.label);
   final String label;

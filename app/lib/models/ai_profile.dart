@@ -17,14 +17,14 @@ class AiProfile {
   });
 
   factory AiProfile.defaultProfile() => const AiProfile(
-        name: 'TENΛ',
+        name: 'KALIX',
         language: 'fr',
         style: 'concise',
         memoryEnabled: true,
       );
 
   factory AiProfile.fromJson(Map<String, dynamic> json) => AiProfile(
-        name: json['name'] as String? ?? 'TENΛ',
+        name: json['name'] as String? ?? 'KALIX',
         language: json['language'] as String? ?? 'fr',
         style: json['style'] as String? ?? 'concise',
         memoryEnabled: json['memoryEnabled'] as bool? ?? true,

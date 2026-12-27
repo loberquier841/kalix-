@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KALIX : pourquoi c'est sûr</title>
+<style>
+body{font:16px/1.6 -apple-system,system-ui,sans-serif;max-width:38rem;margin:2rem auto;padding:0 1rem;color:#1d1d1f;background:#f5f5f7}
+h1{font-size:1.7rem}h2{font-size:1.15rem;margin-top:2rem}code{font-size:.85em;word-break:break-all}
+</style>
+</head>
+<body>
+<h1>Pourquoi c'est sûr, et jusqu'où</h1>
+<h2>Tes données</h2>
+<p>Elles sont chiffrées sur ton appareil. KALIX fonctionne sans compte et sans connexion.</p>
+<p>Si tu crées un compte pour garder une sauvegarde en ligne, elle est chiffrée avant de partir. Le serveur garde ton adresse e-mail et un bloc qu'il ne peut pas lire avec ce qu'il possède, tant que tu n'actives pas l'oubli du mot de passe par e-mail.</p>
+<h2>Ce que cela ne protège pas</h2>
+<ul>
+<li>Un appareil déjà infecté ou déverrouillé par quelqu'un d'autre.</li>
+<li>Un mot de passe deviné : choisis-en un long.</li>
+<li>La perte à la fois du mot de passe et de la clé de secours : personne ne pourra ouvrir la sauvegarde.</li>
+<li>La version web dépend du site qui la sert, comme tout site.</li>
+</ul>
+<h2>Vérifier un fichier téléchargé</h2>
+<p>Chaque version est publiée avec son empreinte SHA-256 dans <code>SHA256SUMS.txt</code>. Sur Mac : <code>shasum -a 256 fichier</code>. Sur Linux : <code>sha256sum fichier</code>. Sur Windows : <code>certutil -hashfile fichier SHA256</code>. Les deux suites doivent être identiques.</p>
+<h2>Installer sur Android sans magasin</h2>
+<ol>
+<li>Ouvre le fichier <code>.apk</code> téléchargé.</li>
+<li>Quand Android le demande, autorise cette source, puis touche Installer.</li>
+</ol>
+<h2>Code source</h2>
+<p><a href="https://github.com/loberquier841/kalix-">github.com/loberquier841/kalix-</a></p>
+</body>
+</html>

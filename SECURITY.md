@@ -86,6 +86,28 @@ Constats issus de la lecture du code le 2026-12-06 (commit `8b39e8d`).
   - Point 5 — parcours « vrai client » de bout en bout avec banque en bac à sable : dépend du Jour 3 (connexion Bridge). Le questionnaire, les transactions, budgets et rapports sont déjà couverts par les tests ; la partie banque est à rejouer au Jour 3.
   - Point 6 — mêmes attaques (réinitialisation sur compte tiers, hameçonnage) à tester côté **site vitrine** : à reprendre au Jour 6/10 ; rien de spécifique à corriger côté app aujourd'hui.
 
+## Attaques rejouées (2026-12-27)
+| Attaque | Résultat |
+|---|---|
+| Force brute du code PIN | Attente 5 s, 15 s, 60 s, puis 5 min après 10 échecs et 1 h après 15, conservée après redémarrage (`security_attack_test.dart`). Limite : avancer l'horloge de l'appareil raccourcit l'attente. |
+| Secrets dans les journaux | Aucun affichage de PIN, mot de passe, jeton ou clé trouvé dans `app/lib` (recherche dans le code, pas une preuve sur appareil). |
+| Fichiers importés abîmés ou piégés | 300 fichiers aléatoires et 100 faux classeurs : refus propre (`hostile_import_test.dart`). |
+| Formules cachées dans un export CSV | Neutralisées par une apostrophe, retirée à l'import. |
+| Requêtes absurdes, injection SQL, jeton démesuré, essais répétés sur le serveur | Refusés (`deploy/web-worker/test/api.test.mjs`). |
+| Deviner un code e-mail | 6 chiffres, 10 minutes, 5 essais, 5 envois par heure. |
+| Bloc chiffré d'un autre compte | Accessible seulement avec la session du compte (aucun identifiant dans l'adresse). |
+| Réseau local (transfert et synchro) | HTTP, mais contenu chiffré AES-256-GCM ; pas de confidentialité persistante (DEC-045). |
+
+Non testé : interception sur Wi-Fi public des appels Bridge (identifiants absents), stockage réel du navigateur, appareils physiques.
+
+## E-mails et adresses
+- Trois motifs seulement : vérification, mot de passe (changement ou code demandé), plus aucun appareil connecté. Jamais de pièce jointe.
+- Avec le secret `DATA_KEY`, les adresses sont rangées à part et chiffrées ; la base seule ne les donne pas.
+- L'oubli du mot de passe par e-mail est éteint sans `ESCROW_KEY` (DEC-044). Activé, il faut le savoir : le serveur et ses secrets, ou la boîte mail, permettent alors d'ouvrir le compte qui l'a choisi.
+
+## Âge minimum
+KALIX est réservé aux 16 ans et plus : question à la première ouverture, case à cocher à la création du compte, refus par le serveur sans cette confirmation. C'est une déclaration de la personne ; rien ne vérifie son âge réel.
+
 ## Règles
 - Ne jamais réactiver le repli `PreferencesKeyStore` sans décision écrite.
 - Toute modification du format de chiffrement passe par une migration testée (lecture de l'ancien format).

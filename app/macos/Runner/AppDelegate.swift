@@ -289,35 +289,35 @@ class AppDelegate: FlutterAppDelegate {
       action: #selector(navigateToModule(_:)),
       keyEquivalent: ""
     )
-    accountItem.tag = 16
+    accountItem.tag = 14
     goMenu.addItem(accountItem)
     let backupsItem = NSMenuItem(
       title: "Sauvegardes",
       action: #selector(navigateToModule(_:)),
       keyEquivalent: ""
     )
-    backupsItem.tag = 17
+    backupsItem.tag = 15
     goMenu.addItem(backupsItem)
     let settingsItem = NSMenuItem(
       title: "Paramètres",
       action: #selector(navigateToModule(_:)),
       keyEquivalent: ""
     )
-    settingsItem.tag = 18
+    settingsItem.tag = 16
     goMenu.addItem(settingsItem)
     let profileItem = NSMenuItem(
       title: "Mon profil",
       action: #selector(navigateToModule(_:)),
       keyEquivalent: ""
     )
-    profileItem.tag = 20
+    profileItem.tag = 18
     goMenu.addItem(profileItem)
     let securityItem = NSMenuItem(
       title: "Sécurité",
       action: #selector(navigateToModule(_:)),
       keyEquivalent: ""
     )
-    securityItem.tag = 21
+    securityItem.tag = 19
     goMenu.addItem(securityItem)
 
     goMenuItem.submenu = goMenu
@@ -478,14 +478,6 @@ class AppDelegate: FlutterAppDelegate {
 
     let menu = NSMenu()
 
-    // Solde rapide (mis à jour dynamiquement)
-    let balanceItem = NSMenuItem(title: "Solde: —", action: nil, keyEquivalent: "")
-    balanceItem.isEnabled = false
-    balanceItem.tag = 999 // Tag pour mise à jour
-    menu.addItem(balanceItem)
-
-    menu.addItem(NSMenuItem.separator())
-
     let newTransactionItem = NSMenuItem(
       title: "Nouvelle transaction",
       action: #selector(newTransaction),
@@ -534,7 +526,7 @@ class AppDelegate: FlutterAppDelegate {
   // MARK: - Actions du menu
 
   @objc private func showPreferences() {
-    flutterChannel?.invokeMethod("navigate", arguments: ["index": 17]) // Paramètres
+    flutterChannel?.invokeMethod("navigate", arguments: ["index": 16]) // Paramètres
   }
 
   @objc private func newTransaction() {
@@ -558,7 +550,7 @@ class AppDelegate: FlutterAppDelegate {
   }
 
   @objc private func showBackups() {
-    flutterChannel?.invokeMethod("navigate", arguments: ["index": 16]) // Sauvegardes
+    flutterChannel?.invokeMethod("navigate", arguments: ["index": 15]) // Sauvegardes
   }
 
   @objc private func showRestore() {
@@ -615,13 +607,6 @@ class AppDelegate: FlutterAppDelegate {
   }
 
   // MARK: - Public API pour Flutter
-
-  func updateStatusItemBalance(_ balance: String) {
-    guard let statusItem = statusItem,
-          let menu = statusItem.menu,
-          let balanceItem = menu.item(withTag: 999) else { return }
-    balanceItem.title = "Solde: \(balance)"
-  }
 
   func setShowInMenuBar(_ show: Bool) {
     let defaults = UserDefaults.standard

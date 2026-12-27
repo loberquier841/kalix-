@@ -1161,7 +1161,7 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
               LogicalKeySet(LogicalKeyboardKey.meta, LogicalKeyboardKey.digit9):
                   _NavigateIntent(8),
               LogicalKeySet(LogicalKeyboardKey.meta, LogicalKeyboardKey.digit0):
-                  _NavigateIntent(9),
+                  _NavigateIntent(10),
             },
             actions: <Type, Action<Intent>>{
               _NewTransactionIntent: CallbackAction<_NewTransactionIntent>(
@@ -1311,7 +1311,7 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
                 LogicalKeyboardKey.control,
                 LogicalKeyboardKey.digit0,
               ): _NavigateIntent(
-                9,
+                10,
               ),
               // Recherche globale style VS Code / Spotlight
               LogicalKeySet(
@@ -1555,7 +1555,7 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
         ),
         (
           label: 'Mon profil',
-          pageIndex: 19,
+          pageIndex: 18,
           icon: Icons.person_outline_rounded,
         ),
       ],

@@ -124,6 +124,31 @@ class AppearanceService extends ChangeNotifier {
   }
 
   int? _accent;
+  int? _accent2;
+  String _chart = 'pie';
+  static const _kAccent2 = 'tena_appearance_accent2';
+  static const _kChart = 'tena_appearance_chart';
+
+  /// Seconde couleur, facultative (notes et courbes).
+  int? get accent2 => _accent2;
+
+  /// 'pie' ou 'bars' : forme des répartitions dans les statistiques.
+  String get chart => _chart;
+
+  Future<void> setAccent2(int? value) async {
+    _accent2 = value;
+    _publish();
+    notifyListeners();
+    final p = await SharedPreferences.getInstance();
+    value == null ? await p.remove(_kAccent2) : await p.setInt(_kAccent2, value);
+  }
+
+  Future<void> setChart(String value) async {
+    _chart = value;
+    notifyListeners();
+    final p = await SharedPreferences.getInstance();
+    await p.setString(_kChart, value);
+  }
   bool _simple = false;
   bool _sundayFirst = false;
 
@@ -159,6 +184,8 @@ class AppearanceService extends ChangeNotifier {
     _dateFormat = p.getString(_kDateFormat) ?? 'fr';
     _currency = p.getString(_kCurrency) ?? 'EUR';
     _accent = p.getInt(_kAccent);
+    _accent2 = p.getInt(_kAccent2);
+    _chart = p.getString(_kChart) == 'bars' ? 'bars' : 'pie';
     _simple = p.getBool(_kSimple) ?? false;
     _homeOrder = p.getStringList(_kBlocks) ?? const [];
     _hidden = (p.getStringList(_kHidden) ?? const []).toSet();
@@ -171,6 +198,7 @@ class AppearanceService extends ChangeNotifier {
   /// Recopie les choix lus par le code qui n'a pas accès au service.
   void _publish() {
     TenaColors.accent = _accent == null ? null : Color(_accent!);
+    TenaColors.accent2 = _accent2 == null ? null : Color(_accent2!);
     Money.symbol = switch (_currency) {
       'USD' => r'$',
       'GBP' => '£',

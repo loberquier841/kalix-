@@ -51,7 +51,7 @@ void main() {
     final admin = client();
     expect(await admin.status(), CloudStatus.ready);
     final recovery =
-        await admin.register('claude@kalix.test', 'mot de passe essai 1');
+        await admin.register('claude@kalix.test', 'Mot de passe essai 1');
     expect((await admin.me()).admin, isFalse);
     await admin.sendVerificationCode();
     await Future<void>.delayed(const Duration(milliseconds: 200));
@@ -67,15 +67,15 @@ void main() {
 
     expect(await admin.push('{"essai":true}', 0), 1);
     final other = client();
-    await other.login('claude@kalix.test', 'mot de passe essai 1');
+    await other.login('claude@kalix.test', 'Mot de passe essai 1');
     expect((await other.pull()).$2, '{"essai":true}');
     expect((await admin.devices()).length, 2);
     await expectLater(other.push('{}', 0), throwsA(isA<CloudConflict>()));
 
     await client().recover(
-        'claude@kalix.test', recovery, 'un autre mot de passe 2');
+        'claude@kalix.test', recovery, 'Un autre mot de passe 2');
     final again = client();
-    await again.login('claude@kalix.test', 'un autre mot de passe 2');
+    await again.login('claude@kalix.test', 'Un autre mot de passe 2');
     expect((await again.pull()).$2, '{"essai":true}');
 
     // Oubli par e-mail : refusé tant qu'il n'est pas activé, puis fonctionnel.
@@ -90,13 +90,13 @@ void main() {
     final resetCode =
         RegExp(r'code : (\d{6})').firstMatch(mails.last)!.group(1)!;
     await client().finishEmailReset(
-        'claude@kalix.test', resetCode, 'troisieme mot de passe 3');
-    await again.login('claude@kalix.test', 'troisieme mot de passe 3');
+        'claude@kalix.test', resetCode, 'Troisieme mot de passe 3');
+    await again.login('claude@kalix.test', 'Troisieme mot de passe 3');
     expect((await again.pull()).$2, '{"essai":true}');
 
-    await again.deleteAccount('troisieme mot de passe 3');
+    await again.deleteAccount('Troisieme mot de passe 3');
     await expectLater(
-        client().login('claude@kalix.test', 'troisieme mot de passe 3'),
+        client().login('claude@kalix.test', 'Troisieme mot de passe 3'),
         throwsA(isA<CloudException>()));
   }, timeout: const Timeout(Duration(minutes: 3)));
 }

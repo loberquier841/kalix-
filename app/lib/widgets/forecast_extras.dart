@@ -1,6 +1,8 @@
 import 'score_curve.dart';
 import 'package:flutter/material.dart';
 
+import '../theme/tena_theme.dart';
+
 import '../models/finance_entry.dart';
 import '../models/money.dart';
 import '../models/recurring_transaction.dart';
@@ -208,7 +210,8 @@ class _ForecastExtrasState extends State<ForecastExtras> {
                   Text('${score.total} / 100',
                       style: const TextStyle(
                           fontSize: 32, fontWeight: FontWeight.bold)),
-                  LinearProgressIndicator(value: score.total / 100),
+                  LinearProgressIndicator(
+                      value: score.total / 100, color: TenaColors.accent2),
                   const SizedBox(height: 8),
                   for (final p in score.parts)
                     Text('${p.label} : ${p.points} sur ${p.max}'),

@@ -4,7 +4,10 @@ import '../services/appearance_service.dart';
 
 /// Pastilles de couleur, plus un réglage libre de la teinte.
 class AccentPicker extends StatelessWidget {
-  const AccentPicker({super.key, this.onChanged});
+  const AccentPicker({super.key, this.onChanged, this.second = false});
+
+  /// Choisit la seconde couleur au lieu de la principale.
+  final bool second;
 
   final VoidCallback? onChanged;
 
@@ -18,13 +21,18 @@ class AccentPicker extends StatelessWidget {
   };
 
   Future<void> _set(int value) async {
-    await AppearanceService.instance.setAccent(value);
+    final appearance = AppearanceService.instance;
+    second
+        ? await appearance.setAccent2(value)
+        : await appearance.setAccent(value);
     onChanged?.call();
   }
 
   @override
   Widget build(BuildContext context) {
-    final selected = AppearanceService.instance.accent ?? colors['Doré'];
+    final selected = second
+        ? AppearanceService.instance.accent2 ?? 0
+        : AppearanceService.instance.accent ?? colors['Doré'];
     Widget dot(String label, Gradient? gradient, Color? color, bool on,
             VoidCallback tap) =>
         Semantics(

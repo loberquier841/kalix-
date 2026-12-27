@@ -6,6 +6,7 @@ import '../models/money.dart';
 import '../models/transaction.dart';
 import '../services/app_scope.dart';
 import '../services/database_service.dart';
+import '../services/appearance_service.dart';
 import '../services/statistics_service.dart';
 import '../theme/tena_app_theme.dart';
 import '../theme/tena_theme.dart';
@@ -302,6 +303,9 @@ class _StatisticsPageState extends State<StatisticsPage> with SingleTickerProvid
             if (expenseEntries.isNotEmpty) ...[
               Text('Dépenses par catégorie', style: TenaLabels.titleLarge),
               const SizedBox(height: 12),
+              if (AppearanceService.instance.chart == 'bars')
+                _bars(expenseEntries, _totalExpenseCents)
+              else
               TenaCard(
                 padding: const EdgeInsets.all(16),
                 child: SizedBox(
@@ -339,6 +343,9 @@ class _StatisticsPageState extends State<StatisticsPage> with SingleTickerProvid
             if (incomeEntries.isNotEmpty) ...[
               Text('Revenus par catégorie', style: TenaLabels.titleLarge),
               const SizedBox(height: 12),
+              if (AppearanceService.instance.chart == 'bars')
+                _bars(incomeEntries, _totalIncomeCents)
+              else
               TenaCard(
                 padding: const EdgeInsets.all(16),
                 child: SizedBox(
@@ -520,6 +527,25 @@ class _StatisticsPageState extends State<StatisticsPage> with SingleTickerProvid
       ),
     );
   }
+
+  Widget _bars(List<MapEntry<String, int>> entries, int total) => TenaCard(
+        padding: const EdgeInsets.all(16),
+        child: Column(children: [
+          for (final e in entries)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Semantics(
+                label: '${e.key} : ${_money(e.value)}',
+                child: LinearProgressIndicator(
+                  value: StatisticsService.share(
+                      e.value.toDouble(), total.toDouble()),
+                  minHeight: 10,
+                  color: _categoryColor(e.key),
+                ),
+              ),
+            ),
+        ]),
+      );
 
   Widget _monthHeader() {
     return Row(

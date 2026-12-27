@@ -136,6 +136,14 @@ class OnboardingPage extends StatefulWidget {
   /// sur un ancien numéro les verront, et uniquement celles-là.
   static const int version = 3;
 
+  /// Modules proposés selon l'usage ; tout reste modifiable ensuite.
+  static Set<String> modulesFor(String usage) => {
+        for (final m in AppearanceService.optionalModules)
+          if (!(m == 'Pro' && usage != 'pro') &&
+              !(m == 'Famille' && usage != 'family'))
+            m
+      };
+
   /// Version déjà remplie par le profil ; 0 pour un compte nouveau.
   final int sinceVersion;
 
@@ -173,6 +181,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
   /// Modules cochés ; `null` tant que la personne n'a rien changé.
   Set<String>? _modules;
+  String? _usage;
   bool _biometric = false;
   bool _usePassword = false;
   bool _canBiometric = false;
@@ -278,6 +287,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
         _remoteAi = false;
       case 'modules':
         _modules = null;
+        _usage = null;
     }
     _next();
   }
@@ -333,6 +343,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
           ...?old?.answers,
           if (name.isNotEmpty) 'firstName': name,
           if (priorities != null) 'priorities': priorities.toList(),
+          if (_usage != null) 'householdMode': _usage!,
           'onboardingVersion': OnboardingPage.version,
         },
         dashboard: {
@@ -704,6 +715,18 @@ class _OnboardingPageState extends State<OnboardingPage> {
         'Garde seulement ce qui t’intéresse. L’accueil, les opérations et les '
             'réglages restent toujours là. Modifiable dans Préférences.',
         [
+          SegmentedButton<String>(
+            segments: const [
+              ButtonSegment(value: 'personal', label: Text('Pour moi')),
+              ButtonSegment(value: 'family', label: Text('En famille')),
+              ButtonSegment(value: 'pro', label: Text('Indépendant')),
+            ],
+            selected: {_usage ?? 'personal'},
+            onSelectionChanged: (v) => setState(() {
+              _usage = v.first;
+              _modules = OnboardingPage.modulesFor(v.first);
+            }),
+          ),
           for (final module in AppearanceService.optionalModules)
             SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,

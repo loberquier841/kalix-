@@ -1,5 +1,10 @@
 # Tests KALIX
 
+## 2026-12-27 — mise en ligne
+
+- En ligne : inscription, envoi, lecture depuis un second appareil et suppression d'un compte d'essai réussis ; base vide ensuite ; entêtes de sécurité présents.
+- `node deploy/web-worker/test/api.test.mjs` : 78 réussis.
+
 ## 2026-12-27 (16 h 15) — famille, banque automatique, crypto, automatisations
 
 - `flutter test -j 1` : 757 réussis, 2 ignorés (dont l'essai famille de bout en bout, qui demande le serveur d'essai ; lancé à part : réussi).

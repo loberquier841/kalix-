@@ -35,11 +35,11 @@ void main() {
     KalixCloudService svc() => KalixCloudService(baseUrl: url!, iterations: 200000);
     final a = svc(), b = svc();
     final email = 'essai${DateTime.now().millisecondsSinceEpoch}@exemple.fr';
-    final recovery = await a.register(email, 'premier-mot-de-passe');
+    final recovery = await a.register(email, 'Premier-mot-de-passe-1');
     expect(recovery.replaceAll('-', '').length, 52);
-    await expectLater(svc().register(email, 'premier-mot-de-passe'), throwsA(isA<CloudException>()));
+    await expectLater(svc().register(email, 'Premier-mot-de-passe-1'), throwsA(isA<CloudException>()));
     expect(await a.push('{"transactions":[1,2,3]}', 0), 1);
-    await b.login(email, 'premier-mot-de-passe');
+    await b.login(email, 'Premier-mot-de-passe-1');
     final (v, txt) = await b.pull();
     expect((v, txt), (1, '{"transactions":[1,2,3]}'));
     await expectLater(b.push('{"x":1}', 0), throwsA(isA<CloudConflict>()));

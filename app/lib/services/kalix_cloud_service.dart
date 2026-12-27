@@ -270,8 +270,20 @@ class KalixCloudService {
 
   // ───────── comptes ─────────
   /// Crée le compte et renvoie la clé de secours (à afficher une seule fois).
+  /// Règle du mot de passe d'un compte : 10 caractères, une majuscule, une
+  /// minuscule et un chiffre. La connexion ne la revérifie pas.
+  static void checkPassword(String p) {
+    if (p.length < 10 ||
+        !p.contains(RegExp(r'\p{Lu}', unicode: true)) ||
+        !p.contains(RegExp(r'\p{Ll}', unicode: true)) ||
+        !p.contains(RegExp(r'[0-9]'))) {
+      throw const CloudException('WEAK',
+          'Mot de passe : 10 caractères minimum, avec une majuscule, une minuscule et un chiffre.');
+    }
+  }
+
   Future<String> register(String email, String password) async {
-    if (password.length < 10) throw const CloudException('WEAK', 'Mot de passe trop court (10 caractères minimum).');
+    checkPassword(password);
     final salt = randomBytes(16);
     final (authKey, encKey) = await deriveFromPassword(password, salt, iterations);
     final dataKey = SecretKey(randomBytes(32));
@@ -307,7 +319,7 @@ class KalixCloudService {
 
   /// Mot de passe perdu : nouveau mot de passe via la clé de secours. Les autres appareils sont déconnectés.
   Future<void> recover(String email, String recoveryKeyText, String newPassword) async {
-    if (newPassword.length < 10) throw const CloudException('WEAK', 'Mot de passe trop court (10 caractères minimum).');
+    checkPassword(newPassword);
     final e = email.trim().toLowerCase();
     final recovery = parseRecoveryKey(recoveryKeyText);
     final (recAuth, recEnc) = await deriveFromRecovery(recovery);
@@ -362,10 +374,7 @@ class KalixCloudService {
 
   Future<void> finishEmailReset(
       String email, String code, String newPassword) async {
-    if (newPassword.length < 10) {
-      throw const CloudException(
-          'WEAK', 'Mot de passe trop court (10 caractères minimum).');
-    }
+    checkPassword(newPassword);
     final e = email.trim().toLowerCase();
     final opened = await _call('POST', '/api/reset/open',
         body: {'email': e, 'code': code.trim()});

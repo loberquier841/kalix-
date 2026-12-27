@@ -4,7 +4,7 @@ Au 27/12/2026. « Fait » veut dire codé et couvert par des essais automatiques
 ce n'est pas un essai sur un vrai téléphone.
 
 ## En attente d'une décision ou d'un accès de Loïs
-- Mettre les comptes en ligne (Cloudflare, envoi d'e-mails Resend) : sans cela l'app affiche « Comptes indisponibles ».
+- Comptes en ligne depuis le 27/12 ; envoi d'e-mails (Resend) non configuré.
 - Compte administrateur personnel.
 - Adresse de support et nom de l'éditeur (mentions légales).
 - Clé de signature Android ; iPhone pour tous (compte Apple payant) ; essai Windows.
@@ -49,7 +49,7 @@ Facture PDF contenant du texte : montant, date et émetteur lus, lien avec une o
 | Aide et contact | Fait, adresse à définir |
 | Paliers gratuits | E-mails : fait ; requêtes et stockage : à surveiller chez Cloudflare |
 | Remontée de plantages | Fait, désactivé par défaut (envoi anonyme au serveur) |
-| Statistiques d'usage | Absent (rien n'est collecté) |
+| Statistiques d'usage | Fait, désactivé par défaut |
 | Accessibilité | Accueil, transactions, budget, préférences |
 | Historique de l'IA | Replié : seuls les derniers messages sont affichés |
 | Migrations de base | Fait (essais existants) |

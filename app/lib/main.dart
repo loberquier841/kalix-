@@ -4,6 +4,7 @@ import 'pages/coins_page.dart';
 import 'app_info.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'services/update_check.dart';
+import 'services/usage_stats.dart';
 import 'services/cloud_session_store.dart';
 import 'services/banking/bank_auto_sync.dart';
 import 'dart:ui' show PlatformDispatcher;
@@ -800,6 +801,7 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
     } catch (_) {}
     unawaited(_syncBank());
     unawaited(_announceUpdate());
+    unawaited(UsageStats.sendIfAllowed());
     unawaited(ErrorLog.sendIfAllowed((text) =>
             CloudAccountPage.service.sendFeedback('bug', text))
         .catchError((_) {}));
@@ -1075,6 +1077,9 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
     if (index < 0 || index >= pages.length) return;
 
     if (index != 2) _globalSearchQuery = null;
+    if (index != selectedIndex) {
+      unawaited(UsageStats.screen(pages[index].title));
+    }
     setState(() => selectedIndex = index);
   }
 

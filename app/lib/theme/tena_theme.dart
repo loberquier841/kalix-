@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 class TenaColors {
   /// Couleur choisie dans les réglages ; `null` = doré d'origine.
   static Color? accent;
+  static Color? accent2;
 
   /// Vrai quand le thème clair est affiché : fonds et textes s'inversent.
   static bool light = false;

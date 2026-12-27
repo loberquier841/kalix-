@@ -4,13 +4,16 @@
   "name": "kalix-app",
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
+  "preview_urls": false,
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
+    // Sans cela Cloudflare sert les fichiers sans passer par le Worker, donc sans les entêtes de sécurité.
+    "run_worker_first": true,
     "not_found_handling": "none"
   },
   // Base des comptes : créée par DEPLOYER_KALIX_WEB.command (wrangler d1 create kalix-comptes), puis remplacer database_id ci-dessous.
-  "d1_databases": [ { "binding": "DB", "database_name": "kalix-comptes", "database_id": "A_REMPLACER", "migrations_dir": "migrations" } ],
+  "d1_databases": [ { "binding": "DB", "database_name": "kalix-comptes", "database_id": "4daddc05-eed1-4e9c-9d87-5589c1875ff9", "migrations_dir": "migrations" } ],
   // Entretien automatique chaque nuit (sessions et codes expirés).
   "triggers": { "crons": ["17 3 * * *"] },
   "observability": { "enabled": false }

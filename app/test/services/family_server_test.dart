@@ -42,7 +42,7 @@ void main() {
           KalixCloudService(baseUrl: server!, iterations: 200000);
       final email =
           '$name${DateTime.now().microsecondsSinceEpoch}@exemple.fr';
-      await cloud.register(email, 'motdepasse-essai-42');
+      await cloud.register(email, 'Motdepasse-essai-42');
       return FamilyService(cloud);
     }
 

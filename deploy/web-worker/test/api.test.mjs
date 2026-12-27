@@ -192,4 +192,14 @@ d1.close();
   await cleanup(cenv, Date.now() + 40 * 24 * 3600e3); assert.equal(await count(), 0); ok('entretien : les sessions expirées sont effacées, pas les autres');
   d4.close();
 }
+{
+  const d5 = await makeD1();
+  const uenv = { DB: d5.DB };
+  const send = (counts, ip) => handleApi(new Request('https://x.test/api/usage', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip }, body: JSON.stringify({ counts }) }), uenv);
+  assert.equal((await send({ 'ecran:Budget': 2, 'plateforme:web': 1 }, '2.2.2.2')).status, 201);
+  assert.equal((await send({ 'ecran:Budget': 3 }, '3.3.3.3')).status, 201);
+  assert.equal((await d5.query("select n from usage_counts where key='ecran:Budget'"))[0].n, 5); ok('usage : compteurs additionnés sans compte');
+  for (const bad of [{}, { 'solde:1200': 1 }, { 'ecran:Budget': -1 }, { 'ecran:a@b.fr': 1 }]) assert.equal((await send(bad, '4.4.4.4')).status, 400); ok('usage : clés ou nombres inattendus refusés');
+  d5.close();
+}
 console.log('\nTOUS LES ESSAIS RÉUSSIS :', n);

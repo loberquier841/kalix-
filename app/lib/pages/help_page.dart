@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app_info.dart';
 import '../legal_texts.dart';
 import '../services/error_log.dart';
+import '../services/usage_stats.dart';
 import 'scam_help_page.dart';
 
 /// Aide, contact et textes légaux.
@@ -59,6 +60,7 @@ class HelpPage extends StatelessWidget {
             },
           ),
           const _ErrorSendSwitch(),
+          const _UsageSwitch(),
           const Divider(),
           for (final doc in legalDocuments)
             ListTile(
@@ -125,6 +127,37 @@ class _ErrorSendSwitchState extends State<_ErrorSendSwitch> {
         value: _on,
         onChanged: (v) async {
           await ErrorLog.setSendAllowed(v);
+          if (mounted) setState(() => _on = v);
+        },
+      );
+}
+
+class _UsageSwitch extends StatefulWidget {
+  const _UsageSwitch();
+
+  @override
+  State<_UsageSwitch> createState() => _UsageSwitchState();
+}
+
+class _UsageSwitchState extends State<_UsageSwitch> {
+  bool _on = false;
+
+  @override
+  void initState() {
+    super.initState();
+    UsageStats.allowed.then((v) {
+      if (mounted) setState(() => _on = v);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => SwitchListTile.adaptive(
+        title: const Text('Partager des statistiques d’usage'),
+        subtitle: const Text(
+            'Anonyme : quels écrans sont ouverts, et combien de fois.'),
+        value: _on,
+        onChanged: (v) async {
+          await UsageStats.setAllowed(v);
           if (mounted) setState(() => _on = v);
         },
       );

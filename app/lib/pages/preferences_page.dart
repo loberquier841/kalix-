@@ -89,6 +89,34 @@ class _PreferencesPageState extends State<PreferencesPage> {
             subtitle: AccentPicker(onChanged: () => setState(() {})),
           ),
           ExpansionTile(
+            title: const Text('Seconde couleur (facultative)'),
+            subtitle: const Text('Pour la note et les courbes.'),
+            children: [
+              AccentPicker(second: true, onChanged: () => setState(() {})),
+              TextButton(
+                onPressed: () async {
+                  await _appearance.setAccent2(null);
+                  setState(() {});
+                },
+                child: const Text('Aucune'),
+              ),
+            ],
+          ),
+          ListTile(
+            title: const Text('Graphiques des statistiques'),
+            trailing: SegmentedButton<String>(
+              segments: const [
+                ButtonSegment(value: 'pie', label: Text('Camembert')),
+                ButtonSegment(value: 'bars', label: Text('Barres')),
+              ],
+              selected: {_appearance.chart},
+              onSelectionChanged: (v) async {
+                await _appearance.setChart(v.first);
+                setState(() {});
+              },
+            ),
+          ),
+          ExpansionTile(
             title: const Text('Ordre de l’accueil'),
             subtitle: const Text('Fais glisser les blocs.'),
             children: [

@@ -14,7 +14,7 @@ const legalDocuments = <({String slug, String title, List<(String, String)> part
     slug: 'confidentialite',
     title: 'Confidentialité',
     parts: [
-      ('Sur ton appareil', 'Tes opérations, budgets et justificatifs sont enregistrés sur ton appareil, avec les montants et les libellés chiffrés. KALIX fonctionne sans compte et sans connexion. Aucune publicité, aucun traçage, aucune statistique d’usage.'),
+      ('Sur ton appareil', 'Tes opérations, budgets et justificatifs sont enregistrés sur ton appareil, avec les montants et les libellés chiffrés. KALIX fonctionne sans compte et sans connexion. Aucune publicité, aucun traçage. Les statistiques d’usage (nom des écrans ouverts et leur nombre, sans identifiant) ne sont envoyées que si tu l’actives.'),
       ('Si tu crées un compte', 'Le serveur garde ton adresse e-mail, des éléments de vérification du mot de passe (jamais le mot de passe), la liste de tes appareils connectés et, si tu l’envoies, une sauvegarde chiffrée sur ton appareil avant de partir.'),
       ('Qui peut lire ta sauvegarde', 'Par défaut, toi seul : le serveur n’a pas la clé. Exception : si tu actives toi-même « Mot de passe oublié par e-mail », une copie protégée de la clé est confiée au serveur, et l’administrateur du serveur pourrait techniquement ouvrir ta sauvegarde. Cette option est désactivée par défaut.'),
       ('E-mails', 'Seulement pour vérifier ton adresse, changer le mot de passe et te prévenir si plus aucun appareil n’est connecté. Ils passent par le service d’envoi Resend.'),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/tena_theme.dart';
+
 /// Évolution de la note sur 100, mois après mois.
 class ScoreCurve extends StatelessWidget {
   final List<({DateTime month, int total})> history;
@@ -14,7 +16,8 @@ class ScoreCurve extends StatelessWidget {
           width: double.infinity,
           child: CustomPaint(
               painter:
-                  _Curve(history, Theme.of(context).colorScheme.primary)),
+                  _Curve(history,
+                  TenaColors.accent2 ?? Theme.of(context).colorScheme.primary)),
         ),
       );
 }

@@ -193,6 +193,20 @@ export async function handleApi(request, env) {
     return json({ ok: true }, 201);
   }
 
+  // Statistiques d'usage, envoyées seulement sur demande : des compteurs additionnés par jour, sans compte ni adresse.
+  if (path === '/api/usage' && m === 'POST') {
+    const counts = body.counts;
+    if (!counts || typeof counts !== 'object' || Array.isArray(counts)) return err(400, 'champs_invalides');
+    const rows = Object.entries(counts);
+    if (!rows.length || rows.length > 60 || !rows.every(([k, n]) => /^(ecran|module|plateforme):[\p{L}\p{N} ()_.'’-]{1,40}$/u.test(k) && Number.isInteger(n) && n > 0 && n <= 1000)) return err(400, 'champs_invalides');
+    const key = 'us:' + await sha256(ip + (await pepper(env)));
+    if (await limited(env, key)) return err(429, 'trop_de_tentatives');
+    await fail(env, key);
+    const day = new Date().toISOString().slice(0, 10);
+    for (const [k, n] of rows) await env.DB.prepare('INSERT INTO usage_counts(day,key,n) VALUES(?,?,?) ON CONFLICT(day,key) DO UPDATE SET n=n+excluded.n').bind(day, k, n).run();
+    return json({ ok: true }, 201);
+  }
+
   // ---- mot de passe oublié par e-mail : seulement pour les comptes qui l'ont activé
   if (path.startsWith('/api/reset/') && m === 'POST') {
     const email = String(body.email || '').trim().toLowerCase();
@@ -318,6 +332,11 @@ export async function handleApi(request, env) {
         nouveaux_7_jours: await n('SELECT COUNT(*) c FROM users WHERE created_at>=?', now() - 7 * 86400e3),
         nouveaux_30_jours: await n('SELECT COUNT(*) c FROM users WHERE created_at>=?', now() - 30 * 86400e3),
       });
+    }
+    if (path === '/api/admin/usage' && m === 'GET') {             // trente derniers jours, les plus fréquents d'abord
+      const since = new Date(now() - 30 * 86400e3).toISOString().slice(0, 10);
+      const r = await env.DB.prepare('SELECT key, SUM(n) n FROM usage_counts WHERE day>=? GROUP BY key ORDER BY n DESC LIMIT 100').bind(since).all();
+      return json({ items: r.results });
     }
     if (path === '/api/admin/feedback' && m === 'GET') {          // avis identiques regroupés, les plus fréquents d'abord
       const r = await env.DB.prepare('SELECT tag,text,created_at FROM feedback ORDER BY created_at DESC LIMIT 500').all();

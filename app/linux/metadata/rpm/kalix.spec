@@ -1,3 +1,9 @@
+# Le bundle Flutter est déjà construit : pas de paquet de débogage.
+%global debug_package %{nil}
+# Les .so du bundle sont privées : ni exportées ni exigées.
+%global __provides_exclude_from ^%{_libdir}/kalix/.*$
+%global __requires_exclude ^lib(app|flutter|desktop_drop|file_selector|flutter_secure|url_launcher).*$
+
 Name:           kalix
 Version:        1.0.0
 Release:        1%{?dist}
@@ -7,7 +13,7 @@ License:        GPL-3.0
 URL:            https://kalix.app
 Source0:        %{name}-%{version}.tar.gz
 
-Requires:       glib2, gtk3, libx11, libxcb, libegl, libgl, libstdc++, libsecret, xdg-utils
+Requires:       glib2, gtk3, libX11, libxcb, libglvnd-egl, libglvnd-glx, libstdc++, libsecret, xdg-utils, sqlite-libs, jsoncpp
 
 %description
 KALIX est une application de gestion financière personnelle conçue pour
@@ -25,6 +31,8 @@ chiffrées avec AES-256-GCM.
 # lanceur dans %{_bindir}.
 install -d %{buildroot}%{_libdir}/%{name}
 cp -a kalix lib data %{buildroot}%{_libdir}/%{name}/
+# L'application ouvre « libsqlite3.so » : on pointe vers la bibliothèque d'exécution.
+ln -s %{_libdir}/libsqlite3.so.0 %{buildroot}%{_libdir}/%{name}/lib/libsqlite3.so
 install -d %{buildroot}%{_bindir}
 cat > %{buildroot}%{_bindir}/kalix <<'LAUNCHER'
 #!/bin/sh
@@ -64,7 +72,6 @@ glib-compile-schemas %{_datadir}/glib-2.0/schemas &> /dev/null || :
 
 %files
 %defattr(-,root,root,-)
-%license LICENSE
 %{_bindir}/kalix
 %{_libdir}/%{name}
 %{_datadir}/applications/kalix.desktop

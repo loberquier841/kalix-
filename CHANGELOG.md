@@ -2,6 +2,14 @@
 
 Format : date — description. Les versions publiées seront ajoutées avec leur numéro.
 
+## 2026-12-27 — en ligne et spécification
+
+- Application web et comptes mis en ligne sur Cloudflare (sans banque ni e-mails).
+- Corrigé : les fichiers étaient servis sans les entêtes de sécurité.
+- Mot de passe de compte : majuscule, minuscule et chiffre exigés.
+- Seconde couleur, camembert ou barres, choix de l'usage au questionnaire.
+- Statistiques d'usage anonymes, coupées par défaut.
+
 ## 2026-12-27 — « rien à faire »
 
 - Catégories rangées par défaut ; budgets créés après deux mois d'historique ; résumé automatique du mois écoulé.

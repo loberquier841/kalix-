@@ -1,5 +1,12 @@
 # Tests KALIX
 
+## 2026-12-27 (16 h 15) — famille, banque automatique, crypto, automatisations
+
+- `flutter test -j 1` : 757 réussis, 2 ignorés (dont l'essai famille de bout en bout, qui demande le serveur d'essai ; lancé à part : réussi).
+- `node deploy/web-worker/test/api.test.mjs` : 76 réussis.
+- Constructions réussies : web, APK, Mac (DMG), simulateur iOS, Linux ARM64.
+- **Non testé** : vrai Bridge, photo réelle de facture, widgets sur téléphone, flux GitHub `publier.yml`, installation des fichiers.
+
 ## 2026-12-27 (15 h) — banque via le serveur, comparateur, factures, widgets
 
 - `flutter test -j 1` : 746 réussis, 1 ignoré. `node deploy/web-worker/test/api.test.mjs` : 65 réussis (dont 5 sur la banque, avec un faux Bridge).

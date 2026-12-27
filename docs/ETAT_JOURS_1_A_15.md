@@ -14,7 +14,7 @@ ce n'est pas un essai sur un vrai téléphone.
 
 ## Jours 1 à 11 : ce qui n'est pas fait
 - Stockage Cloudflare R2 et chiffrement post-quantique (le cahier demande 3 options avant de coder).
-- Notifications du système (il faut ajouter un composant).
+- Notifications du système : alertes sur Android, iPhone et Mac quand l'application tourne ou se ferme, pas de notification poussée application fermée ; rien sur Windows, Linux et web.
 - Refonte visuelle complète, lots du site web (simulateurs), mode démonstration.
 - Modèle d'IA embarqué dans l'application ; comparatif concurrents.
 
@@ -63,5 +63,5 @@ Facture PDF contenant du texte : montant, date et émetteur lus, lien avec une o
 - « Ma banque » sans choix de fournisseur, recherche de la banque : fait (essai réel à faire).
 - Les listes « entre amis » et « voyage » sont dans la sauvegarde, pas dans la synchronisation.
 - Banque : relais Bridge dans le serveur, testé avec un faux Bridge seulement.
-- Plantages : rapport gardé sur l'appareil et copié à la main ; pas d'envoi automatique.
+- Plantages : rapport gardé sur l'appareil ; envoi anonyme seulement si la personne l'active.
 - Cryptomonnaies : suivi avec cours CoinGecko (service gratuit, limité en nombre d'appels).

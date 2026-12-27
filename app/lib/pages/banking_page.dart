@@ -181,7 +181,7 @@ class _BankingPageState extends State<BankingPage> {
   Future<void> _loadInstitutions() async {
     final service = _bankService;
     if (service == null) {
-      tenaShowSnack(context, 'Configure d’abord le connecteur.', error: true);
+      tenaShowSnack(context, 'La connexion bancaire n’est pas encore activée.', error: true);
       return;
     }
     setState(() => _bankBusy = true);
@@ -209,7 +209,7 @@ class _BankingPageState extends State<BankingPage> {
   Future<void> _startSession() async {
     final service = _bankService;
     if (service == null) {
-      tenaShowSnack(context, 'Configure d’abord le connecteur.', error: true);
+      tenaShowSnack(context, 'La connexion bancaire n’est pas encore activée.', error: true);
       return;
     }
     if (_institutions.isEmpty) await _loadInstitutions();
@@ -609,7 +609,7 @@ class _BankingPageState extends State<BankingPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline, size: 36, color: TenaColors.danger),
+              Icon(Icons.error_outline, size: 36, color: TenaColors.danger),
               const SizedBox(height: TenaSpacing.md),
               Text(
                 _error!,
@@ -726,7 +726,7 @@ class _BankingPageState extends State<BankingPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Connexion à ta banque (avancé)', style: TenaLabels.title),
+        Text('Connexion à ta banque', style: TenaLabels.title),
         const SizedBox(height: TenaSpacing.sm),
         TenaCard(
           padding: const EdgeInsets.all(TenaSpacing.md),
@@ -734,9 +734,11 @@ class _BankingPageState extends State<BankingPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Pas encore prêt pour tout le monde : il faut un petit serveur '
-                'à toi et un compte chez un service bancaire (GoCardless). '
-                'La connexion est en lecture seule.',
+                _bankConfigured
+                    ? 'Tu choisis ta banque puis tu t’identifies sur son site. '
+                        'La connexion est en lecture seule.'
+                    : 'La connexion directe n’est pas encore activée. En '
+                        'attendant, importe un relevé depuis Transactions.',
                 style: TextStyle(
                   fontSize: 12,
                   height: 1.4,
@@ -744,21 +746,10 @@ class _BankingPageState extends State<BankingPage> {
                 ),
               ),
               const SizedBox(height: TenaSpacing.md),
-              if (!_bankConfigured)
-                FilledButton.tonalIcon(
-                  onPressed: _bankBusy ? null : _configureBanking,
-                  icon: const Icon(Icons.link_rounded),
-                  label: const Text('Configurer le connecteur'),
-                )
-              else
+              if (_bankConfigured)
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Connecteur : ${_bankService?.configuredUrl ?? ''}',
-                      style: TenaLabels.body.copyWith(fontSize: 11),
-                    ),
-                    const SizedBox(height: TenaSpacing.sm),
                     Wrap(
                       spacing: TenaSpacing.sm,
                       runSpacing: TenaSpacing.sm,
@@ -958,7 +949,7 @@ class _BankingPageState extends State<BankingPage> {
               ),
               IconButton(
                 tooltip: 'Déconnecter et révoquer',
-                icon: const Icon(Icons.link_off, size: 20, color: TenaColors.danger),
+                icon: Icon(Icons.link_off, size: 20, color: TenaColors.danger),
                 onPressed: _bankBusy ? null : () => _disconnect(connection),
               ),
             ],
@@ -1266,7 +1257,7 @@ class _BankConnectorDialogState extends State<_BankConnectorDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Indique l’URL HTTPS du service GoCardless que tu héberges. '
+                'Indique l’URL HTTPS du service bancaire que tu héberges. '
                 'Les identifiants du fournisseur restent sur ce service ; '
                 'KALIX ne les demande jamais.',
                 style: TextStyle(fontSize: 12, color: TenaColors.textSecondary),
@@ -1326,6 +1317,7 @@ class _BankAuthorizationDialog extends StatefulWidget {
 
 class _BankAuthorizationDialogState extends State<_BankAuthorizationDialog> {
   String? _institutionId;
+  String _search = '';
   bool _consent = false;
 
   @override
@@ -1339,21 +1331,37 @@ class _BankAuthorizationDialogState extends State<_BankAuthorizationDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            DropdownButtonFormField<String>(
-              initialValue: _institutionId ?? institutions.first.id,
-              decoration: const InputDecoration(labelText: 'Établissement'),
-              items: [
-                for (final institution in institutions)
-                  DropdownMenuItem(
-                    value: institution.id,
-                    child: Text(
-                      institution.id == 'SANDBOXFINANCE_SFIN0000'
-                          ? '${institution.name} (bac à sable)'
-                          : institution.name,
-                    ),
-                  ),
-              ],
-              onChanged: (value) => setState(() => _institutionId = value),
+            TextField(
+              onChanged: (v) => setState(() => _search = v),
+              decoration: const InputDecoration(
+                labelText: 'Cherche ta banque',
+                prefixIcon: Icon(Icons.search_rounded),
+              ),
+            ),
+            SizedBox(
+              height: 220,
+              child: ListView(
+                children: [
+                  for (final institution in institutions)
+                    if (institution.name
+                        .toLowerCase()
+                        .contains(_search.trim().toLowerCase()))
+                      ListTile(
+                        dense: true,
+                        selected: institution.id == _institutionId,
+                        trailing: institution.id == _institutionId
+                            ? const Icon(Icons.check_rounded)
+                            : null,
+                        title: Text(
+                          institution.id == 'SANDBOXFINANCE_SFIN0000'
+                              ? '${institution.name} (bac à sable)'
+                              : institution.name,
+                        ),
+                        onTap: () => setState(
+                            () => _institutionId = institution.id),
+                      ),
+                ],
+              ),
             ),
             const SizedBox(height: TenaSpacing.md),
             CheckboxListTile(
@@ -1362,7 +1370,7 @@ class _BankAuthorizationDialogState extends State<_BankAuthorizationDialog> {
               onChanged: (value) => setState(() => _consent = value ?? false),
               title: const Text(
                 'J’autorise l’ouverture d’une session de lecture seule et '
-                'l’envoi de l’identifiant d’établissement au connecteur.',
+                'l’envoi du nom de ma banque au service de connexion.',
                 style: TextStyle(fontSize: 12),
               ),
             ),
@@ -1389,11 +1397,10 @@ class _BankAuthorizationDialogState extends State<_BankAuthorizationDialog> {
           child: const Text('Annuler'),
         ),
         FilledButton(
-          onPressed: _consent
+          onPressed: _consent && _institutionId != null
               ? () => Navigator.of(context).pop(
                     _BankAuthorizationDraft(
-                      institutionId:
-                          _institutionId ?? institutions.first.id,
+                      institutionId: _institutionId!,
                       consent: true,
                     ),
                   )
@@ -1437,7 +1444,7 @@ class _BankSessionDialog extends StatelessWidget {
                 ),
               )
             else
-              const Text(
+              Text(
                 'Le connecteur n’a pas fourni de lien d’autorisation.',
                 style: TextStyle(fontSize: 12, color: TenaColors.danger),
               ),

@@ -47,7 +47,7 @@ class SyncJournalPage extends StatelessWidget {
                         style: TextStyle(color: TenaColors.textSecondary)),
                     if (e.conflicts > 0)
                       Text('Modifié des deux côtés : ${e.conflicts} (la plus récente est gardée)',
-                          style: const TextStyle(color: TenaColors.danger)),
+                          style: TextStyle(color: TenaColors.danger)),
                   ],
                 ),
               );

@@ -310,6 +310,8 @@ export async function handleApi(request, env) {
         premium: await n('SELECT COUNT(*) c FROM users WHERE premium=1'),
         appareils: await n('SELECT COUNT(*) c FROM sessions WHERE expires_at>=?', now()),
         avis: await n('SELECT COUNT(*) c FROM feedback'),
+        nouveaux_7_jours: await n('SELECT COUNT(*) c FROM users WHERE created_at>=?', now() - 7 * 86400e3),
+        nouveaux_30_jours: await n('SELECT COUNT(*) c FROM users WHERE created_at>=?', now() - 30 * 86400e3),
       });
     }
     if (path === '/api/admin/feedback' && m === 'GET') {          // avis identiques regroupés, les plus fréquents d'abord

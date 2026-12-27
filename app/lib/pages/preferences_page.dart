@@ -1,3 +1,4 @@
+import 'help_page.dart';
 import 'package:flutter/material.dart';
 
 import '../services/appearance_service.dart';
@@ -112,13 +113,22 @@ class _PreferencesPageState extends State<PreferencesPage> {
               for (final module in AppearanceService.optionalModules)
                 SwitchListTile.adaptive(
                   title: Text(module),
-                  value: !_appearance.isHidden(module),
+                  value: _appearance.isShown(module),
                   onChanged: (shown) async {
-                    await _appearance.setModuleShown(module, shown);
+                    await _appearance.chooseModules({
+                      for (final m in AppearanceService.optionalModules)
+                        if (m == module ? shown : _appearance.isShown(m)) m
+                    });
                     if (mounted) setState(() {});
                   },
                 ),
             ],
+          ),
+          ListTile(
+            title: const Text('Aide, contact et mentions légales'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const HelpPage())),
           ),
           TenaCard(
             child: Column(

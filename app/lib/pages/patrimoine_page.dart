@@ -601,7 +601,7 @@ class _FinanceEntryDialogState extends State<_FinanceEntryDialog> {
               const SizedBox(height: TenaSpacing.md),
               Text(
                 _error!,
-                style: const TextStyle(color: TenaColors.danger, fontSize: 12.5),
+                style: TextStyle(color: TenaColors.danger, fontSize: 12.5),
               ),
             ],
           ],

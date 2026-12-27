@@ -51,6 +51,14 @@ class _AiPageState extends State<AiPage> {
   List<AiConversation> _conversations = [];
   String? _currentConversationId;
   List<AiChatMessage> _history = [];
+  static const int _recentMessages = 2;
+  bool _showOlder = false;
+
+  static String _hour(int timestamp) {
+    final d = DateTime.fromMillisecondsSinceEpoch(timestamp);
+    return '${d.hour.toString().padLeft(2, '0')}:'
+        '${d.minute.toString().padLeft(2, '0')}';
+  }
   bool _sending = false;
   AiProviderSettings _settings = const AiProviderSettings(
     provider: 'none',
@@ -510,14 +518,36 @@ class _AiPageState extends State<AiPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final msg in _history)
+                  // Seul le dernier échange reste affiché ; l'historique
+                  // s'ouvre à la demande.
+                  if (_history.length > _recentMessages)
+                    TextButton(
+                      onPressed: () =>
+                          setState(() => _showOlder = !_showOlder),
+                      child: Text(_showOlder
+                          ? 'Masquer l’historique'
+                          : 'Voir l’historique (${_history.length - _recentMessages})'),
+                    ),
+                  for (final msg in _showOlder
+                      ? _history
+                      : _history.skip(_history.length > _recentMessages
+                          ? _history.length - _recentMessages
+                          : 0))
                     ListTile(
                       leading: Icon(msg.role == 'user' ? Icons.person : Icons.smart_toy),
                       title: Text(PrivacyService.mask(msg.content)),
-                      subtitle: Text(DateTime.fromMillisecondsSinceEpoch(msg.timestamp).toLocal().toString()),
-                      trailing: IconButton(
-                        icon: const Icon(Icons.copy),
-                        onPressed: () => Clipboard.setData(ClipboardData(text: msg.content)),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(_hour(msg.timestamp),
+                              style: Theme.of(context).textTheme.bodySmall),
+                          IconButton(
+                            tooltip: 'Copier',
+                            icon: const Icon(Icons.copy, size: 16),
+                            onPressed: () => Clipboard.setData(
+                                ClipboardData(text: msg.content)),
+                          ),
+                        ],
                       ),
                     ),
                   Row(
@@ -698,7 +728,7 @@ class _AiPageState extends State<AiPage> {
               const SizedBox(height: TenaSpacing.sm),
               Text(
                 model.errorMessage!,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
                   color: TenaColors.danger,
                 ),
@@ -858,7 +888,7 @@ class _AiPageState extends State<AiPage> {
               color: TenaColors.success.withValues(alpha: 0.25),
             ),
           ),
-          child: const Row(
+          child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(Icons.lock_outline, size: 13, color: TenaColors.success),
@@ -1346,7 +1376,7 @@ class _AiPageState extends State<AiPage> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.lock_outline, size: 17, color: TenaColors.success),
+            Icon(Icons.lock_outline, size: 17, color: TenaColors.success),
             const SizedBox(width: TenaSpacing.sm),
             Expanded(
               child: Text(
@@ -1614,7 +1644,7 @@ class _AiSettingsDialogState extends State<_AiSettingsDialog> {
                   const SizedBox(height: TenaSpacing.sm),
                   Text(
                     _error!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: TenaColors.danger,
                       fontSize: 12,
                     ),

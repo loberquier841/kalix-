@@ -2,6 +2,20 @@
 
 Format : date — description. Les versions publiées seront ajoutées avec leur numéro.
 
+## 2026-12-27 — modules au choix, banque, entre amis, pro
+
+- Tous les modules (sauf accueil, opérations et réglages) se retirent du menu, des raccourcis et de la barre du bas, depuis le questionnaire ou Préférences.
+- « Ma banque » : on cherche sa banque, sans fournisseur ni adresse technique. La connexion directe reste inactive tant qu’aucun service bancaire n’est en ligne.
+- Nouveaux modules « Entre amis » (qui doit quoi, rappel) et « Pro » (dépenses professionnelles, TVA, export CSV).
+
+## 2026-12-27 — âge minimum, jours 13 à 15
+- KALIX est réservé aux 16 ans et plus (déclaration à l'ouverture et à la création du compte, refus par le serveur sinon).
+- Alertes : frais bancaires, remboursement attendu, découvert prévu, abonnement probablement oublié ; somme dépensable sans risque ; note de santé détaillée.
+- Assistant local : réponses exactes par catégorie, période et justificatifs.
+- Aide, conditions, confidentialité, mentions ; alerte à 80 % du palier d'e-mails.
+- Accessibilité : texte agrandi du système pris en compte, contrastes et libellés corrigés.
+- IA : seul le dernier échange reste affiché, l'historique s'ouvre à la demande.
+
 ## 2026-12-26 — Comptes, identité et accès (plan « Jour 1 »)
 
 - Justificatifs chiffrés au repos ; tickets scannés temporaires effacés après import.

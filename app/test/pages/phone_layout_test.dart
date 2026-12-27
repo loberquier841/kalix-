@@ -27,6 +27,9 @@ import 'package:kalix/pages/backups_page.dart';
 import 'package:kalix/pages/budget_page.dart';
 import 'package:kalix/pages/categories_page.dart';
 import 'package:kalix/pages/goals_page.dart';
+import 'package:kalix/pages/friends_page.dart';
+import 'package:kalix/pages/pro_page.dart';
+import 'package:kalix/pages/help_page.dart';
 import 'package:kalix/pages/notifications_page.dart';
 import 'package:kalix/pages/settings_page.dart';
 import 'package:kalix/pages/transactions_page.dart';
@@ -159,6 +162,10 @@ void main() {
     'rapports': () => const ReportsPage(),
     'statistiques': () => const StatisticsPage(),
     'portefeuille': () => const WalletPage(),
+    'entre amis': () => const FriendsPage(),
+    'pro': () => const ProPage(),
+    'aide': () => const HelpPage(),
+    'confidentialité': () => const LegalPage(slug: 'confidentialite'),
   };
 
   for (final entry in pages.entries) {

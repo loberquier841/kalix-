@@ -365,7 +365,7 @@ class _SecurityPageState extends State<SecurityPage> {
                   const SizedBox(height: TenaSpacing.md),
                   Text(
                     _error!,
-                    style: const TextStyle(color: TenaColors.danger),
+                    style: TextStyle(color: TenaColors.danger),
                   ),
                 ],
               ],
@@ -897,7 +897,7 @@ class _PinSetupDialogState extends State<_PinSetupDialog> {
               const SizedBox(height: TenaSpacing.md),
               Text(
                 _error!,
-                style: const TextStyle(color: TenaColors.danger, fontSize: 12.5),
+                style: TextStyle(color: TenaColors.danger, fontSize: 12.5),
               ),
             ],
           ],
@@ -976,7 +976,7 @@ class _VerifyPinDialogState extends State<_VerifyPinDialog> {
           if (_error != null)
             Text(
               _error!,
-              style: const TextStyle(color: TenaColors.danger, fontSize: 12.5),
+              style: TextStyle(color: TenaColors.danger, fontSize: 12.5),
             ),
         ],
       ),
@@ -1077,7 +1077,7 @@ class _BackupCodeDialogState extends State<_BackupCodeDialog> {
             const SizedBox(height: TenaSpacing.md),
             Text(
               _error!,
-              style: const TextStyle(color: TenaColors.danger, fontSize: 12.5),
+              style: TextStyle(color: TenaColors.danger, fontSize: 12.5),
             ),
           ],
         ],

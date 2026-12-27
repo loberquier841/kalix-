@@ -942,9 +942,18 @@ class _TransactionsPageState extends State<TransactionsPage> {
     );
   }
 
+  /// Texte très agrandi : l'en-tête ne tient plus au-dessus de la liste,
+  /// toute la page défile alors d'un bloc.
+  Widget _listArea(bool large, Widget child) =>
+      large ? child : Expanded(child: child);
+
+  Widget _pageScroll(bool large, Widget child) =>
+      large ? SingleChildScrollView(child: child) : child;
+
   @override
   Widget build(BuildContext context) {
     final visibleTransactions = _filteredTransactions;
+    final large = MediaQuery.textScalerOf(context).scale(14) > 19;
 
     return Scaffold(
       // À gauche : le bouton « Ajouter » de l'application occupe la droite.
@@ -957,7 +966,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
       ),
       body: Padding(
         padding: const EdgeInsets.all(24),
-        child: Column(
+        child: _pageScroll(large, Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
@@ -1142,8 +1151,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
 
             const SizedBox(height: 16),
 
-            Expanded(
-              child: _loading
+            _listArea(
+              large,
+              _loading
                   ? const Center(child: CircularProgressIndicator())
                   : visibleTransactions.isEmpty
                   ? Center(
@@ -1154,6 +1164,10 @@ class _TransactionsPageState extends State<TransactionsPage> {
                       ),
                     )
                   : ListView.separated(
+                      shrinkWrap: large,
+                      physics: large
+                          ? const NeverScrollableScrollPhysics()
+                          : null,
                       itemCount: visibleTransactions.length,
                       separatorBuilder: (_, _) => const SizedBox(height: 8),
                       itemBuilder: (context, index) {
@@ -1246,7 +1260,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                     ),
             ),
           ],
-        ),
+        )),
       ),
     );
   }

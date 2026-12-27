@@ -24,17 +24,49 @@ class AppearanceService extends ChangeNotifier {
   static const _kHidden = 'tena_appearance_hidden_modules';
 
   /// Modules qu'on peut retirer du menu. Leurs données restent intactes.
+  /// Tout sauf l'accueil, les transactions, les réglages et la sécurité, qu'on
+  /// ne peut pas perdre de vue.
   static const optionalModules = [
+    'Budget',
+    'Catégories',
+    'Comptes',
+    'Récurrences',
     'Objectifs',
     'Prévisions',
     'Patrimoine',
     'IA KALIX (analyse locale)',
     'Rapports',
     'Statistiques',
+    'Documents',
+    'Notifications',
     'Autopilot',
     'Portefeuille',
+    'Ma banque',
+    'Compte KALIX',
+    'Sauvegardes',
     'Centre de Santé',
+    'Entre amis',
+    'Pro',
+    'Mon profil',
   ];
+
+  /// Modules que le mode « Simple » garde hors du menu.
+  static const advancedModules = {
+    'Prévisions', 'Patrimoine', 'Statistiques', 'Ma banque',
+    'Portefeuille', 'Centre de Santé',
+  };
+
+  bool isShown(String module) =>
+      !_hidden.contains(module) &&
+      !(simple && advancedModules.contains(module));
+
+  /// Applique un choix explicite : il l'emporte sur le mode « Simple ».
+  Future<void> chooseModules(Set<String> shown) async {
+    await setSimple(false);
+    for (final module in optionalModules) {
+      await setModuleShown(module, shown.contains(module));
+    }
+  }
 
   Set<String> _hidden = {};
   bool isHidden(String module) => _hidden.contains(module);

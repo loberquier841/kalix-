@@ -14,7 +14,7 @@ import '../services/database_service.dart';
 import '../services/user_profile_service.dart';
 import 'cloud_account_page.dart';
 import 'backups_page.dart';
-import 'banking_page.dart';
+import 'bank_provider_page.dart';
 import 'import_csv_page.dart';
 import '../models/money.dart';
 import '../services/ai_provider.dart';
@@ -133,7 +133,7 @@ class OnboardingPage extends StatefulWidget {
 
   /// À incrémenter quand des étapes sont ajoutées : seuls les profils restés
   /// sur un ancien numéro les verront, et uniquement celles-là.
-  static const int version = 2;
+  static const int version = 3;
 
   /// Version déjà remplie par le profil ; 0 pour un compte nouveau.
   final int sinceVersion;
@@ -152,6 +152,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
       ('welcome', 1),
       ('settings', 2),
       ('theme', 2),
+      ('modules', 3),
       ('accounts', 1),
     ])
       if (addedIn > widget.sinceVersion) id,
@@ -167,6 +168,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
   int _payDay = 1;
   int _step = 0;
   String? _goal;
+
+  /// Modules cochés ; `null` tant que la personne n'a rien changé.
+  Set<String>? _modules;
   bool _biometric = false;
   bool _usePassword = false;
   bool _canBiometric = false;
@@ -270,6 +274,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
         _biometric = false;
         _goal = null;
         _remoteAi = false;
+      case 'modules':
+        _modules = null;
     }
     _next();
   }
@@ -292,6 +298,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
         payDay: _payDay,
         monthlyBudgetCents: OnboardingSetup.parseCents(_budget.text),
       ).apply(userId: userId);
+      if (_modules != null) await _appearance.chooseModules(_modules!);
 
       if (_pin.text.isNotEmpty) {
         final security = SecurityService();
@@ -401,6 +408,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                           'welcome' => _welcome(),
                           'settings' => _settings(),
                           'theme' => _theme(),
+                          'modules' => _modulesStep(),
                           _ => _accounts(),
                         },
                     ],
@@ -686,13 +694,34 @@ class _OnboardingPageState extends State<OnboardingPage> {
         ),
       );
 
+  Widget _modulesStep() => _stepBody(
+        'Choisis tes modules',
+        'Garde seulement ce qui t’intéresse. L’accueil, les opérations et les '
+            'réglages restent toujours là. Modifiable dans Préférences.',
+        [
+          for (final module in AppearanceService.optionalModules)
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: Text(module),
+              value: _modules?.contains(module) ?? _appearance.isShown(module),
+              onChanged: (on) => setState(() {
+                _modules ??= {
+                  for (final m in AppearanceService.optionalModules)
+                    if (_appearance.isShown(m)) m
+                };
+                on ? _modules!.add(module) : _modules!.remove(module);
+              }),
+            ),
+        ],
+      );
+
   Widget _accounts() => _stepBody(
         'Ajoute tes comptes',
         'Trois façons de commencer : connecter ta banque, importer un '
             'historique, ou plus tard.',
         [
           FilledButton.icon(
-            onPressed: () => _open(const BankingPage()),
+            onPressed: () => _open(const BankProviderPage()),
             icon: const Icon(Icons.account_balance_rounded),
             label: const Text('Connecter ma banque'),
           ),

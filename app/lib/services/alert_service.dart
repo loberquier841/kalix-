@@ -1,6 +1,7 @@
 import 'budget_service.dart';
 import '../models/transaction.dart';
 import 'database_service.dart';
+import 'friends_service.dart';
 import 'health_rules.dart';
 import 'notification_service.dart';
 
@@ -133,6 +134,13 @@ class AlertService {
       final weekly =
           NotificationRules.checkWeekly(transactions: txs, now: now);
 
+      List<SharedExpense> friends = const [];
+      try {
+        friends = await FriendsService.load(userId: userId);
+      } catch (_) {
+        // Liste illisible : les autres alertes restent.
+      }
+
       final muted = await NotificationService.mutedKinds(userId: userId);
       final profile = await NotificationService.profile(userId: userId);
       final current = <BudgetNotification>[
@@ -165,6 +173,8 @@ class AlertService {
           if (weekly != null && !muted.contains(NotificationKind.reminders))
             weekly,
           if (!muted.contains(NotificationKind.reminders)) ...upcoming,
+          if (!muted.contains(NotificationKind.reminders))
+            ...NotificationRules.checkFriends(expenses: friends, now: now),
         ]..removeWhere((a) => !profile.shows(a.severity));
       await NotificationService.pushNew(current, userId: userId);
       final dismissed = await NotificationService.dismissedIds(userId: userId);

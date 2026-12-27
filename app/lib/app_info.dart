@@ -14,4 +14,7 @@ const String tenaAppVersion = '1.0.0';
 /// Numéro de build (suffixe `+N` du pubspec).
 const int tenaAppBuild = 1;
 
+/// Adresse de support publique. Vide tant qu'elle n'est pas choisie.
+const String tenaSupportEmail = '';
+
 String get tenaVersionLabel => '$tenaAppVersion+$tenaAppBuild';

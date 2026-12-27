@@ -1,3 +1,6 @@
+import 'pages/friends_page.dart';
+import 'pages/pro_page.dart';
+import 'models/nav_index.dart';
 import 'widgets/age_gate.dart';
 import 'pages/autopilot_page.dart';
 import 'services/autopilot_service.dart';
@@ -206,7 +209,10 @@ class TenaBudgetApp extends StatelessWidget {
             return MediaQuery(
               data: media.copyWith(
                 padding: media.padding.copyWith(top: media.padding.top + titleBar),
-                textScaler: TextScaler.linear(a.textScale),
+                // Le réglage de l'app s'ajoute à celui du système.
+                textScaler: TextScaler.linear(
+                    (media.textScaler.scale(14) / 14 * a.textScale)
+                        .clamp(0.8, 2.0)),
                 disableAnimations: a.reduceMotion
                     ? true
                     : media.disableAnimations,
@@ -932,7 +938,7 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
       activeIcon: Icons.account_balance_wallet_rounded,
     ),
     const TenaNavItem(
-      title: 'Fournisseur bancaire',
+      title: 'Ma banque',
       icon: Icons.account_balance_outlined,
       activeIcon: Icons.account_balance_rounded,
     ),
@@ -945,6 +951,16 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
       title: 'Centre de Santé',
       icon: Icons.health_and_safety_outlined,
       activeIcon: Icons.health_and_safety,
+    ),
+    const TenaNavItem(
+      title: 'Entre amis',
+      icon: Icons.group_outlined,
+      activeIcon: Icons.group,
+    ),
+    const TenaNavItem(
+      title: 'Pro',
+      icon: Icons.work_outline,
+      activeIcon: Icons.work,
     ),
   ];
 
@@ -1483,47 +1499,40 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
   /// Sur macOS, cette barre n'est pas affichée : la navigation se fait via la
   /// sidebar et les raccourcis clavier.
   Widget _phoneBottomNavigationBar(BuildContext context) {
-    final destinations = <int>[0, 1, 2, 4];
-
-    int? selectedIndexInBar;
-    for (var i = 0; i < destinations.length; i++) {
-      if (destinations[i] == selectedIndex) selectedIndexInBar = i;
-    }
+    // Un module retiré du menu quitte aussi la barre du bas.
+    final entries = [
+      for (final e in const [
+        (0, 'Accueil', Icons.dashboard_outlined, Icons.dashboard_rounded),
+        (1, 'Budget', Icons.account_balance_wallet_outlined,
+            Icons.account_balance_wallet_rounded),
+        (2, 'Opérations', Icons.swap_vert_rounded, Icons.swap_vert_rounded),
+        (4, 'Épargne', Icons.track_changes_outlined,
+            Icons.track_changes_rounded),
+      ])
+        if (!AppearanceService.instance.isHidden(navTitles[e.$1])) e
+    ];
+    final selected = entries.indexWhere((e) => e.$1 == selectedIndex);
 
     return NavigationBar(
       height: 64,
-      selectedIndex: selectedIndexInBar ?? destinations.length,
+      selectedIndex: selected < 0 ? entries.length : selected,
       onDestinationSelected: (index) {
-        if (index >= destinations.length) {
+        if (index >= entries.length) {
           _scaffoldKey.currentState?.openDrawer();
           return;
         }
 
         HapticFeedback.selectionClick();
-        _selectPage(destinations[index]);
+        _selectPage(entries[index].$1);
       },
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       destinations: [
-        const NavigationDestination(
-          icon: Icon(Icons.dashboard_outlined),
-          selectedIcon: Icon(Icons.dashboard_rounded),
-          label: 'Accueil',
-        ),
-        const NavigationDestination(
-          icon: Icon(Icons.account_balance_wallet_outlined),
-          selectedIcon: Icon(Icons.account_balance_wallet_rounded),
-          label: 'Budget',
-        ),
-        const NavigationDestination(
-          icon: Icon(Icons.swap_vert_rounded),
-          selectedIcon: Icon(Icons.swap_vert_rounded),
-          label: 'Opérations',
-        ),
-        const NavigationDestination(
-          icon: Icon(Icons.track_changes_outlined),
-          selectedIcon: Icon(Icons.track_changes_rounded),
-          label: 'Épargne',
-        ),
+        for (final e in entries)
+          NavigationDestination(
+            icon: Icon(e.$3),
+            selectedIcon: Icon(e.$4),
+            label: e.$2,
+          ),
         const NavigationDestination(
           icon: Icon(Icons.menu_rounded),
           label: 'Plus',
@@ -1583,7 +1592,13 @@ class _TenaHomeState extends State<TenaHome> with WidgetsBindingObserver {
     if (page.title == 'Comptes') {
       return const BankingPage();
     }
-    if (page.title == 'Fournisseur bancaire') {
+    if (page.title == 'Entre amis') {
+      return const FriendsPage();
+    }
+    if (page.title == 'Pro') {
+      return const ProPage();
+    }
+    if (page.title == 'Ma banque') {
       return const BankProviderPage();
     }
     if (page.title == 'Objectifs') {
@@ -2053,8 +2068,9 @@ class _DashboardPageState extends State<DashboardPage> {
               children: [
                 Row(
                   children: [
-                    Text('SOLDE DU MOIS', style: TenaLabels.overline),
-                    const Spacer(),
+                    Expanded(
+                        child: Text('SOLDE DU MOIS',
+                            style: TenaLabels.overline)),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: TenaSpacing.sm,
@@ -2065,7 +2081,7 @@ class _DashboardPageState extends State<DashboardPage> {
                             (isPositive
                                     ? TenaColors.success
                                     : TenaColors.danger)
-                                .withValues(alpha: 0.14),
+                                .withValues(alpha: 0.08),
                         borderRadius: TenaRadius.sm,
                       ),
                       child: Row(
@@ -2127,8 +2143,8 @@ class _DashboardPageState extends State<DashboardPage> {
               ],
             );
 
-            final details = Row(
-              mainAxisSize: MainAxisSize.min,
+            final details = Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 _OverviewMiniStat(
                   label: 'Revenus',
@@ -2273,7 +2289,11 @@ class _DashboardPageState extends State<DashboardPage> {
                           _bottomColumns(context, summary),
                           const SizedBox(height: TenaSpacing.xl),
                         ],
-                      'assistant' => [_aiCard(context)],
+                      'assistant' => [
+                        if (!AppearanceService.instance
+                            .isHidden('IA KALIX (analyse locale)'))
+                          _aiCard(context),
+                      ],
                       _ => const <Widget>[],
                     },
                 ],
@@ -2293,9 +2313,14 @@ class _DashboardPageState extends State<DashboardPage> {
       (label: 'Comptes', icon: Icons.account_balance_outlined, page: 21),
       (label: 'Objectifs', icon: Icons.flag_outlined, page: 4),
     ];
+    // Un module retiré du menu disparaît aussi des raccourcis.
+    final shown = [
+      for (final action in actions)
+        if (!AppearanceService.instance.isHidden(navTitles[action.page])) action
+    ];
     return Row(
       children: [
-        for (final (i, action) in actions.indexed) ...[
+        for (final (i, action) in shown.indexed) ...[
           if (i > 0) const SizedBox(width: TenaSpacing.sm),
           Expanded(
             child: Material(
@@ -2400,6 +2425,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 Icons.add_rounded,
                 size: 22,
                 color: TenaColors.gold,
+                semanticLabel: 'Ajouter une opération',
               ),
             ),
           ),
@@ -3072,7 +3098,8 @@ class _MonthArrow extends StatelessWidget {
             // Zone tactile confortable, sans dépasser la hauteur de la carte.
             width: 44,
             height: 40,
-            child: Icon(icon, size: 22, color: TenaColors.gold),
+            child: Icon(icon,
+                size: 22, color: TenaColors.gold, semanticLabel: tooltip),
           ),
         ),
       ),

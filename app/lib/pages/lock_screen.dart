@@ -395,7 +395,7 @@ class _LockScreenState extends State<LockScreen> {
                       Text(
                         _error!,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(color: TenaColors.danger),
+                        style: TextStyle(color: TenaColors.danger),
                       ),
                     ],
                     const SizedBox(height: TenaSpacing.xl),

@@ -1,3 +1,4 @@
+import 'friends_service.dart';
 import 'health_rules.dart';
 import 'transaction_rule_service.dart';
 import '../models/recurring_transaction.dart';
@@ -737,6 +738,32 @@ class NotificationRules {
             createdAt: now,
             pageIndex: NotificationService.pageTransactions,
           ),
+    ];
+  }
+
+  /// Rappel demandé sur des comptes entre amis pas encore soldés.
+  static List<BudgetNotification> checkFriends({
+    required List<SharedExpense> expenses,
+    required DateTime now,
+  }) {
+    final due = [
+      for (final e in expenses)
+        if (e.remindOn != null && !e.remindOn!.isAfter(now)) e
+    ];
+    final transfers = settleUp(expenses);
+    if (due.isEmpty || transfers.isEmpty) return const [];
+    final t = transfers.first;
+    return [
+      BudgetNotification(
+        id: 'amis_${due.last.id}',
+        title: 'Comptes entre amis à régler',
+        message: '${t.from} doit ${NotificationService.money(t.cents / 100)} '
+            'à ${t.to}'
+            '${transfers.length > 1 ? ' (et ${transfers.length - 1} autre)' : ''}.',
+        severity: NotificationSeverity.info,
+        createdAt: now,
+        pageIndex: NotificationService.pageNotifications,
+      ),
     ];
   }
 

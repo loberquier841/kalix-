@@ -83,7 +83,7 @@ class _HealthCenterPageState extends State<HealthCenterPage> {
                                 for (final issue in _report!.issues) ...[
                                   const SizedBox(height: 4),
                                   Text(issue,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                           color: TenaColors.danger,
                                           fontSize: 13)),
                                 ],

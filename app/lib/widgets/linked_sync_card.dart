@@ -176,7 +176,7 @@ class _LinkedSyncCardState extends State<LinkedSyncCard> {
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(top: TenaSpacing.sm),
-              child: Text(_error!, style: const TextStyle(color: TenaColors.danger)),
+              child: Text(_error!, style: TextStyle(color: TenaColors.danger)),
             ),
           if (_busy)
             const Padding(

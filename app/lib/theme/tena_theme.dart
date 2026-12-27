@@ -47,13 +47,13 @@ class TenaColors {
   static Color get textSecondary => Color(light ? 0xFF5A5A66 : 0xFFA0A0AB);
 
   /// Texte discret (légendes, axes).
-  static Color get textTertiary => Color(light ? 0xFF6E6E7A : 0xFF6E6E7A);
+  static Color get textTertiary => Color(light ? 0xFF62626E : 0xFF9898A4);
 
   /// Revenus et validations.
-  static const Color success = Color(0xFF4ADE80);
+  static Color get success => Color(light ? 0xFF176B3C : 0xFF4ADE80);
 
   /// Dépenses et points d'attention.
-  static const Color danger = Color(0xFFF87171);
+  static Color get danger => Color(light ? 0xFFB3261E : 0xFFFA8585);
 
   /// Avertissement (préparation / statut intermédiaire).
   static const Color warning = Color(0xFFFBBF24);

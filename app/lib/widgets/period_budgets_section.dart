@@ -123,7 +123,7 @@ class _PeriodBudgetsSectionState extends State<PeriodBudgetsSection> {
         Text(
           '${_euros(spent)} sur ${_euros(budget.amountCents)} ${budget.period.currentLabel}'
           '${over ? ' — dépassé' : ''}',
-          style: over ? const TextStyle(color: TenaColors.danger) : null,
+          style: over ? TextStyle(color: TenaColors.danger) : null,
         ),
         const SizedBox(height: 6),
         LinearProgressIndicator(

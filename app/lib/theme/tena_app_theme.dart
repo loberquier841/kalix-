@@ -33,8 +33,8 @@ class TenaSemanticColors extends ThemeExtension<TenaSemanticColors> {
 
   /// Variante sombre : couleurs de marque historiques, très lumineuses.
   static TenaSemanticColors dark = TenaSemanticColors(
-    success: TenaColors.success,
-    danger: TenaColors.danger,
+    success: Color(0xFF4ADE80),
+    danger: Color(0xFFFA8585),
     info: TenaColors.info,
     gold: TenaColors.gold,
   );
@@ -207,12 +207,12 @@ ThemeData buildTenaLightTheme() {
   const border = Color(0xFFE1E1E6);
   const textPrimary = Color(0xFF17171B);
   const textSecondary = Color(0xFF5A5A66);
-  const textTertiary = Color(0xFF8A8A96);
+  const textTertiary = Color(0xFF62626E);
   final scheme = ColorScheme.light(
     // Accent assombri : lisible sur fond clair.
     primary: TenaColors.accent == null
-        ? const Color(0xFF9A7B1F)
-        : Color.lerp(TenaColors.accent, Colors.black, 0.25)!,
+        ? const Color(0xFF75601A)
+        : Color.lerp(TenaColors.accent, Colors.black, 0.45)!,
     onPrimary: Colors.white,
     primaryContainer: Color(0xFFF3E6B8),
     onPrimaryContainer: Color(0xFF2A2108),
@@ -306,7 +306,8 @@ ThemeData _applyComponents(ThemeData base, ColorScheme scheme,
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: focus,
+        // Texte : la couleur primaire, lisible en clair comme en sombre.
+        foregroundColor: scheme.primary,
         side: BorderSide(color: focus.withValues(alpha: 0.7)),
         padding: const EdgeInsets.symmetric(
             horizontal: TenaSpacing.xl, vertical: 14),
@@ -316,7 +317,7 @@ ThemeData _applyComponents(ThemeData base, ColorScheme scheme,
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-          foregroundColor: focus,
+          foregroundColor: scheme.primary,
           textStyle: const TextStyle(fontWeight: FontWeight.w600)),
     ),
     inputDecorationTheme: InputDecorationTheme(
@@ -331,14 +332,14 @@ ThemeData _applyComponents(ThemeData base, ColorScheme scheme,
       focusedBorder: OutlineInputBorder(
           borderRadius: TenaRadius.md,
           borderSide: BorderSide(color: focus, width: 1.5)),
-      errorBorder: const OutlineInputBorder(
+      errorBorder: OutlineInputBorder(
           borderRadius: TenaRadius.md,
           borderSide: BorderSide(color: TenaColors.danger)),
-      focusedErrorBorder: const OutlineInputBorder(
+      focusedErrorBorder: OutlineInputBorder(
           borderRadius: TenaRadius.md,
           borderSide: BorderSide(color: TenaColors.danger, width: 1.5)),
       labelStyle: TextStyle(color: textSecondary),
-      floatingLabelStyle: TextStyle(color: focus),
+      floatingLabelStyle: TextStyle(color: scheme.primary),
       hintStyle: TextStyle(color: textTertiary),
       prefixIconColor: textSecondary,
       suffixIconColor: textSecondary,

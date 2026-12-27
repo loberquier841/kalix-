@@ -69,21 +69,23 @@ class FinanceChart extends StatelessWidget {
           children: [
             Icon(Icons.show_chart_rounded, size: 16, color: TenaColors.gold),
             SizedBox(width: TenaSpacing.sm),
-            Text(
-              'Revenus et dépenses',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: TenaColors.textPrimary,
+            Expanded(
+              child: Text(
+                'Revenus et dépenses',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: TenaColors.textPrimary,
+                ),
               ),
             ),
           ],
         ),
         const SizedBox(height: TenaSpacing.md),
-        Row(
+        Wrap(
+          spacing: TenaSpacing.xl,
           children: [
             _Legend(color: TenaColors.gold, label: 'Revenus'),
-            SizedBox(width: TenaSpacing.xl),
             _Legend(color: TenaColors.danger, label: 'Dépenses'),
           ],
         ),
@@ -220,7 +222,7 @@ class FinanceChart extends StatelessWidget {
                           ),
                           TextSpan(
                             text: '\nDépenses  ${tenaMoney(expensesValue)}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: TenaColors.danger,
                               fontWeight: FontWeight.w700,
                               fontSize: 12.5,

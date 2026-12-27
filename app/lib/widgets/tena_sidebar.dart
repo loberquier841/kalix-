@@ -41,16 +41,9 @@ class TenaSidebar extends StatelessWidget {
   static const double collapsedWidth = 72;
 
   /// Modules retirés du menu en affichage simple (la recherche les trouve).
-  static const advancedTitles = {
-    'Prévisions', 'Patrimoine', 'Statistiques', 'Fournisseur bancaire',
-    'Portefeuille', 'Centre de Santé',
-  };
-
   static bool _listed(TenaNavItem item) =>
       item.status != TenaModuleStatus.planned &&
-      !AppearanceService.instance.isHidden(item.title) &&
-      !(AppearanceService.instance.simple &&
-          advancedTitles.contains(item.title));
+      AppearanceService.instance.isShown(item.title);
 
   static int _groupLength(List<TenaNavItem> items) {
     return items.length >= 6 ? 6 : items.length;

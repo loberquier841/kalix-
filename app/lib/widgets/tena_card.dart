@@ -80,7 +80,7 @@ class TenaProgressBar extends StatelessWidget {
             const SizedBox(height: TenaSpacing.xs),
             Text(
               'Budget dépassé de ${(ratio * 100 - 100).round()} %',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 color: TenaColors.danger,

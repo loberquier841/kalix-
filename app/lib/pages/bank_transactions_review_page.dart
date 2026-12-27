@@ -215,7 +215,7 @@ class _BankTransactionsReviewPageState
           : _error != null
               ? Center(
                   child: Text(_error!,
-                      style: const TextStyle(color: TenaColors.danger)))
+                      style: TextStyle(color: TenaColors.danger)))
               : _transactions.isEmpty
                   ? const TenaEmptyState(
                       icon: Icons.receipt_long_outlined,
@@ -383,7 +383,7 @@ class _BankTransactionTile extends StatelessWidget {
             ),
             IconButton(
               tooltip: 'Accepter',
-              icon: const Icon(Icons.check_circle_outline,
+              icon: Icon(Icons.check_circle_outline,
                   size: 20, color: TenaColors.success),
               onPressed: busy ? null : onAccept,
             ),

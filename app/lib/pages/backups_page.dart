@@ -407,7 +407,7 @@ class _BackupsPageState extends State<BackupsPage> {
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: Text(_error!, style: const TextStyle(color: TenaColors.danger)),
+                child: Text(_error!, style: TextStyle(color: TenaColors.danger)),
               ),
             Expanded(
               child: _loading
@@ -506,7 +506,7 @@ class _CreateBackupDialogState extends State<_CreateBackupDialog> {
           const SizedBox(height: 8),
           TextField(controller: pass2, obscureText: true, decoration: const InputDecoration(labelText: 'Confirmer')),
         ],
-        if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err!, style: const TextStyle(color: TenaColors.danger))),
+        if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err!, style: TextStyle(color: TenaColors.danger))),
       ])),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
@@ -539,7 +539,7 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
           const SizedBox(height: 8),
           TextField(controller: b, obscureText: true, decoration: const InputDecoration(labelText: 'Confirmer')),
         ],
-        if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err!, style: const TextStyle(color: TenaColors.danger))),
+        if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err!, style: TextStyle(color: TenaColors.danger))),
       ]),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),

@@ -31,4 +31,17 @@ void main() {
     await a.load();
     expect(a.homeOrder[2], 'assistant');
   });
+
+  test('un choix explicite l’emporte sur le mode Simple', () async {
+    SharedPreferences.setMockInitialValues({});
+    final a = AppearanceService.instance;
+    await a.load();
+    await a.setSimple(true);
+    expect(a.isShown('Patrimoine'), isFalse);
+    await a.chooseModules({'Patrimoine', 'Entre amis'});
+    expect(a.isShown('Patrimoine'), isTrue);
+    expect(a.isShown('Entre amis'), isTrue);
+    expect(a.isShown('Budget'), isFalse);
+    await a.chooseModules(AppearanceService.optionalModules.toSet());
+  });
 }

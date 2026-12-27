@@ -1,6 +1,7 @@
 // Essais de l'API de comptes sur une vraie base SQLite. Lancer : node test/api.test.mjs
 import assert from 'node:assert/strict';
 import { handleApi } from '../src/api.js';
+import { sendMail } from '../src/mail.js';
 import { makeD1 } from './d1.mjs';
 const d1 = await makeD1();
 const env = { DB: d1.DB };
@@ -105,5 +106,14 @@ r = await k('POST', '/api/reset/open', { email: 'zoe@exemple.fr', code: rc }); a
 r = await k('POST', '/api/reset/finish', { email: 'zoe@exemple.fr', code: rc, newAuthKey: B('Z'), newWrappedKey: B('Y'), newSalt: B('t').slice(0, 22), newIter: 600000 }); assert.equal(r.s, 200); assert.equal((await k('GET', '/api/me', null, zoe)).s, 401); ok('nouveau mot de passe, anciens appareils déconnectés');
 r = await k('POST', '/api/reset/open', { email: 'zoe@exemple.fr', code: rc }); assert.equal(r.s, 401); ok('code à usage unique');
 r = await k('POST', '/api/login', { email: 'zoe@exemple.fr', authKey: B('Z') }); const z2 = r.j.token; await k('DELETE', '/api/escrow', {}, z2); await d1.query('delete from mail_log'); const n1 = mails.length; await k('POST', '/api/reset/start', { email: 'zoe@exemple.fr' }); assert.equal(mails.length, n1); ok('désactivation : plus de réinitialisation par e-mail');
+{ // Palier d'e-mails à 80 % : une seule alerte, vers l'administrateur.
+  const month = 'mails:' + new Date().toISOString().slice(0, 7);
+  await d1.query('delete from mail_log'); await d1.query(`insert or replace into meta(k,v) values('${month}','2399')`);
+  const before = mails.length;
+  assert.equal(await sendMail(menv, 'no_device', 'q1', 'a@exemple.fr', { link: 'x' }), 'ok');
+  assert.equal(await sendMail(menv, 'no_device', 'q2', 'b@exemple.fr', { link: 'x' }), 'ok');
+  const alerts = mails.slice(before).filter((m) => m.subject.includes('quota'));
+  assert.equal(alerts.length, 1); assert.deepEqual(alerts[0].to, ['chef@exemple.fr']); assert.match(alerts[0].text, /2400 .* 3000/); ok('alerte à 80 % du palier d’e-mails');
+}
 d1.close();
 console.log('\nTOUS LES ESSAIS RÉUSSIS :', n);

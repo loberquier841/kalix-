@@ -23,9 +23,11 @@ const navTitles = [
   'Sécurité',
   'Récurrences',
   'Comptes',
-  'Fournisseur bancaire',
+  'Ma banque',
   'Portefeuille',
   'Centre de Santé',
+  'Entre amis',
+  'Pro',
 ];
 
 int navIndex(String title) => navTitles.indexOf(title);
